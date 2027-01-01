@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Customers and invoices"
-status: pending
+status: in-progress
 priority: P1
 dependencies: [2]
 ---
@@ -29,16 +29,15 @@ File hóa đơn -> gộp dòng theo Mã hóa đơn       -> API: xem trước ->
 | Dùng | `Thời gian`, `Trạng thái`, `Ghi chú giao hàng`, tên, điện thoại, địa chỉ, khu vực, phường; cụm `(Người nhận)` | tên, `Điện thoại`, `Địa chỉ`, `Khu vực giao hàng`, `Phường/Xã`, `Ghi chú` (link) |
 | Bỏ, không gửi lên | tiền, mặt hàng | giới tính, ngày sinh, CCCD, ngân hàng, thuế, công nợ |
 
-- `customers` unique `(org_id, code)`; `customer_locations` có `lat, lng, source, maps_link, verified_at`, không ghi đè mà thêm bản mới. `customer_photos` lưu WebP khoảng 80 KB dạng bytea trong Neon, tách bảng để danh sách không kéo theo ảnh.
+- `customers` unique `(org_id, code)`; `customer_locations` có `lat, lng, source, maps_link, verified_at`, không ghi đè mà thêm bản mới. `customer_photos` lưu JPEG khoảng 80 KB (Safari không ghi được WebP) dạng bytea trong Neon, tách bảng để danh sách không kéo theo ảnh.
 - `invoices` unique `(org_id, code)`; trạng thái `waiting | in_trip | delivered | cancelled | not_needed`, kèm `due_date`, `import_id`. Không có cột tiền.
 - `imports` lưu kết quả từng dòng để hoàn tác và xem lại.
 - Nhận cột theo **tên**, không theo vị trí, vì KiotViet cho đổi cột khi xuất.
 
 ## Related Code Files
-- Create: `packages/shared/src/{maps-url-parser.ts,kiotviet-columns.ts,group-invoice-lines.ts,invoice-status.ts}`
-- Create: `apps/api/src/customers/{customers-service.ts,location-service.ts,photo-service.ts}`, `apps/api/src/invoices/invoices-service.ts`
-- Create: `apps/api/src/imports/{preview-import.ts,commit-import.ts,undo-import.ts,short-link-resolver.ts}`, `apps/api/src/db/schema/{customers,invoices,imports}.ts`
-- Create: `apps/web/app/(app)/{khach,hoa-don}/**`, `apps/web/lib/{excel-reader.ts,compress-photo.ts}`
+- `packages/shared/src/{phone,maps-url,vietnam-time,kiotviet,customers,invoices,imports}.ts`
+- `apps/api/src/{customers,invoices,imports,links}/**`, `apps/api/src/routes/{customers,invoices,imports}.ts`, `apps/api/src/db/schema/{customers,invoices,imports}.ts`
+- `apps/web/app/(app)/{khach,hoa-don}/**`, `apps/web/components/{customers,invoices,imports}/**`, `apps/web/lib/{excel-reader,compress-photo,import-groups}.ts`
 
 ## Implementation Steps
 0. Thử trước: mở một link rút gọn thật trên máy, xác nhận lấy được tọa độ mà không đọc nội dung trang. Không được thì dừng, tìm cách khác, vì cả luồng dựa vào nó.
@@ -52,11 +51,22 @@ File hóa đơn -> gộp dòng theo Mã hóa đơn       -> API: xem trước ->
 8. Viết bộ file thử tự tạo cho từng ngoại lệ A1 đến A14. File thật của chủ dự án chỉ chạy trên máy, không đưa vào repo.
 
 ## Success Criteria
-- [ ] Hai file mẫu nhập đúng: 2 dòng hàng thành 1 hóa đơn, nối đúng khách, có tọa độ từ cột Ghi chú
-- [ ] Nhập lại cùng file: 0 hóa đơn mới
-- [ ] AC-02, AC-04, AC-19 đạt
-- [ ] Yêu cầu gửi lên server không chứa cột tiền, CCCD, ngân hàng
-- [ ] 150 link mở hết kể cả khi ngắt mạng giữa chừng rồi chạy tiếp
+- [x] Hai file mẫu nhập đúng: 2 dòng hàng thành 1 hóa đơn, nối đúng khách, có tọa độ từ cột Ghi chú
+- [x] Nhập lại cùng file: 0 hóa đơn mới
+- [x] AC-02, AC-04, AC-19 đạt
+- [x] Yêu cầu gửi lên server không chứa cột tiền, CCCD, ngân hàng
+- [x] 150 link mở hết kể cả khi ngắt mạng giữa chừng rồi chạy tiếp
+
+## Đã chốt khi làm
+- Bước 0 đạt: link rút gọn thật trả tọa độ ngay ở lần chuyển đầu, không đọc nội dung trang.
+- Link nằm ở `delivery_points` (điểm giao), vì một khách có thể có nhiều địa chỉ (A6). Ô trống trong file không xóa dữ liệu đang có.
+- Theo bảng quyền phase 2, tài xế được nhập Excel, nhưng chỉ hoàn tác lần nhập của mình. Hủy, "Không cần giao" và ẩn khách: chỉ Kho, Admin.
+- Hoàn tác chỉ xóa bản ghi do lần nhập tạo ra, chưa ai dùng hay sửa. Phần cập nhật và hủy trên bản ghi cũ giữ nguyên, màn hình có báo.
+- Mỗi khách, hóa đơn nhớ KiotViet nói gì lần trước (`seen`). Nhập lại file cũ không ghi đè chỗ đã sửa trong DRMS; chỉ khi KiotViet đổi thật thì mới cập nhật.
+- Hóa đơn sửa nhiều lần (`.01`, `.02`): hỏi thay bản mới nhất còn hiệu lực. File bỏ trống người nhận thì giữ địa chỉ giao đang có.
+- Google không trả lời thì link vẫn chờ, không bị coi là hỏng.
+- File do tài xế nhập có tờ đã hủy trên KiotViet thì vẫn hủy ở đây, vì đó là quyết định trên KiotViet.
+- `due_date` và phần "Cho vào chuyến" làm ở phase 4. A3, tờ trong chuyến chưa đi: hiện mới cảnh báo; gỡ khỏi chuyến làm ở phase 4.
 
 ## Risk Assessment
 File mẫu chỉ có 1 hóa đơn, 1 khách. Cần file xuất nhiều ngày, có tờ hủy, tờ bị sửa, khách lẻ để chốt A1, A4, A5.

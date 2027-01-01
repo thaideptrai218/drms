@@ -12,10 +12,14 @@ interface CoordinatesFieldProps {
   onValue: (value: string) => void;
   error?: string;
   readOnly?: boolean;
+  /** Also takes a Google Maps link, which the server opens. */
+  acceptLink?: boolean;
+  /** Called with the text that came from the phone's own position. */
+  onLocated?: (text: string) => void;
 }
 
 /** Warns about a pair that looks wrong and offers the fix, but never changes it by itself. */
-export function CoordinatesField({ readOnly, ...field }: CoordinatesFieldProps) {
+export function CoordinatesField({ readOnly, acceptLink, onLocated, ...field }: CoordinatesFieldProps) {
   const [locating, setLocating] = useState(false);
   const [failure, setFailure] = useState('');
   /** Kept with its text, so the accuracy note goes away once the value is edited. */
@@ -28,6 +32,7 @@ export function CoordinatesField({ readOnly, ...field }: CoordinatesFieldProps) 
       const position = await currentPosition();
       setLocated(position);
       field.onValue(position.text);
+      onLocated?.(position.text);
     } catch (error) {
       setFailure((error as Error).message);
     } finally {
@@ -43,10 +48,14 @@ export function CoordinatesField({ readOnly, ...field }: CoordinatesFieldProps) 
     <div className="stack" style={{ gap: 10, padding: 0 }}>
       <Field
         {...field}
-        label="Tọa độ"
-        placeholder="20.8245, 105.3391"
+        label={acceptLink ? 'Link Google Maps hoặc tọa độ' : 'Tọa độ'}
+        placeholder={acceptLink ? undefined : '20.8245, 105.3391'}
         autoComplete="off"
-        hint="Hoặc trong Google Maps: nhấn giữ đúng vị trí, chạm dãy số để chép rồi dán vào đây. Chưa biết thì để trống."
+        hint={
+          acceptLink
+            ? 'Trong Google Maps: nhấn giữ đúng cửa hàng, chọn Chia sẻ, sao chép link rồi dán vào đây.'
+            : 'Hoặc trong Google Maps: nhấn giữ đúng vị trí, chạm dãy số để chép rồi dán vào đây. Chưa biết thì để trống.'
+        }
       />
       {!readOnly && (
         <button type="button" className="b alt" onClick={locate} disabled={locating}>

@@ -6,8 +6,12 @@ import { type AuthConfig, createAuth } from './auth/auth.ts';
 import type { Db } from './db/client.ts';
 import { registerErrorHandling } from './http/api-error.ts';
 import { loggerOptions } from './http/logger-options.ts';
+import { createLinkOpener, type OpenMapsLink } from './links/open-maps-link.ts';
 import { authRoutes } from './routes/auth.ts';
+import { customerRoutes } from './routes/customers.ts';
 import { healthRoutes } from './routes/health.ts';
+import { importRoutes } from './routes/imports.ts';
+import { invoiceRoutes } from './routes/invoices.ts';
 import { regionRoutes } from './routes/regions.ts';
 import { userRoutes } from './routes/users.ts';
 import { vehicleRoutes } from './routes/vehicles.ts';
@@ -17,9 +21,11 @@ interface AppOptions extends AuthConfig {
   db: Db;
   logLevel: string;
   logStream?: NodeJS.WritableStream;
+  /** Opens Google Maps links; tests replace it. */
+  openLink?: OpenMapsLink;
 }
 
-export async function buildApp({ db, logLevel, logStream, ...authConfig }: AppOptions) {
+export async function buildApp({ db, logLevel, logStream, openLink = createLinkOpener(), ...authConfig }: AppOptions) {
   const app = Fastify({ logger: loggerOptions(logLevel, logStream) }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -38,6 +44,9 @@ export async function buildApp({ db, logLevel, logStream, ...authConfig }: AppOp
     warehouseRoutes(db),
     vehicleRoutes(db),
     regionRoutes(db),
+    customerRoutes(db, openLink),
+    invoiceRoutes(db),
+    importRoutes(db),
   ];
   for (const plugin of routes) await app.register(plugin, { prefix: '/api' });
   return app;

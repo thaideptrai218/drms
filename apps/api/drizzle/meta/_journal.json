@@ -15,6 +15,13 @@
       "when": 1798832065255,
       "tag": "0001_auth_and_master_data",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798836020912,
+      "tag": "0002_customers_and_invoices",
+      "breakpoints": true
     }
   ]
 }

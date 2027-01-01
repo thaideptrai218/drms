@@ -1,14 +1,183 @@
+'use client';
+
+import {
+  formatDate,
+  INVOICE_STATUS,
+  type InvoiceListItem,
+  invoiceListSchema,
+  type InvoiceStatus,
+  invoiceStatusResultSchema,
+  invoiceStatusSchema,
+  RECENT_DAYS,
+  vietnamDate,
+} from '@drms/shared';
+import Link from 'next/link';
+import { useState } from 'react';
+import { CustomerPhoto } from '@/components/customers/customer-photo';
 import { TabBar } from '@/components/tab-bar';
+import { Button, ButtonLink } from '@/components/ui/button';
+import { Chips } from '@/components/ui/chips';
+import { Icon } from '@/components/ui/icon';
+import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { SearchBox } from '@/components/ui/search-box';
+import { apiCall, errorMessage } from '@/lib/api-client';
+import { useSession } from '@/lib/session';
+import { usePages } from '@/lib/use-pages';
+import { useRemembered } from '@/lib/use-remembered';
 
 export default function InvoicesPage() {
+  const { me } = useSession();
+  const isStaff = me.role !== 'driver';
+  const [search, setSearch] = useRemembered('invoices.search', '');
+  const [status, setStatus] = useRemembered<InvoiceStatus>('invoices.status', 'waiting');
+  const [all, setAll] = useRemembered('invoices.all', false);
+  /** Null unless the person is marking several invoices at once. */
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
+  const query = new URLSearchParams({ search, status, all: String(all) });
+  const { data, error, loading, hasMore, loadingMore, more, reload } = usePages(`/invoices?${query}`, invoiceListSchema);
+
+  const target = status === 'waiting' ? 'not_needed' : 'waiting';
+  const canPick = isStaff && (status === 'waiting' || status === 'not_needed') && Boolean(data?.items.length);
+  const toggle = (id: string) => setPicked((current) => (current?.includes(id) ? current.filter((other) => other !== id) : [...(current ?? []), id]));
+
+  function show(next: InvoiceStatus) {
+    setStatus(next);
+    setPicked(null);
+    setMessage(undefined);
+  }
+  async function mark(ids: string[]) {
+    setBusy(true);
+    try {
+      const body = { ids, status: target, reason: '' };
+      const { changed, skipped } = await apiCall('/invoices/status', invoiceStatusResultSchema, { method: 'POST', body });
+      const where = INVOICE_STATUS[target].toLowerCase();
+      setMessage({ ok: true, text: `Đã chuyển ${changed} tờ sang ${where}.${skipped ? ` ${skipped} tờ giữ nguyên vì vừa có người đổi.` : ''}` });
+      setPicked(null);
+      reload();
+    } catch (failure) {
+      setMessage({ ok: false, text: errorMessage(failure) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const today = vietnamDate(new Date());
   return (
     <>
-      <ScreenHeader title="Hóa đơn" />
-      <div className="scroll pad">
-        <p className="mut">Chưa có hóa đơn nào. Phần nhập từ KiotViet đang được làm.</p>
+      <ScreenHeader
+        title={picked ? `Đã chọn ${picked.length}` : 'Hóa đơn'}
+        action={
+          (canPick || picked) && (
+            <button type="button" className="lk" onClick={() => setPicked(picked ? null : [])}>
+              {picked ? 'Thôi' : 'Chọn nhiều'}
+            </button>
+          )
+        }
+      />
+      <div className="pad" style={{ display: 'grid', gap: 12, paddingBottom: 12 }}>
+        {!picked && (
+          <div className="row">
+            <ButtonLink variant="outline" href="/hoa-don/nhap" style={{ padding: '0 10px' }}>
+              <Icon name="file" />
+              Nhập Excel
+            </ButtonLink>
+            <ButtonLink variant="outline" href="/hoa-don/tao" style={{ padding: '0 10px' }}>
+              <Icon name="plus" />
+              Tạo tay
+            </ButtonLink>
+          </div>
+        )}
+        <SearchBox label="Tìm hóa đơn" placeholder="Mã, tên, số điện thoại" initial={search} onSearch={setSearch} />
+        {!picked && (
+          <Chips
+            label="Trạng thái"
+            value={status}
+            onValue={show}
+            options={invoiceStatusSchema.options.map((value) => ({ value, label: `${INVOICE_STATUS[value]} ${data?.counts[value] ?? ''}` }))}
+          />
+        )}
       </div>
-      <TabBar />
+      <div className="scroll list" aria-busy={loading}>
+        <div aria-live="polite">
+          {(error || message) && (
+            <div className="pad" style={{ paddingTop: 12, paddingBottom: 12 }}>
+              <Notice icon={!error && message?.ok ? 'ok' : 'warn'}>
+                {error ?? message?.text}{' '}
+                {error && (
+                  <button type="button" className="lk" onClick={reload}>
+                    Thử lại
+                  </button>
+                )}
+              </Notice>
+            </div>
+          )}
+        </div>
+        {data?.items.map((invoice) =>
+          picked ? (
+            <button key={invoice.id} type="button" role="checkbox" aria-checked={picked.includes(invoice.id)} className="tr" onClick={() => toggle(invoice.id)}>
+              <InvoiceSummary invoice={invoice} today={today} />
+              <span className="cb">
+                <Icon name="ok" />
+              </span>
+            </button>
+          ) : (
+            <Link key={invoice.id} className="tr" href={`/hoa-don/${invoice.id}`}>
+              <InvoiceSummary invoice={invoice} today={today} />
+              <Icon name="next" />
+            </Link>
+          ),
+        )}
+        {data && data.items.length === 0 && !error && (
+          <p className="pad mut" style={{ paddingTop: 20 }}>
+            {search
+              ? `Không có hóa đơn ${INVOICE_STATUS[status].toLowerCase()} nào khớp.`
+              : data.older
+                ? `Không có tờ nào trong ${RECENT_DAYS} ngày qua.`
+                : status === 'waiting'
+                  ? 'Chưa có hóa đơn chờ giao. Nhập file từ KiotViet, hoặc tạo tay.'
+                  : 'Không có hóa đơn nào trong mục này.'}
+          </p>
+        )}
+        {hasMore && (
+          <Button variant="text" onClick={more} disabled={loadingMore}>
+            {loadingMore ? 'Đang tải' : 'Xem thêm'}
+          </Button>
+        )}
+        {data && data.older > 0 && !hasMore && (
+          <Button variant="text" onClick={() => setAll(true)}>
+            Còn {data.older} tờ cũ hơn {RECENT_DAYS} ngày
+          </Button>
+        )}
+      </div>
+      {picked ? (
+        <div className="dock">
+          <Button disabled={busy || !picked.length} onClick={() => mark(picked)}>
+            {target === 'not_needed' ? 'Không cần giao' : 'Đưa về chờ giao'}
+            {picked.length > 0 && ` ${picked.length} tờ`}
+          </Button>
+        </div>
+      ) : (
+        <TabBar />
+      )}
+    </>
+  );
+}
+
+function InvoiceSummary({ invoice, today }: { invoice: InvoiceListItem; today: string }) {
+  return (
+    <>
+      <CustomerPhoto customerId={invoice.customerId} photo={invoice.photo} />
+      <span className="g">
+        <b className="num ln">{invoice.code}</b>
+        <span className="ln">{invoice.name}</span>
+        <span className="s mut ln">
+          {[invoice.otherAddress ?? invoice.region, invoice.date !== today && formatDate(invoice.date, today)].filter(Boolean).join(', ')}
+        </span>
+        {!invoice.hasLocation && <span className="s w ln">Chưa có tọa độ</span>}
+      </span>
     </>
   );
 }

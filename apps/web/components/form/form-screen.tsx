@@ -10,6 +10,8 @@ interface FormScreenProps {
   title: string;
   subtitle?: string;
   back: string;
+  /** Replaces the link back when the form is part of another screen. */
+  onBack?: () => void;
   submitLabel: string;
   /** From `useForm`. */
   form: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; failure: string; signedOut: boolean; saving: boolean };
@@ -19,10 +21,10 @@ interface FormScreenProps {
 }
 
 /** A full screen form with its one main button at the bottom. */
-export function FormScreen({ title, subtitle, back, submitLabel, form, readOnly, children }: FormScreenProps) {
+export function FormScreen({ title, subtitle, back, onBack, submitLabel, form, readOnly, children }: FormScreenProps) {
   return (
     <form className="form" onSubmit={form.onSubmit} noValidate>
-      <ScreenHeader title={title} subtitle={subtitle} back={back} />
+      <ScreenHeader title={title} subtitle={subtitle} back={back} onBack={onBack} />
       <div className="scroll pad">
         <fieldset className="stack" disabled={readOnly}>
           {children}

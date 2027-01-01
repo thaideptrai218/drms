@@ -1,0 +1,130 @@
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { customers } from '../src/db/schema/index.ts';
+import { createImportKit, customer, LINK } from './import-kit.ts';
+
+let t: Awaited<ReturnType<typeof createImportKit>>;
+beforeAll(async () => {
+  t = await createImportKit();
+});
+beforeEach(() => t.reset());
+afterAll(() => t.close());
+
+it('previews without writing, then imports only good lines of a mixed file and skips them the second time', async () => {
+  const good = Array.from({ length: 26 }, (_, n) => customer(`KH${n}`, { phone: `09000000${String(n).padStart(2, '0')}` }));
+  const rows = [...good, customer('KH1'), customer(''), customer('KH90', { name: '' }), customer('KH91', { phone: '900000091' })];
+  const items = await t.preview('customers', rows);
+  expect(items.filter((item) => item.outcome === 'rejected').map((item) => item.detail)).toEqual([
+    `Trùng mã với dòng ${good[1]!.row}.`,
+    'Không có mã khách hàng.',
+    'Không có tên.',
+  ]);
+  expect(items.at(-1)).toMatchObject({ outcome: 'new', warnings: ['phone-fixed', 'no-link'] });
+  expect(await t.db.$count(customers)).toBe(0);
+
+  expect((await t.run('customers', rows)).counts).toEqual({ new: 27, rejected: 3 });
+  expect((await t.customerOf('KH91'))!.phone).toBe('0900000091');
+  expect((await t.run('customers', rows)).counts).toEqual({ unchanged: 27, rejected: 3 });
+  expect(await t.db.$count(customers)).toBe(27);
+});
+
+it('updates a customer from a newer file without emptying what the file leaves blank', async () => {
+  await t.run('customers', [customer('KH1', { note: 'Cổng sau' })]);
+  const result = await t.run('customers', [customer('KH1', { address: 'Số 2', phone: '' })]);
+  expect(result.counts).toEqual({ updated: 1 });
+  expect(await t.customerOf('KH1')).toMatchObject({ address: 'Số 2', phone: '0900000001', note: 'Cổng sau', version: 2 });
+  expect((await t.staff('GET', `/customers?search=${encodeURIComponent('so 2')}`)).json().total).toBe(1);
+});
+
+it('matches KiotViet regions, also ones taught after the import', async () => {
+  const admin = await t.browser('admin');
+  await admin('POST', '/regions', { name: 'Tân Lạc', aliases: [], active: true });
+  const items = await t.preview('customers', [customer('KH1', { region: 'Hòa Bình - Huyện Tân Lạc' }), customer('KH2', { region: 'Hòa Bình - Thành phố Hòa Bình' })]);
+  expect(items.map((item) => item.warnings.includes('region-unknown'))).toEqual([false, true]);
+  await t.run('customers', [customer('KH2', { region: 'Hòa Bình - Thành phố Hòa Bình' })]);
+  await admin('POST', '/regions', { name: 'Trong TP', aliases: ['Hoà Bình'], active: true });
+  expect((await t.detailOf('KH2')).region).toBe('Trong TP');
+});
+
+it('opens 150 links in small groups and carries on after the network was lost halfway', async () => {
+  const found = (n: number) => ({ kind: 'found' as const, location: { lat: 20 + n / 1_000, lng: 105 } });
+  await t.run('customers', Array.from({ length: 150 }, (_, n) => customer(`KH${n}`, { note: `Gọi trước ${LINK}${n}` })));
+  expect((await t.customerOf('KH0'))!.note).toBe('Gọi trước');
+  const step = () => t.staff('POST', '/customers/links/open');
+  for (let n = 1; n < 150; n += 1) t.links[LINK + n] = found(n);
+  const totals = { located: 0, failed: 0 };
+  let remaining = 150;
+  while (remaining > 0) {
+    if (remaining === 80) {
+      for (let n = 0; n < 150; n += 1) t.links[LINK + n] = { kind: 'unavailable' };
+      expect((await step()).statusCode).toBe(503);
+      for (let n = 1; n < 150; n += 1) t.links[LINK + n] = found(n);
+      delete t.links[`${LINK}0`];
+    }
+    const result = (await step()).json();
+    totals.located += result.located;
+    totals.failed += result.failed;
+    expect(result.remaining).toBe(remaining - 10);
+    remaining = result.remaining;
+  }
+  expect(totals).toEqual({ located: 149, failed: 1 });
+  expect((await t.staff('GET', '/customers?filter=check-link')).json()).toMatchObject({ total: 1, checkLinks: 1, waitingLinks: 0 });
+});
+
+it('keeps links waiting when Google does not answer at all', async () => {
+  for (const n of [1, 2]) t.links[LINK + n] = { kind: 'unavailable' };
+  await t.run('customers', [customer('KH1', { note: `${LINK}1` }), customer('KH2', { note: `${LINK}2` })]);
+  expect((await t.staff('POST', '/customers/links/open')).statusCode).toBe(503);
+  expect((await t.staff('GET', '/customers')).json().waitingLinks).toBe(2);
+});
+
+it('asks when a newer link points somewhere else, and remembers the answer', async () => {
+  t.links[`${LINK}old`] = { kind: 'found', location: { lat: 20.8, lng: 105.3 } };
+  t.links[`${LINK}near`] = { kind: 'found', location: { lat: 20.8002, lng: 105.3 } };
+  t.links[`${LINK}far`] = { kind: 'found', location: { lat: 20.9, lng: 105.3 } };
+  const load = async (link: string) => {
+    await t.run('customers', [customer('KH1', { note: LINK + link })]);
+    await t.staff('POST', '/customers/links/open');
+    return (await t.detailOf('KH1')).points[0];
+  };
+  await load('old');
+  expect(await load('near')).toMatchObject({ linkState: 'done', location: { lat: 20.8 } });
+  const point = await load('far');
+  expect(point).toMatchObject({ linkState: 'conflict', location: { lat: 20.8 }, linkLocation: { lat: 20.9 } });
+  const path = `/customers/${(await t.customerOf('KH1'))!.id}/points/${point.id}/location`;
+  expect((await t.staff('PUT', path, { version: point.version, value: { kind: 'keep-current' } })).statusCode).toBe(204);
+  expect(await load('far')).toMatchObject({ linkState: 'done', location: { lat: 20.8 } });
+});
+
+it('keeps a phone number corrected here, and takes the next one from KiotViet', async () => {
+  await t.run('customers', [customer('KH1')]);
+  const { id, name, address, note } = (await t.customerOf('KH1'))!;
+  await t.staff('PUT', `/customers/${id}`, { code: 'KH1', name, address, note, regionId: null, phone: '0900000002', version: 1 });
+  expect((await t.run('customers', [customer('KH1')])).counts).toEqual({ unchanged: 1 });
+  expect((await t.customerOf('KH1'))!.phone).toBe('0900000002');
+  await t.run('customers', [customer('KH1', { phone: '0900000003' })]);
+  expect((await t.customerOf('KH1'))!.phone).toBe('0900000003');
+});
+
+it('still asks about a new place when Google did not answer the first time', async () => {
+  t.links[`${LINK}a`] = { kind: 'found', location: { lat: 20.8, lng: 105.3 } };
+  await t.run('customers', [customer('KH1', { note: `${LINK}a` })]);
+  await t.staff('POST', '/customers/links/open');
+  await t.run('customers', [customer('KH1', { note: `${LINK}b` })]);
+  t.links[`${LINK}b`] = { kind: 'unavailable' };
+  expect((await t.staff('POST', '/customers/links/open')).statusCode).toBe(503);
+  t.links[`${LINK}b`] = { kind: 'found', location: { lat: 20.9, lng: 105.3 } };
+  expect((await t.staff('POST', '/customers/links/open')).json()).toMatchObject({ conflicts: 1, remaining: 0 });
+});
+
+it('does not blame the links Google did not answer for when others worked', async () => {
+  await t.run('customers', [customer('KH1', { note: `${LINK}a` }), customer('KH2', { note: `${LINK}b` })]);
+  t.links[`${LINK}a`] = { kind: 'found', location: { lat: 20.8, lng: 105.3 } };
+  t.links[`${LINK}b`] = { kind: 'unavailable' };
+  expect((await t.staff('POST', '/customers/links/open')).json()).toEqual({ located: 1, failed: 0, conflicts: 0, remaining: 1 });
+});
+
+it('updates the largest allowed file in few statements', async () => {
+  const rows = (note: string) => Array.from({ length: 5_000 }, (_, n) => customer(`KH${n}`, { note }));
+  await t.run('customers', rows('cũ'));
+  expect((await t.run('customers', rows(`mới ${LINK}x`))).counts).toEqual({ updated: 5_000 });
+}, 30_000);

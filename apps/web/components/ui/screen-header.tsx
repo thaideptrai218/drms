@@ -7,14 +7,20 @@ interface ScreenHeaderProps {
   subtitle?: ReactNode;
   /** Parent screen. Tabs have none. */
   back?: string;
+  /** Goes back without leaving the page. */
+  onBack?: () => void;
   action?: ReactNode;
 }
 
-export function ScreenHeader({ title, subtitle, back, action }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, back, onBack, action }: ScreenHeaderProps) {
   return (
     <header className="head">
       <div className="row g" style={{ gap: 4 }}>
-        {back && (
+        {onBack ? (
+          <button type="button" className="ib" onClick={onBack} aria-label="Quay lại">
+            <Icon name="back" />
+          </button>
+        ) : back && (
           <Link className="ib" href={back} aria-label="Quay lại">
             <Icon name="back" />
           </Link>

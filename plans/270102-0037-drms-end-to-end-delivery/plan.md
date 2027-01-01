@@ -27,9 +27,9 @@ Xây DRMS từ số 0 theo [SRS](../../docs/requirements/drms-mvp-requirements.m
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Foundation and deploy skeleton](./phase-01-foundation-and-deploy-skeleton.md) | In progress (đã deploy, còn thử trên điện thoại) |
-| 2 | [Auth and master data](./phase-02-auth-and-master-data.md) | In progress (code xong trên máy, chờ duyệt và deploy) |
-| 3 | [Customers and invoices](./phase-03-customers-and-invoices.md) | Pending |
+| 1 | [Foundation and deploy skeleton](./phase-01-foundation-and-deploy-skeleton.md) | Done (02/01/2027) |
+| 2 | [Auth and master data](./phase-02-auth-and-master-data.md) | Done (02/01/2027) |
+| 3 | [Customers and invoices](./phase-03-customers-and-invoices.md) | In progress (code xong trên máy, chờ duyệt và deploy) |
 | 4 | [Trips and scanning](./phase-04-trips-and-scanning.md) | Pending |
 | 5 | [Google routing and route editor](./phase-05-google-routing-and-route-editor.md) | Pending |
 | 6 | [Driver offline delivery](./phase-06-driver-offline-delivery.md) | Pending |

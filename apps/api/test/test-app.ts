@@ -3,16 +3,17 @@ import type { InjectOptions } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import { createUser } from '../src/auth/user-accounts.ts';
 import { organizations } from '../src/db/schema/index.ts';
+import type { OpenMapsLink } from '../src/links/open-maps-link.ts';
 import { createTestDb, TEST_AUTH, TEST_ORIGIN } from './test-db.ts';
 
 export const PASSWORD = 'mat-khau-thu';
 
-type Method = 'GET' | 'POST' | 'PUT';
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** The real app on an in-memory database, with one organization and one person per role. */
-export async function createTestApp() {
+export async function createTestApp({ openLink }: { openLink?: OpenMapsLink } = {}) {
   const handle = await createTestDb();
-  const app = await buildApp({ db: handle.db, logLevel: 'silent', ...TEST_AUTH });
+  const app = await buildApp({ db: handle.db, logLevel: 'silent', openLink, ...TEST_AUTH });
   const [org] = await handle.db.insert(organizations).values({ name: 'Kho thử' }).returning();
   const author = { id: null, orgId: org!.id };
 
@@ -35,8 +36,8 @@ export async function createTestApp() {
       return response;
     };
     keep(await signIn(username, password));
-    return async (method: Method, path: string, payload?: InjectOptions['payload']) => {
-      const headers = { origin: TEST_ORIGIN, cookie: [...jar].map((pair) => pair.join('=')).join('; ') };
+    return async (method: Method, path: string, payload?: InjectOptions['payload'], extra: Record<string, string> = {}) => {
+      const headers = { ...extra, origin: TEST_ORIGIN, cookie: [...jar].map((pair) => pair.join('=')).join('; ') };
       return keep(await app.inject({ method, url: `/api${path}`, headers, ...(payload && { payload }) }));
     };
   }

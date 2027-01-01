@@ -1,12 +1,126 @@
+'use client';
+
+import { CUSTOMER_FILTERS, type CustomerFilter, customerListSchema } from '@drms/shared';
+import Link from 'next/link';
+import { useState } from 'react';
+import { CustomerSummary } from '@/components/customers/customer-list';
+import { OpenLinks } from '@/components/customers/open-links';
 import { TabBar } from '@/components/tab-bar';
+import { Button, ButtonLink } from '@/components/ui/button';
+import { Chips } from '@/components/ui/chips';
+import { Icon } from '@/components/ui/icon';
+import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { SearchBox } from '@/components/ui/search-box';
+import { apiSend, errorMessage } from '@/lib/api-client';
+import { usePages } from '@/lib/use-pages';
+import { useRemembered } from '@/lib/use-remembered';
+
+const FILTER: Record<CustomerFilter, string> = {
+  all: 'Tất cả',
+  'no-location': 'Chưa có tọa độ',
+  'check-link': 'Link cần xem',
+  'no-photo': 'Chưa có ảnh',
+  archived: 'Đã ẩn',
+};
 
 export default function CustomersPage() {
+  const [search, setSearch] = useRemembered('customers.search', '');
+  const [filter, setFilter] = useRemembered<CustomerFilter>('customers.filter', 'all');
+  /** Number of links when the person asked to open them. */
+  const [opening, setOpening] = useState(0);
+  const [problem, setProblem] = useState('');
+  const query = new URLSearchParams({ search, filter });
+  const { data, error, loading, hasMore, loadingMore, more, reload } = usePages(`/customers?${query}`, customerListSchema);
+
+  async function retryLinks() {
+    setProblem('');
+    try {
+      await apiSend('POST', '/customers/links/retry');
+      // Offers "Lấy tiếp" again instead of the result of the last run.
+      setOpening(0);
+      reload();
+    } catch (failure) {
+      setProblem(errorMessage(failure));
+    }
+  }
+
+  const options = CUSTOMER_FILTERS.filter((key) => key !== 'check-link' || filter === key || data?.checkLinks).map((value) => ({
+    value,
+    label: value === 'check-link' ? `${FILTER[value]} ${data?.checkLinks ?? ''}` : FILTER[value],
+  }));
   return (
     <>
-      <ScreenHeader title="Sổ khách" />
-      <div className="scroll pad">
-        <p className="mut">Chưa có khách nào. Phần nhập từ KiotViet đang được làm.</p>
+      <ScreenHeader title="Sổ khách" subtitle={data && `${data.total} khách`} />
+      <div className="pad" style={{ display: 'grid', gap: 12, paddingBottom: 12 }}>
+        <div className="row">
+          <ButtonLink variant="outline" href="/khach/nhap" style={{ padding: '0 10px' }}>
+            <Icon name="file" />
+            Nhập Excel
+          </ButtonLink>
+          <ButtonLink variant="outline" href="/khach/moi" style={{ padding: '0 10px' }}>
+            <Icon name="plus" />
+            Thêm khách
+          </ButtonLink>
+        </div>
+        <SearchBox label="Tìm khách" placeholder="Tên, số điện thoại, địa chỉ" initial={search} onSearch={setSearch} />
+        <Chips label="Lọc khách" value={filter} options={options} onValue={setFilter} />
+      </div>
+      <div className="scroll list" aria-busy={loading}>
+        {(opening > 0 || (data?.waitingLinks ?? 0) > 0) && (
+          <div className="pad" style={{ paddingTop: 12, paddingBottom: 12 }}>
+            {opening ? (
+              <OpenLinks waiting={opening} onDone={reload} />
+            ) : (
+              <div className="tip">
+                <Icon name="pin" />
+                <span>
+                  Còn {data!.waitingLinks} link chưa lấy tọa độ.{' '}
+                  <button type="button" className="lk" onClick={() => setOpening(data!.waitingLinks)}>
+                    Lấy tiếp
+                  </button>
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+        {(error || problem) && (
+          <div className="pad" style={{ paddingTop: 12 }} role="alert">
+            <Notice icon="warn">
+              {error || problem}{' '}
+              <button type="button" className="lk" onClick={reload}>
+                Thử lại
+              </button>
+            </Notice>
+          </div>
+        )}
+        {filter === 'check-link' && data && data.total > 0 && (
+          <p className="pad s mut" style={{ paddingTop: 12 }}>
+            Mở từng khách để chọn lại vị trí.{' '}
+            <button type="button" className="lk" onClick={retryLinks}>
+              Mở lại các link hỏng
+            </button>
+          </p>
+        )}
+        {data?.items.map((customer) => (
+          <Link key={customer.id} className="tr" href={`/khach/${customer.id}`}>
+            <CustomerSummary customer={customer} trailing={<Icon name="next" />} />
+          </Link>
+        ))}
+        {data && data.items.length === 0 && !error && (
+          <p className="pad mut" style={{ paddingTop: 20 }}>
+            {search
+              ? 'Không có khách nào khớp. Thử gõ ít chữ hơn, hoặc gõ số điện thoại.'
+              : filter === 'all'
+                ? 'Chưa có khách nào. Nhập file khách từ KiotViet, hoặc thêm từng khách.'
+                : 'Không có khách nào trong mục này.'}
+          </p>
+        )}
+        {hasMore && (
+          <Button variant="text" onClick={more} disabled={loadingMore}>
+            {loadingMore ? 'Đang tải' : 'Xem thêm'}
+          </Button>
+        )}
       </div>
       <TabBar />
     </>
