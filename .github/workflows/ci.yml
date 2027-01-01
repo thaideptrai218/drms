@@ -18,11 +18,12 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_PASSWORD: postgres
+          # Lives for one run and is reachable only from it, so it needs no password.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
     env:
-      TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      TEST_POSTGRES_URL: postgres://postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
