@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 interface ServerState {
   trip: string;
-  events: { id: string; outcome: string; verdict: string }[];
+  events: { id: string; invoiceId: string; outcome: string; verdict: string }[];
   /** Codes in the second driver's trip of tomorrow. */
   moved: string[];
 }

@@ -24,7 +24,7 @@ const t = await createImportKit(routing, origin);
 await t.db.insert(warehouses).values({ orgId: t.orgId, code: 'K1', name: 'Kho chính', address: '', lat: 20.82, lng: 105.34 });
 const codes = Array.from({ length: 10 }, (_, i) => `KH${i + 1}`);
 await t.run('customers', codes.map((code) => customer(code)));
-await t.run('invoices', codes.map((code, i) => invoice(`HD${i + 1}`, { customerCode: code, name: `Cửa hàng ${i + 1}` })));
+await t.run('invoices', [...codes, 'KH1', 'KH1'].map((code, i) => invoice(`HD${i + 1}`, { customerCode: code, name: `Cửa hàng ${i + 1}` })));
 // The second five zigzag, so that there is something to gain from another order.
 const placeOf = (i: number) => (i < 5 ? { lat: 20.7 - i / 20, lng: 105.3 - i / 30 } : { lat: [20.78, 20.5, 20.76, 20.45, 20.74][i - 5]!, lng: 105.34 });
 for (const [i, code] of codes.entries()) {
@@ -40,9 +40,8 @@ async function newTrip(driver: Browser, name: string, date: string, numbers: num
   await driver('POST', `/trips/${id}/invoices`, { items });
   const trip = (await driver('GET', `/trips/${id}`)).json();
   // Invoices that were added together come sorted by their code, where HD10 is before HD6.
-  const order = trip.items
-    .toSorted((a: { code: string }, b: { code: string }) => a.code.localeCompare(b.code, 'vi', { numeric: true }))
-    .map(({ pointId }: { pointId: string }) => pointId);
+  const sorted = trip.items.toSorted((a: { code: string }, b: { code: string }) => a.code.localeCompare(b.code, 'vi', { numeric: true }));
+  const order = [...new Set(sorted.map(({ pointId }: { pointId: string }) => pointId))];
   await driver('PUT', `/trips/${id}/route`, { version: trip.version, order, source: 'manual' });
   return id;
 }
@@ -51,11 +50,18 @@ const second = await t.addUser('taixe.hai', 'driver');
 const other = await t.browser(second.username);
 const changed = await newTrip(other, 'Lạc Sơn', '2027-01-03', [6, 7, 8, 9, 10]);
 const tomorrow = await newTrip(other, 'Chuyến mai', addDays(vietnamDate(new Date()), 1), []);
+// A finished day for the report: two papers for one shop, one of them brought back.
+const office = await newTrip(t.staff, 'Hôm trước', '2027-01-02', [11, 12]);
+await t.staff('POST', `/trips/${office}/start`, { version: (await t.staff('GET', `/trips/${office}`)).json().version });
+for (const [no, outcome, reason] of [[11, 'delivered', null], [12, 'failed', 'absent']] as const) {
+  const event = { id: randomUUID(), invoiceId: (await t.invoiceOf(`HD${no}`))!.id, outcome, reason, date: null, replaces: null };
+  await t.staff('POST', `/trips/${office}/events`, { ...event, at: '2027-01-02T03:00:00.000Z', gps: null, gpsProblem: null });
+}
 await t.app.listen({ port, host: '127.0.0.1' });
 
 /** What really reached the database, which no screen shows. */
 createServer(async (request, response) => {
-  const trip = request.url === '/lac-son' ? changed : id;
+  const trip = { '/lac-son': changed, '/hom-truoc': office }[request.url ?? ''] ?? id;
   const events = await t.db.select().from(deliveryEvents).where(eq(deliveryEvents.tripId, trip));
   const moved = (await other('GET', `/trips/${tomorrow}`)).json().items.map(({ code }: { code: string }) => code);
   response.setHeader('content-type', 'application/json').end(JSON.stringify({ trip, events, moved }));

@@ -68,6 +68,7 @@ const ROUTES: [string, readonly Role[]][] = [
   ['POST /trips/:id/drive/replan', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/drive/return', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/complete', ['admin', 'warehouse', 'driver']],
+  ['GET /reports/delivery', ['admin', 'warehouse', 'driver']],
   ['GET /reviews', ['admin', 'warehouse']],
   ['GET /invoices/:id/history', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/results', ['admin']],
@@ -76,7 +77,7 @@ const ROUTES: [string, readonly Role[]][] = [
   ['POST /scan/open-link', ['admin', 'warehouse', 'driver']],
 ];
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
-const addressOf = (path: string) => path.replace(/:\w+/g, ID).replace(/^\/imports$/, '/imports?kind=invoices');
+const addressOf = (path: string) => path.replace(/:\w+/g, ID).replace(/^\/imports$/, '/imports?kind=invoices').replace(/^\/reports\/delivery$/, '/reports/delivery?from=2027-01-01&to=2027-01-02');
 /** What an allowed person gets for an unknown id or an empty body, when it is not 200 (GET) or 400. */
 const ANSWER: Record<string, number> = {
   'GET /customers/:id': 404,
