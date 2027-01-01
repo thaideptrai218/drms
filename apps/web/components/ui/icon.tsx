@@ -22,6 +22,10 @@ const PATHS = {
   lock: <path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/>,
   exit: <path d="M14 4H5v16h9M10 12h10M16 8l4 4-4 4"/>,
   cal: <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>,
+  cam: <path d="M4 8h4l1.500-3h5L16 8h4v11H4zM12 16.500a3 3 0 100-6 3 3 0 000 6z"/>,
+  pen: <path d="M4 20l1-5L16 4l4 4L9 19z"/>,
+  find: <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5"/>,
+  x: <path d="M6 6l12 12M18 6L6 18"/>,
 };
 
 export type IconName = keyof typeof PATHS;

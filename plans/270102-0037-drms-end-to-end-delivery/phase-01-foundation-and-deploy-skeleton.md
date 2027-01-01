@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Foundation and deploy skeleton"
-status: in-progress
+status: done
 priority: P1
 dependencies: []
 ---

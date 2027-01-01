@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Auth and master data"
-status: in-progress
+status: done
 priority: P1
 dependencies: [1]
 ---

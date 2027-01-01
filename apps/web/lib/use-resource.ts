@@ -20,7 +20,7 @@ export function useResource<T extends z.ZodType>(path: string, schema: T) {
       (error: unknown) => {
         if (abort.signal.aborted) return;
         if (error instanceof ApiCallError && error.code === 'AUTH_REQUIRED') leave();
-        else setState({ error: errorMessage(error) });
+        else setState((current) => ({ ...current, error: errorMessage(error) }));
       },
     );
     return () => abort.abort();
@@ -30,5 +30,7 @@ export function useResource<T extends z.ZodType>(path: string, schema: T) {
     setState({});
     setAttempt((n) => n + 1);
   }, []);
-  return { ...state, retry };
+  /** Loads again while the current data stays on screen. */
+  const refresh = useCallback(() => setAttempt((n) => n + 1), []);
+  return { ...state, retry, refresh };
 }

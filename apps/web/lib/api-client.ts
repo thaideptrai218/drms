@@ -14,10 +14,16 @@ export class ApiCallError extends Error {
 const offline = () => new ApiCallError('OFFLINE', 'Chưa kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
 
 interface CallOptions {
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  /** A Blob is sent as it is, anything else as JSON. */
   body?: unknown;
   signal?: AbortSignal;
 }
+
+const encode = (body: unknown) =>
+  body instanceof Blob
+    ? { headers: { 'content-type': body.type }, body }
+    : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 
 async function send(path: string, { method = 'GET', body, signal }: CallOptions) {
   let response: Response;
@@ -27,7 +33,7 @@ async function send(path: string, { method = 'GET', body, signal }: CallOptions)
       method,
       signal,
       cache: 'no-store',
-      ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      ...(body !== undefined && encode(body)),
     });
     text = await response.text();
   } catch {
@@ -48,13 +54,15 @@ function parseJson(text: string): unknown {
 }
 
 /** Calls the API and checks the answer. `message` of a thrown error can be shown as is. */
-export async function apiGet<T extends z.ZodType>(path: string, schema: T, signal?: AbortSignal): Promise<z.output<T>> {
-  const parsed = schema.safeParse(parseJson(await send(path, { signal })));
+export async function apiCall<T extends z.ZodType>(path: string, schema: T, options: CallOptions = {}): Promise<z.output<T>> {
+  const parsed = schema.safeParse(parseJson(await send(path, options)));
   if (!parsed.success) throw new ApiCallError('INTERNAL', 'Ứng dụng đã có bản mới. Tải lại trang để dùng tiếp.');
   return parsed.data;
 }
 
-export async function apiSend(method: 'POST' | 'PUT', path: string, body?: unknown): Promise<void> {
+export const apiGet = <T extends z.ZodType>(path: string, schema: T, signal?: AbortSignal) => apiCall(path, schema, { signal });
+
+export async function apiSend(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<void> {
   await send(path, { method, body });
 }
 

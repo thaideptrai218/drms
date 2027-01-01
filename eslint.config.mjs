@@ -5,5 +5,7 @@ import tseslint from 'typescript-eslint';
 export default defineConfig([
   globalIgnores(['**/.next/**', '**/dist/**', '**/next-env.d.ts', 'docs/**', 'apps/api/drizzle/**']),
   { files: ['apps/web/**/*.{ts,tsx}'], extends: [next], settings: { next: { rootDir: 'apps/web' }, react: { version: '19' } } },
-  { files: ['apps/api/**/*.ts', 'packages/**/*.ts'], extends: [tseslint.configs.recommended] },
+  { files: ['apps/api/**/*.ts', 'packages/**/*.ts'], extends: [tseslint.configs.recommended],
+    // `const { secret: _secret, ...rest }` is how a field is left out.
+    rules: { '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }] } },
 ]);

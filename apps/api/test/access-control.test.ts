@@ -29,7 +29,43 @@ const ROUTES: [string, readonly Role[]][] = [
   ['GET /regions', ['admin', 'warehouse', 'driver']],
   ['POST /regions', ['admin']],
   ['PUT /regions/:id', ['admin']],
+  ['GET /customers', ['admin', 'warehouse', 'driver']],
+  ['GET /customers/:id', ['admin', 'warehouse', 'driver']],
+  ['POST /customers', ['admin', 'warehouse', 'driver']],
+  ['PUT /customers/:id', ['admin', 'warehouse', 'driver']],
+  ['PUT /customers/:id/active', ['admin', 'warehouse']],
+  ['PUT /customers/:id/points/:pointId/location', ['admin', 'warehouse', 'driver']],
+  ['GET /customers/:id/photo', ['admin', 'warehouse', 'driver']],
+  ['PUT /customers/:id/photo', ['admin', 'warehouse', 'driver']],
+  ['DELETE /customers/:id/photo', ['admin', 'warehouse', 'driver']],
+  ['POST /customers/links/open', ['admin', 'warehouse', 'driver']],
+  ['POST /customers/links/retry', ['admin', 'warehouse', 'driver']],
+  ['GET /invoices', ['admin', 'warehouse', 'driver']],
+  ['GET /invoices/:id', ['admin', 'warehouse', 'driver']],
+  ['POST /invoices', ['admin', 'warehouse', 'driver']],
+  ['PUT /invoices/:id', ['admin', 'warehouse', 'driver']],
+  ['POST /invoices/status', ['admin', 'warehouse']],
+  ['GET /imports', ['admin', 'warehouse', 'driver']],
+  ['GET /imports/:id/items', ['admin', 'warehouse', 'driver']],
+  ['POST /imports/customers/preview', ['admin', 'warehouse', 'driver']],
+  ['POST /imports/customers', ['admin', 'warehouse', 'driver']],
+  ['POST /imports/invoices/preview', ['admin', 'warehouse', 'driver']],
+  ['POST /imports/invoices', ['admin', 'warehouse', 'driver']],
+  ['POST /imports/:id/undo', ['admin', 'warehouse', 'driver']],
 ];
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+const addressOf = (path: string) => path.replace(/:\w+/g, ID).replace(/^\/imports$/, '/imports?kind=invoices');
+/** What an allowed person gets for an unknown id or an empty body, when it is not 200 (GET) or 400. */
+const ANSWER: Record<string, number> = {
+  'GET /customers/:id': 404,
+  'GET /customers/:id/photo': 404,
+  'DELETE /customers/:id/photo': 404,
+  'POST /customers/links/open': 200,
+  'POST /customers/links/retry': 204,
+  'GET /invoices/:id': 404,
+  'GET /imports/:id/items': 404,
+  'POST /imports/:id/undo': 404,
+};
 const PUBLIC = ['GET /health', 'GET /health/db', 'POST /auth/sign-in', 'POST /auth/sign-out'];
 
 it('covers every route of the API', async () => {
@@ -52,17 +88,17 @@ it('covers every route of the API', async () => {
 it.each(['admin', 'warehouse', 'driver'] as const)('%s reaches exactly the allowed routes', async (role) => {
   const call = await t.browser(t.users[role].username);
   for (const [route, allowed] of ROUTES) {
-    const [method, path] = route.split(' ') as ['GET' | 'POST' | 'PUT', string];
+    const [method, path] = route.split(' ') as [Method, string];
     // An empty body never changes anything: allowed callers get as far as validation.
-    const { statusCode } = await call(method, path.replace(':id', ID), method === 'GET' ? undefined : {});
-    expect(`${route} ${statusCode}`).toBe(`${route} ${!allowed.includes(role) ? 403 : method === 'GET' ? 200 : 400}`);
+    const { statusCode } = await call(method, addressOf(path), method === 'GET' ? undefined : {});
+    expect(`${route} ${statusCode}`).toBe(`${route} ${!allowed.includes(role) ? 403 : (ANSWER[route] ?? (method === 'GET' ? 200 : 400))}`);
   }
 });
 
 it('asks strangers to sign in', async () => {
   for (const [route] of ROUTES) {
-    const [method, path] = route.split(' ') as ['GET' | 'POST' | 'PUT', string];
-    const url = `/api${path.replace(':id', ID)}`;
+    const [method, path] = route.split(' ') as [Method, string];
+    const url = `/api${addressOf(path)}`;
     const response = await t.app.inject({ method, url, headers: { origin: TEST_ORIGIN } });
     expect(`${route} ${response.json().error.code}`).toBe(`${route} AUTH_REQUIRED`);
   }

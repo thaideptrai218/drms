@@ -22,8 +22,11 @@ export function useForm<Values extends object, Schema extends z.ZodType>(options
   const [signedOut, setSignedOut] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const set = <Key extends keyof Values>(key: Key, value: Values[Key]) =>
+  const set = <Key extends keyof Values & string>(key: Key, value: Values[Key]) => {
     setValues((current) => ({ ...current, [key]: value }));
+    // The message was about the old text; the new text is checked on the next save.
+    setErrors(({ [key]: _fixed, ...others }) => others);
+  };
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +49,7 @@ export function useForm<Values extends object, Schema extends z.ZodType>(options
     } catch (error) {
       setFailure(errorMessage(error));
       setSignedOut(error instanceof ApiCallError && error.code === 'AUTH_REQUIRED');
-    } finally {
+      // Only after a failure: every form leaves the screen once saved, and a second tap until then would save twice.
       setSaving(false);
     }
   }
