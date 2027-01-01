@@ -5,7 +5,7 @@ import { invoices, tripInvoices, trips, users } from '../db/schema/index.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
-import { isNotStarted, mayPrepare, takeTripToPrepare } from './trip-access.ts';
+import { mayPrepare, takeTripToPrepare } from './trip-access.ts';
 
 const isActive = isNull(tripInvoices.removedAt);
 
@@ -75,6 +75,11 @@ export async function addInvoices(
   await explainDuplicates({ trip_invoices_one_active: 'Có tờ vừa được người khác lấy. Tải lại rồi chọn lại.' }, () =>
     tx.insert(tripInvoices).values(incoming.map((invoiceId) => ({ orgId: actor.orgId, tripId, invoiceId, addedBy: actor.id }))),
   );
+  // Back where it was taken from, so there is nothing left to tell the holder.
+  await tx
+    .update(tripInvoices)
+    .set({ unseen: false })
+    .where(and(eq(tripInvoices.tripId, tripId), inArray(tripInvoices.invoiceId, incoming), tripInvoices.unseen));
   await setStatus(tx, incoming, 'in_trip');
   await touchTrips(tx, [trip.id, ...sources.keys()]);
   await writeAudit(tx, actor, { action: 'add-invoices', entityType: 'trip', entityId: tripId, detail: { ids: incoming, from: [...sources.keys()] } });
@@ -124,7 +129,7 @@ export async function findHolders(tx: Tx, invoiceIds: string[]) {
 /** An import takes an invoice out of a trip that has not left, putting its correction in the same place if there is one. */
 export async function dropFromTrip(tx: Tx, actor: Actor, invoiceId: string, correctionId?: string) {
   const held = (await findHolders(tx, [invoiceId])).get(invoiceId);
-  if (!held || !isNotStarted(held.trip.status)) {
+  if (!held || !mayPrepare(actor, held.trip)) {
     throw new ApiError('INVALID_TRANSITION', 'Có chuyến vừa xuất phát. Chọn lại file để xem trước lần nữa.');
   }
   await takeOut(tx, actor, held.trip, [invoiceId]);

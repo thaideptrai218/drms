@@ -1,12 +1,19 @@
 'use client';
 
-import { type CatalogInvoice, type CatalogPoint, type ScanCatalog, scanCatalogSchema } from '@drms/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { type CatalogPoint, type ScanCatalog, scanCatalogSchema } from '@drms/shared';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { z } from 'zod';
 import { ApiCallError, apiGet, errorMessage } from './api-client';
 import { readLocal, writeLocal } from './local-store';
 import { useSession } from './session';
+import { applyMoves } from './trip-moves';
+import { useTripMoves } from './use-trip-moves';
 
 export const catalogKey = (userId: string) => `catalog:${userId}`;
+
+/** `readAt` is from before the question was sent, so whatever happened later is known to be newer. */
+const savedSchema = z.object({ readAt: z.number(), catalog: scanCatalogSchema });
+type Saved = z.infer<typeof savedSchema>;
 
 /**
  * Customers and open invoices, kept on the phone so that scanning works without a network. The
@@ -14,23 +21,29 @@ export const catalogKey = (userId: string) => `catalog:${userId}`;
  */
 export function useScanCatalog() {
   const { me, leave } = useSession();
+  const { state: moves } = useTripMoves();
   const key = catalogKey(me.id);
-  const [catalog, setCatalog] = useState<ScanCatalog>();
+  const [saved, setSaved] = useState<Saved>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const pointChanges = useRef(0);
 
   useEffect(() => {
     const abort = new AbortController();
-    void readLocal(key).then((saved) => {
-      const known = scanCatalogSchema.safeParse(saved);
-      if (known.success && !abort.signal.aborted) setCatalog((current) => current ?? known.data);
+    void readLocal(key).then((stored) => {
+      const known = savedSchema.safeParse(stored);
+      if (known.success && !abort.signal.aborted) setSaved((current) => current ?? known.data);
     });
+    const readAt = Date.now();
+    const before = pointChanges.current;
     apiGet('/scan/catalog', scanCatalogSchema, abort.signal).then(
-      (fresh) => {
+      (catalog) => {
         if (abort.signal.aborted) return;
-        setCatalog(fresh);
+        // A place was changed while this was on its way; ask again instead of showing the old one.
+        if (pointChanges.current !== before) return setAttempt((n) => n + 1);
+        setSaved({ readAt, catalog });
         setError('');
-        void writeLocal(key, fresh);
+        void writeLocal(key, { readAt, catalog });
       },
       (failure: unknown) => {
         if (abort.signal.aborted) return;
@@ -42,29 +55,20 @@ export function useScanCatalog() {
   }, [key, attempt, leave]);
 
   const refresh = useCallback(() => setAttempt((n) => n + 1), []);
-  /** Shows a change before the server has confirmed it. */
-  const change = useCallback(
-    (next: (catalog: ScanCatalog) => ScanCatalog) =>
-      setCatalog((current) => {
+  /** Shows what the server has just confirmed about a place. */
+  const changePoint = useCallback(
+    (id: string, change: Partial<CatalogPoint>) => {
+      pointChanges.current += 1;
+      setSaved((current) => {
         if (!current) return current;
-        const changed = next(current);
-        void writeLocal(key, changed);
-        return changed;
-      }),
+        const points = current.catalog.points.map((point) => (point.id === id ? { ...point, ...change } : point));
+        const next = { ...current, catalog: { ...current.catalog, points } };
+        void writeLocal(key, next);
+        return next;
+      });
+    },
     [key],
   );
-  return { catalog, error, refresh, change };
+  const catalog: ScanCatalog | undefined = useMemo(() => saved && applyMoves(saved.catalog, saved.readAt, moves), [saved, moves]);
+  return { catalog, error, refresh, changePoint };
 }
-
-/** The same catalog with these invoices in `trip`, or waiting again when it is null. */
-export const placeInvoices = (catalog: ScanCatalog, ids: readonly string[], trip: CatalogInvoice['trip']): ScanCatalog => ({
-  ...catalog,
-  invoices: catalog.invoices.map((invoice) =>
-    ids.includes(invoice.id) ? { ...invoice, trip, status: trip ? ('in_trip' as const) : ('waiting' as const) } : invoice,
-  ),
-});
-
-export const changePoint = (catalog: ScanCatalog, id: string, change: Partial<CatalogPoint>): ScanCatalog => ({
-  ...catalog,
-  points: catalog.points.map((point) => (point.id === id ? { ...point, ...change } : point)),
-});

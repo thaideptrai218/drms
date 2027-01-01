@@ -23,7 +23,7 @@ export interface KnownInvoice {
   note: string;
   date: string;
   seen: SeenInvoice | null;
-  /** The trip it is in, while that trip has not left and can still give it up. */
+  /** The trip it is in, when that has not left and this person may change it. */
   trip: { name: string; holder: string } | null;
 }
 
@@ -48,6 +48,8 @@ export interface InvoiceEntry {
   cancelId?: string;
   /** The cancelled or replaced invoice has to leave its trip first. */
   leavesTrip?: string;
+  /** Code of the invoice that gets its place in the trip. */
+  successor?: string;
   /** Code of the invoice this one takes the place of. */
   replaces?: string;
 }
@@ -120,9 +122,12 @@ export function planInvoices(rows: readonly InvoiceRow[], known: Known, answers?
         if (answers && answers[code] === undefined) return reject('Chưa trả lời có bỏ khỏi chuyến không.');
         const { name, holder } = existing.trip;
         if (answers?.[code] !== false) {
-          const text = `KiotViet đã hủy ${code}, nhưng tờ này đang ở chuyến "${name}" của ${holder}. Bỏ khỏi chuyến?`;
-          const question = { text, yes: 'Bỏ khỏi chuyến', no: 'Giữ trong chuyến' };
-          return { item: { ...item, outcome: 'cancelled', question }, cancelId: existing.id, leavesTrip: existing.id };
+          const successor = findVersions(code).next;
+          const place = `đang ở chuyến "${name}" của ${holder}`;
+          const question = successor
+            ? { text: `KiotViet đã hủy ${code} và thay bằng ${successor}. Tờ cũ ${place}. Đổi sang tờ mới?`, yes: 'Đổi sang tờ mới', no: 'Giữ tờ cũ' }
+            : { text: `KiotViet đã hủy ${code}, nhưng tờ này ${place}. Bỏ khỏi chuyến?`, yes: 'Bỏ khỏi chuyến', no: 'Giữ trong chuyến' };
+          return { item: { ...item, outcome: 'cancelled', question }, cancelId: existing.id, leavesTrip: existing.id, successor };
         }
       }
       const detail = `KiotViet đã hủy, nhưng ở đây tờ này ${here}. Kiểm tra lại.`;
@@ -207,7 +212,10 @@ export function planInvoices(rows: readonly InvoiceRow[], known: Known, answers?
         entry.item.question = { text: `${code} là bản sửa của ${previous}${where}. Thay tờ cũ?`, yes: 'Thay tờ cũ', no: 'Giữ cả hai' };
         if (answers?.[code]) {
           entry.replaces = previous;
-          if (old?.trip) entry.leavesTrip = old.id;
+          if (old?.trip) {
+            entry.leavesTrip = old.id;
+            entry.successor = code;
+          }
         }
       }
       return entry;
@@ -240,6 +248,7 @@ export function planInvoices(rows: readonly InvoiceRow[], known: Known, answers?
 /**
  * KiotViet writes corrections as HD5.01, HD5.02 and so on. For a new code this finds the version just
  * before it, here or in the same file, and any newer one already here. Cancelled ones do not count.
+ * `next` is the newest version above it, for one that was cancelled because it was corrected.
  */
 function correctionFinder(groups: readonly InvoiceGroup[], invoices: readonly KnownInvoice[]) {
   const cancelled = new Set(groups.filter(({ status }) => isCancelledStatus(status)).map(({ code }) => code));
@@ -261,6 +270,7 @@ function correctionFinder(groups: readonly InvoiceGroup[], invoices: readonly Kn
     return {
       previous: family.find((other) => other.revision < revision)?.code,
       newer: family.find((other) => other.revision > revision && saved.has(other.code))?.code,
+      next: family.find((other) => other.revision > revision)?.code,
     };
   };
 }

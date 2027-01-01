@@ -149,8 +149,12 @@ export async function createTrip(tx: Tx, actor: Actor, { id, ...input }: NewTrip
     await writeAudit(tx, actor, { action: 'create', entityType: 'trip', entityId: id });
     return id;
   }
-  // The first answer got lost; the trip is already there. Somebody else's id is refused here.
-  await findTrip(tx, actor, id);
+  // The first answer got lost and the form was sent again, perhaps with other values.
+  const before = await takeTripToPrepare(tx, actor, id);
+  if (before.createdBy !== actor.id || before.version !== 1) {
+    throw new ApiError('DUPLICATE', 'Chuyến này đã được tạo rồi. Mở danh sách chuyến để sửa tiếp.');
+  }
+  await tx.update(trips).set(fields).where(eq(trips.id, id));
   return id;
 }
 

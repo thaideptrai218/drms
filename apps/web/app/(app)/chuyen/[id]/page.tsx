@@ -1,29 +1,35 @@
 'use client';
 
-import { type AddInvoicesResult, formatDate, TRIP_STATUS, type TripDetail, tripDetailSchema, type TripInvoice, vietnamDate } from '@drms/shared';
+import { formatDate, TRIP_STATUS, type TripDetail, tripDetailSchema, type TripInvoice, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
+import { Refused } from '@/components/trips/refused';
 import { ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { apiSend, errorMessage } from '@/lib/api-client';
-import { usePendingAdds } from '@/lib/pending-adds';
 import { useSession } from '@/lib/session';
 import { useToast } from '@/lib/toast';
 import { useResource } from '@/lib/use-resource';
+import { useMovesOf } from '@/lib/use-trip-moves';
 
 export default function TripPage() {
   const { id } = useParams<{ id: string }>();
   const { data, error, retry, refresh } = useResource(`/trips/${id}`, tripDetailSchema);
+  const { answered } = useMovesOf(id);
+  const known = useRef(answered);
+  useEffect(() => {
+    // Papers sent from the scanner may arrive after this screen was opened.
+    if (known.current !== answered) refresh();
+    known.current = answered;
+  }, [answered, refresh]);
   if (!data) return <LoadState title="Chuyến" back="/chuyen" error={error} retry={retry} />;
   return <Trip trip={data} refresh={refresh} />;
 }
-
-const refusedText = ({ refused }: AddInvoicesResult) => refused.map(({ code, message }) => `${code}: ${message}`);
 
 function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
   const { id, name, items, stops, canEdit, takenOut, status, assignee } = trip;
@@ -31,13 +37,7 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
   const toast = useToast();
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const { waiting, add } = usePendingAdds(id, {
-    onSent: (result) => {
-      setProblems((old) => [...old, ...refusedText(result)]);
-      refresh();
-    },
-    onRefused: (message) => setProblems([message]),
-  });
+  const { queue, waiting, problems: refused } = useMovesOf(id);
   const today = vietnamDate(new Date());
   const late = trip.date < today && (status === 'draft' || status === 'ready');
   const missing = [...new Map(items.filter((item) => !item.location).map((item) => [item.pointId, item])).values()];
@@ -57,7 +57,8 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
   const remove = (item: TripInvoice) =>
     attempt(async () => {
       await apiSend('POST', `/trips/${id}/invoices/remove`, { ids: [item.id] });
-      toast(`Đã bỏ ${item.code}`, () => add([{ id: item.id, code: item.code, from: null }]));
+      const here = { id, name, holder: assignee.name, status: 'draft' as const, canTake: true };
+      toast(`Đã bỏ ${item.code}`, () => void queue.add(id, [{ id: item.id, code: item.code, from: null, to: here }]));
     });
 
   return (
@@ -93,7 +94,8 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
         ) : (
           <p className="mut">{TRIP_STATUS[status]}</p>
         )}
-        {waiting.length > 0 && <Notice icon="wait">{waiting.length} tờ đang chờ mạng để vào chuyến. Giữ màn hình này mở.</Notice>}
+        {waiting > 0 && <Notice icon="wait">{waiting} tờ đang chờ mạng. Giữ app mở, có mạng app tự gửi.</Notice>}
+        {refused.length > 0 && <Refused texts={refused} onSeen={() => queue.dismiss(id)} />}
         {problems.length > 0 && (
           <div role="alert">
             <Notice icon="warn">

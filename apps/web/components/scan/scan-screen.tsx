@@ -2,7 +2,7 @@
 
 import { type CatalogInvoice, type CatalogPoint, formatCoordinates, type ScanCatalog, type TripDetail } from '@drms/shared';
 import Link from 'next/link';
-import { type ChangeEvent, type FormEvent, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useState } from 'react';
 import { CustomerForm } from '@/components/customers/customer-form';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
 import { Field } from '@/components/form/field';
@@ -12,71 +12,52 @@ import { Icon } from '@/components/ui/icon';
 import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
 import { apiSend, errorMessage } from '@/lib/api-client';
-import { usePendingAdds } from '@/lib/pending-adds';
-import { readPicture } from '@/lib/qr-scanner';
-import { changePoint, placeInvoices, useScanCatalog } from '@/lib/scan-catalog';
+import { ReaderMissingError, readPicture } from '@/lib/qr-scanner';
+import { useScanCatalog } from '@/lib/scan-catalog';
 import { useToast } from '@/lib/toast';
+import { useMovesOf } from '@/lib/use-trip-moves';
 import { CameraView } from './camera-view';
 import { CustomerResult } from './customer-result';
+import { Refused } from '@/components/trips/refused';
 import { UnknownPlace } from './unknown-place';
 import { type KnownCode, useScan } from './use-scan';
 
 export function ScanScreen({ trip }: { trip: TripDetail }) {
-  const { catalog, error, refresh, change } = useScanCatalog();
+  const { catalog, error, refresh, changePoint } = useScanCatalog();
   if (!catalog) return <LoadState title="Quét hóa đơn" back={`/chuyen/${trip.id}`} error={error || undefined} retry={refresh} />;
-  return <Scanning trip={trip} catalog={catalog} refresh={refresh} change={change} />;
+  return <Scanning trip={trip} catalog={catalog} refresh={refresh} changePoint={changePoint} />;
 }
 
 interface ScanningProps {
   trip: TripDetail;
   catalog: ScanCatalog;
   refresh: () => void;
-  change: (next: (catalog: ScanCatalog) => ScanCatalog) => void;
+  changePoint: (id: string, change: Partial<CatalogPoint>) => void;
 }
 
-function Scanning({ trip, catalog, refresh, change }: ScanningProps) {
+function Scanning({ trip, catalog, refresh, changePoint }: ScanningProps) {
   const toast = useToast();
   const { step, onFrame, readTexts, identify, scanNext, showCustomer } = useScan(catalog);
   const [part, setPart] = useState<'scan' | 'paste' | 'book' | 'new'>('scan');
-  const [asked, setAsked] = useState<CatalogPoint | null>(null);
+  const [askedId, setAsked] = useState<string | null>(null);
+  const asked = catalog.points.find(({ id }) => id === askedId) ?? null;
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
   const here: CatalogInvoice['trip'] = { id: trip.id, name: trip.name, holder: trip.assignee.name, status: 'draft', canTake: true };
   const count = catalog.invoices.filter((invoice) => invoice.trip?.id === trip.id).length;
 
-  const { waiting, add, takeBack } = usePendingAdds(trip.id, {
-    onSent: ({ refused }) => {
-      if (!refused.length) return;
-      setProblems((old) => [...old, ...refused.map(({ code, message }) => `${code}: ${message}`)]);
-      // Shows again where the refused ones really are.
-      refresh();
-    },
-    onRefused: (message) => {
-      setProblems([message]);
-      refresh();
-    },
-  });
+  const { queue, waiting, problems: refused } = useMovesOf(trip.id);
+  // Shows again where the refused ones really are.
+  useEffect(() => {
+    if (refused.length) refresh();
+  }, [refused.length, refresh]);
 
   function addAll(invoices: CatalogInvoice[]) {
-    const ids = invoices.map(({ id }) => id);
+    const moves = invoices.map(({ id, code, trip: from }) => ({ id, code, from, to: here }));
     setProblems([]);
-    change((current) => placeInvoices(current, ids, here));
-    add(invoices.map(({ id, code, trip: from }) => ({ id, code, from: from?.id ?? null })));
-    toast(`Đã thêm ${invoices.map(({ code }) => code).join(', ')}`, () => void undoAdd(invoices));
+    void queue.add(trip.id, moves);
+    toast(`Đã thêm ${invoices.map(({ code }) => code).join(', ')}`, () => void queue.add(trip.id, moves.map((move) => ({ ...move, from: move.to, to: move.from }))));
     scanNext();
-  }
-  async function undoAdd(invoices: CatalogInvoice[]) {
-    const ids = invoices.map(({ id }) => id);
-    try {
-      if (!takeBack(ids)) {
-        const from = invoices[0]!.trip;
-        if (from) await apiSend('POST', `/trips/${from.id}/invoices`, { items: ids.map((id) => ({ id, from: trip.id })) });
-        else await apiSend('POST', `/trips/${trip.id}/invoices/remove`, { ids });
-      }
-      for (const invoice of invoices) change((current) => placeInvoices(current, [invoice.id], invoice.trip));
-    } catch (failure) {
-      setProblems([errorMessage(failure)]);
-    }
   }
 
   const locationPath = (point: CatalogPoint) => `/customers/${point.customerId}/points/${point.id}/location`;
@@ -89,7 +70,7 @@ function Scanning({ trip, catalog, refresh, change }: ScanningProps) {
       const value = code.kind === 'link' ? { kind: 'link', link: code.link, scanned: true } : { kind: 'coordinates', location, source: 'qr' };
       await apiSend('PUT', locationPath(point), { version: point.version, value });
       const version = point.version + 1;
-      change((current) => changePoint(current, point.id, { location, link: code.kind === 'link' ? code.link : point.link, version }));
+      changePoint(point.id, { location, link: code.kind === 'link' ? code.link : point.link, version });
       toast(`Đã lưu vị trí của ${point.name}`, () => void undoLocation({ ...point, version }, point));
       setAsked(null);
       showCustomer(point);
@@ -103,7 +84,7 @@ function Scanning({ trip, catalog, refresh, change }: ScanningProps) {
   async function undoLocation(now: CatalogPoint, before: CatalogPoint) {
     try {
       await apiSend('PUT', locationPath(now), { version: now.version, value: { kind: 'previous' } });
-      change((current) => changePoint(current, now.id, { location: before.location, link: null, version: now.version + 1 }));
+      changePoint(now.id, { location: before.location, link: before.link, version: now.version + 1 });
       scanNext();
     } catch (failure) {
       setProblems([errorMessage(failure)]);
@@ -116,11 +97,17 @@ function Scanning({ trip, catalog, refresh, change }: ScanningProps) {
     if (!file) return;
     setBusy(true);
     setProblems([]);
-    const texts = await readPicture(file).catch(() => []);
-    input.value = '';
-    setBusy(false);
-    if (texts.length) readTexts(texts);
-    else setProblems(['Không thấy mã QR trong ảnh. Chụp gần hơn, đủ sáng, thấy trọn mã bên phải.']);
+    try {
+      const texts = await readPicture(file);
+      if (texts.length) readTexts(texts);
+      else setProblems(['Không thấy mã QR trong ảnh. Chụp gần hơn, đủ sáng, thấy trọn mã bên phải.']);
+    } catch (failure) {
+      const reason = failure instanceof ReaderMissingError ? 'Chưa tải được bộ đọc mã. Kiểm tra mạng rồi chọn lại ảnh.' : 'Không mở được ảnh này. Chọn ảnh khác.';
+      setProblems([reason]);
+    } finally {
+      input.value = '';
+      setBusy(false);
+    }
   }
 
   const ownPoint = (customerId: string) => catalog.points.find((point) => point.customerId === customerId && point.isDefault);
@@ -136,7 +123,7 @@ function Scanning({ trip, catalog, refresh, change }: ScanningProps) {
             // Added by somebody else a moment ago.
             setProblems([`Chưa tải xong thông tin của ${name}. Chờ vài giây rồi chọn lại.`]);
             refresh();
-          } else if (point.location) setAsked(point);
+          } else if (point.location) setAsked(point.id);
           else void giveLocation(point);
         }}
       />
@@ -170,7 +157,8 @@ function Scanning({ trip, catalog, refresh, change }: ScanningProps) {
         <span className="tb num">Chuyến có {count}</span>
       </CameraView>
       <section className="sheet" aria-live="polite">
-        {waiting.length > 0 && <Notice icon="wait">{waiting.length} tờ đang chờ mạng. Cứ quét tiếp, có mạng app tự gửi.</Notice>}
+        {waiting > 0 && <Notice icon="wait">{waiting} tờ đang chờ mạng. Cứ quét tiếp, có mạng app tự gửi.</Notice>}
+        {refused.length > 0 && <Refused texts={refused} onSeen={() => queue.dismiss(trip.id)} />}
         {problems.length > 0 && (
           <Notice icon="warn">
             {problems.map((text) => (

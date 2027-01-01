@@ -29,6 +29,15 @@ export interface SeenCustomer {
   mapsLink: string;
 }
 
+export interface PointBefore {
+  /** The location in use then; null when there was none. */
+  locationId: string | null;
+  mapsLink: string | null;
+  linkState: 'none' | 'waiting' | 'done' | 'failed' | 'conflict';
+  linkLat: number | null;
+  linkLng: number | null;
+}
+
 const time = () => timestamp({ withTimezone: true });
 const orgId = () =>
   uuid()
@@ -89,6 +98,8 @@ export const deliveryPoints = pgTable(
     /** Where the link points, kept only while it disagrees with the current location. */
     linkLat: doublePrecision(),
     linkLng: doublePrecision(),
+    /** How things were before somebody last set the location, to take it back. */
+    beforeChange: jsonb().$type<PointBefore>(),
     version: integer().notNull().default(1),
   },
   (t) => [

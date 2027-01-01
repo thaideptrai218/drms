@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { AddInvoicesResult, ScanCatalog, TripDetail } from '@drms/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { auditLogs, tripInvoices, vehicles } from '../src/db/schema/index.ts';
+import { auditLogs, deliveryPoints, tripInvoices, vehicles } from '../src/db/schema/index.ts';
 import { createImportKit, customer, invoice, LINK } from './import-kit.ts';
 
 type Kit = Awaited<ReturnType<typeof createImportKit>>;
@@ -217,6 +217,53 @@ it('puts a corrected invoice in the place of the old one in its trip', async () 
   expect([await statusOf('HD1'), await statusOf('HD1.01')]).toEqual(['cancelled', 'in_trip']);
 });
 
+it('does not let a driver change the trip of another through a file', async () => {
+  const trip = await newTrip(second, { name: 'Chuyến của Toàn' });
+  await add(second, trip, ['HD1', 'HD2']);
+  const rows = [invoice('HD1', { status: 'Đã hủy' }), invoice('HD2.01')];
+  const { items } = (await driver('POST', '/imports/invoices/preview', { rows })).json();
+  expect(items.map((item: { question: unknown; warnings: string[] }) => [item.question, item.warnings.includes('not-changed')])).toEqual([[null, true], [null, true]]);
+  const sent = await driver('POST', '/imports/invoices', { rows, fileName: 'a.xlsx', answers: { HD1: true, 'HD2.01': true } });
+  expect(sent.statusCode, sent.body).toBe(201);
+  expect(await codesIn(second, trip)).toEqual(['HD1', 'HD2']);
+});
+
+it('keeps only the last of several corrections in the trip', async () => {
+  const trip = await newTrip(driver);
+  await add(driver, trip, ['HD1']);
+  await t.run('invoices', [invoice('HD1.01'), invoice('HD1.02')], { 'HD1.01': true, 'HD1.02': true });
+  expect(await codesIn(driver, trip)).toEqual(['HD1.02']);
+  expect([await statusOf('HD1'), await statusOf('HD1.01'), await statusOf('HD1.02')]).toEqual(['cancelled', 'cancelled', 'in_trip']);
+});
+
+it('swaps an invoice that was cancelled and corrected in the same file', async () => {
+  const trip = await newTrip(driver);
+  await add(driver, trip, ['HD1']);
+  const rows = [invoice('HD1', { status: 'Đã hủy' }), invoice('HD1.01')];
+  expect((await t.preview('invoices', rows))[0]!.question!.text).toContain('thay bằng HD1.01');
+  await t.run('invoices', rows, { HD1: true });
+  expect(await codesIn(driver, trip)).toEqual(['HD1.01']);
+  expect(await statusOf('HD1')).toBe('cancelled');
+});
+
+it('keeps what was changed when the form for a new trip is sent again', async () => {
+  const id = randomUUID();
+  await driver('POST', '/trips', { ...input({ name: 'Lần đầu' }), id });
+  expect((await driver('POST', '/trips', { ...input({ name: 'Đã sửa' }), id })).statusCode).toBe(201);
+  expect(await read(driver, id)).toMatchObject({ name: 'Đã sửa' });
+  await add(driver, id, ['HD1']);
+  expect((await driver('POST', '/trips', { ...input({ name: 'Muộn' }), id })).json().error.code).toBe('DUPLICATE');
+});
+
+it('forgets the notice once an invoice is put back', async () => {
+  const trip = await newTrip(driver);
+  await add(driver, trip, ['HD1']);
+  await t.staff('POST', `/trips/${trip}/invoices/remove`, { ids: [await idOf('HD1')] });
+  expect((await read(driver, trip)).takenOut).toHaveLength(1);
+  await add(t.staff, trip, ['HD1']);
+  expect((await read(driver, trip)).takenOut).toEqual([]);
+});
+
 it('tells the phone who lives where, what waits and who has the rest', async () => {
   const trip = await newTrip(second, { name: 'Chuyến của Toàn' });
   await add(second, trip, ['HD1']);
@@ -244,6 +291,22 @@ it('saves the place from a scanned code, and takes it back when it was the wrong
   expect(await point()).toMatchObject({ location: { lat: 20.8, lng: 105.3 }, mapsLink: link });
   expect((await save({ kind: 'previous' })).statusCode).toBe(204);
   expect(await point()).toMatchObject({ location: { lat: 21, lng: 105 }, mapsLink: null });
+  expect((await save({ kind: 'previous' })).json().error.code).toBe('INVALID_TRANSITION');
+});
+
+it('takes back wrong scans without losing the link from KiotViet or reviving an older mistake', async () => {
+  for (const name of ['sai1', 'sai2']) t.links[`${LINK}${name}`] = { kind: 'found', location: { lat: name === 'sai1' ? 20.1 : 20.2, lng: 105 } };
+  const { id: customerId } = (await t.customerOf('KH1'))!;
+  const [{ id: pointId }] = (await t.detailOf('KH1')).points;
+  await t.db.update(deliveryPoints).set({ mapsLink: `${LINK}goc`, linkState: 'waiting' }).where(eq(deliveryPoints.id, pointId));
+  const row = async () => (await t.db.select().from(deliveryPoints).where(eq(deliveryPoints.id, pointId)))[0]!;
+  const save = async (value: object) => driver('PUT', `/customers/${customerId}/points/${pointId}/location`, { version: (await row()).version, value });
+  for (const name of ['sai1', 'sai2']) {
+    expect((await save({ kind: 'link', link: `${LINK}${name}`, scanned: true })).statusCode).toBe(204);
+    expect((await save({ kind: 'previous' })).statusCode).toBe(204);
+    expect(await row()).toMatchObject({ mapsLink: `${LINK}goc`, linkState: 'waiting' });
+    expect((await t.detailOf('KH1')).points[0].location).toBeNull();
+  }
 });
 
 it('writes down who moved what, without names of customers', async () => {

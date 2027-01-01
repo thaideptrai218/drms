@@ -9,7 +9,7 @@ import { inChunks, searchKey } from '../db/search.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
-import { isNotStarted } from '../trips/trip-access.ts';
+import { mayPrepare } from '../trips/trip-access.ts';
 import { dropFromTrip, findHolders } from '../trips/trip-invoices.ts';
 import { type CustomerEntry, type CustomerFields, mergeSeen, planCustomers } from './plan-customers.ts';
 import { type InvoiceEntry, type OtherPoint, planInvoices } from './plan-invoices.ts';
@@ -36,7 +36,7 @@ const loadCustomers = (tx: Tx, orgId: string) =>
     .leftJoin(customerLocations, and(eq(customerLocations.pointId, deliveryPoints.id), isNull(customerLocations.replacedAt)))
     .where(eq(customers.orgId, orgId));
 
-async function loadInvoices(tx: Tx, orgId: string) {
+async function loadInvoices(tx: Tx, actor: Actor) {
   const rows = await tx
     .select({
       id: invoices.id,
@@ -53,11 +53,11 @@ async function loadInvoices(tx: Tx, orgId: string) {
     .from(invoices)
     .innerJoin(customers, eq(customers.id, invoices.customerId))
     .innerJoin(deliveryPoints, eq(deliveryPoints.id, invoices.pointId))
-    .where(eq(invoices.orgId, orgId));
+    .where(eq(invoices.orgId, actor.orgId));
   const holders = await findHolders(tx, rows.filter(({ status }) => status === 'in_trip').map(({ id }) => id));
   return rows.map((row) => {
     const held = holders.get(row.id);
-    return { ...row, trip: held && isNotStarted(held.trip.status) ? { name: held.trip.name, holder: held.holder } : null };
+    return { ...row, trip: held && mayPrepare(actor, held.trip) ? { name: held.trip.name, holder: held.holder } : null };
   });
 }
 
@@ -70,7 +70,7 @@ export const previewInvoices = async (tx: Tx, actor: Actor, rows: readonly Invoi
   planInvoices(
     rows,
     {
-      invoices: await loadInvoices(tx, actor.orgId),
+      invoices: await loadInvoices(tx, actor),
       customers: await loadCustomers(tx, actor.orgId),
       findRegion: await regionFinder(tx, actor.orgId),
     },
@@ -191,7 +191,7 @@ export async function importInvoices(
   await explainDuplicates(taken, () => insertCustomers(tx, actor.orgId, importId, newCustomers));
 
   const byCode = new Map((await loadCustomers(tx, actor.orgId)).map((customer) => [customer.code, customer]));
-  const before = new Map((await loadInvoices(tx, actor.orgId)).map((invoice) => [invoice.id, invoice]));
+  const before = new Map((await loadInvoices(tx, actor)).map((invoice) => [invoice.id, invoice]));
   const targets = entries.flatMap(({ create, update }) => create ?? update ?? []);
   const points = await saveOtherPoints(
     tx,
@@ -251,10 +251,16 @@ export async function importInvoices(
   );
 
   // First, because only an invoice outside a trip can be cancelled.
-  for (const { leavesTrip, replaces, item } of entries) {
+  const newerThan = new Map(entries.flatMap(({ replaces, item }) => (replaces ? [[replaces, item.code] as const] : [])));
+  for (const { leavesTrip, successor } of entries) {
     if (!leavesTrip) continue;
-    const correction = replaces && (await tx.select({ id: invoices.id }).from(invoices).where(and(mine, eq(invoices.code, item.code))))[0];
-    await dropFromTrip(tx, actor, leavesTrip, correction ? correction.id : undefined);
+    // A correction may itself be corrected further down the file; only the last one is delivered.
+    let code = successor;
+    while (code && newerThan.has(code)) code = newerThan.get(code);
+    const [correction] = code
+      ? await tx.select({ id: invoices.id }).from(invoices).where(and(mine, eq(invoices.code, code), eq(invoices.status, 'waiting')))
+      : [];
+    await dropFromTrip(tx, actor, leavesTrip, correction?.id);
   }
 
   const cancelled = entries.flatMap(({ cancelId }) => (cancelId ? [cancelId] : []));

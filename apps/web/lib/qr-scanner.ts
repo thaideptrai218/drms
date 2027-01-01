@@ -1,4 +1,4 @@
-import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
+import { prepareZXingModule, purgeZXingModule, readBarcodes } from 'zxing-wasm/reader';
 
 /** Served by us: the default is a public CDN, which would see who scans and when. */
 const WASM_URL = new URL('zxing-wasm/reader/zxing_reader.wasm', import.meta.url).href;
@@ -7,14 +7,25 @@ const WASM_URL = new URL('zxing-wasm/reader/zxing_reader.wasm', import.meta.url)
 const MAX_SIDE = 1_280;
 const PAUSE_MS = 120;
 
-let prepared = false;
-function prepare() {
-  if (!prepared) prepareZXingModule({ overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? WASM_URL : prefix + path) } });
-  prepared = true;
+/** The part that reads codes did not arrive, usually for lack of a network. */
+export class ReaderMissingError extends Error {}
+
+let reader: Promise<unknown> | undefined;
+function loadReader() {
+  reader ??= prepareZXingModule({
+    overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? WASM_URL : prefix + path) },
+    fireImmediately: true,
+  }).catch((cause: unknown) => {
+    // The library would answer with this failure forever.
+    purgeZXingModule();
+    reader = undefined;
+    throw new ReaderMissingError('', { cause });
+  });
+  return reader;
 }
 
 async function readAll(image: Blob | ImageData) {
-  prepare();
+  await loadReader();
   const found = await readBarcodes(image, { formats: ['QRCode'], tryHarder: true, maxNumberOfSymbols: 4 });
   return found.filter(({ isValid, text }) => isValid && text).map(({ text }) => text);
 }
@@ -31,7 +42,9 @@ export interface Scanner {
 /** Starts the back camera and reports the codes of every picture that has one. */
 export async function startScanner(video: HTMLVideoElement, onCodes: (codes: string[]) => void): Promise<Scanner> {
   if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotSupportedError');
-  prepare();
+  const loading = loadReader();
+  // Waited for below; until then a failure must not count as unhandled.
+  loading.catch(() => undefined);
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { facingMode: { ideal: 'environment' }, width: { ideal: 1_920 }, height: { ideal: 1_080 } },
@@ -46,6 +59,7 @@ export async function startScanner(video: HTMLVideoElement, onCodes: (codes: str
   try {
     video.srcObject = stream;
     await video.play();
+    await loading;
   } catch (error) {
     stop();
     throw error;
@@ -76,6 +90,7 @@ export async function startScanner(video: HTMLVideoElement, onCodes: (codes: str
 
 /** What to do when the camera does not start, in words for this device. */
 export function cameraMessage(error: unknown, agent: string) {
+  if (error instanceof ReaderMissingError) return 'Chưa tải được bộ đọc mã. Kiểm tra mạng rồi thử lại, hoặc chọn hóa đơn theo mã.';
   const name = error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError') {
     if (/iPhone|iPad/.test(agent)) return 'iPhone đang chặn camera. Mở Cài đặt, Ứng dụng, Safari, Camera: chọn Cho phép. Rồi tải lại trang.';

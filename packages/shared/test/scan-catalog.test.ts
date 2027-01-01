@@ -50,10 +50,14 @@ it('sorts the invoices of a place by where they are', () => {
     invoice('HD4', { status: 'in_trip', trip: { ...trip, id: 'khac' } }),
     invoice('HD5', { status: 'delivered' }),
     invoice('HD6', { pointId: 'b' }),
+    invoice('HD7', { pointId: 'a-khac', date: '2026-12-01' }),
   ];
+  const own = point('a');
+  const other = point('a-khac', { customerId: own.customerId, isDefault: false });
   const codes = (list: CatalogInvoice[]) => list.map(({ code }) => code);
-  const { waiting, inThisTrip, elsewhere, closed } = sortInvoices(catalog([], invoices), 'a', 'chuyen');
-  expect([waiting, inThisTrip, elsewhere, closed].map(codes)).toEqual([['HD2', 'HD1'], ['HD3'], ['HD4'], ['HD5']]);
+  const { waiting, inThisTrip, elsewhere, closed } = sortInvoices(catalog([own, other], invoices), own, 'chuyen');
+  expect([waiting, inThisTrip, elsewhere, closed].map(codes)).toEqual([['HD2', 'HD1', 'HD7'], ['HD3'], ['HD4'], ['HD5']]);
+  expect(codes(sortInvoices(catalog([own, other], invoices), other, 'chuyen').waiting)).toEqual(['HD7']);
 });
 
 it('names a trip after its day and regions', () => {

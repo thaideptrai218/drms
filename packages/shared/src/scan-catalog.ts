@@ -82,9 +82,14 @@ export const findNear = ({ points }: ScanCatalog, location: Coordinates): PointM
     })
     .sort((a, b) => a.awayM - b.awayM);
 
-/** The invoices of one place, seen from the trip being filled. */
-export function sortInvoices({ invoices }: ScanCatalog, pointId: string, tripId: string) {
-  const here = invoices.filter((invoice) => invoice.pointId === pointId).sort((a, b) => b.date.localeCompare(a.date) || b.code.localeCompare(a.code));
+/**
+ * The invoices of a scanned place, seen from the trip being filled. The paper carries the customer's
+ * own code even when the goods go elsewhere, so those invoices are included.
+ */
+export function sortInvoices({ invoices, points }: ScanCatalog, point: Pick<CatalogPoint, 'id' | 'customerId' | 'isDefault'>, tripId: string) {
+  const places = new Set([point.id, ...(point.isDefault ? points.filter(({ customerId }) => customerId === point.customerId).map(({ id }) => id) : [])]);
+  const here = invoices
+    .filter(({ pointId }) => places.has(pointId)).sort((a, b) => b.date.localeCompare(a.date) || b.code.localeCompare(a.code));
   return {
     waiting: here.filter(({ status }) => status === 'waiting'),
     inThisTrip: here.filter(({ status, trip }) => status === 'in_trip' && trip?.id === tripId),

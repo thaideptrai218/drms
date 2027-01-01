@@ -20,12 +20,48 @@ const codes = (invoices: CatalogInvoice[]) => invoices.map(({ code }) => code).j
 /** The customer whose code was scanned and what can be done with their invoices. */
 export function CustomerResult({ catalog, point, tripId, onAdd, onSkip }: CustomerResultProps) {
   const today = vietnamDate(new Date());
-  const { waiting, inThisTrip, elsewhere, closed } = sortInvoices(catalog, point.id, tripId);
+  const { waiting, inThisTrip, elsewhere, closed } = sortInvoices(catalog, point, tripId);
+  const free = elsewhere.filter(({ trip }) => trip?.canTake);
   // One paper is in the hand. Older ones may still be at the warehouse, so they start unticked.
-  const [ticked, setTicked] = useState(() => waiting.filter(({ date }) => date === waiting[0]?.date).map(({ id }) => id));
+  const [ticked, setTicked] = useState(() => (waiting.length ? waiting : free).filter(({ date }, _, [first]) => date === first!.date).map(({ id }) => id));
   const day = ({ date }: CatalogInvoice) => (date === today ? '' : formatDate(date, today));
-  const already = inThisTrip.length > 0 && (
-    <Notice icon="ok">{codes(inThisTrip)} đã có trong chuyến.</Notice>
+  const already = inThisTrip.length > 0 && <Notice icon="ok">{codes(inThisTrip)} đã có trong chuyến.</Notice>;
+  const held = elsewhere.length > 0 && (
+    <Notice icon="warn">
+      {elsewhere.map(({ id, code, trip }) => (
+        <span key={id} className="ln">
+          {code} đang ở chuyến {trip!.name}, {trip!.holder}.
+        </span>
+      ))}
+    </Notice>
+  );
+  /** Said only when the goods do not go to the address on the screen. */
+  const address = ({ pointId }: CatalogInvoice) => (pointId === point.id ? undefined : catalog.points.find(({ id }) => id === pointId)?.address);
+  const choices = (invoices: CatalogInvoice[], detail: (invoice: CatalogInvoice) => string) => (
+    <div className="picks">
+      {invoices.map((invoice) => {
+        const on = ticked.includes(invoice.id);
+        return (
+          <button
+            key={invoice.id}
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            className="pick num"
+            onClick={() => setTicked(on ? ticked.filter((id) => id !== invoice.id) : [...ticked, invoice.id])}
+          >
+            <u>
+              <Icon name="ok" />
+            </u>
+            <span className="g">
+              <b style={{ fontSize: 24 }}>{invoice.code}</b>
+              {detail(invoice) && <span className="s mut ln">{detail(invoice)}</span>}
+            </span>
+            <span className="mut">{day(invoice)}</span>
+          </button>
+        );
+      })}
+    </div>
   );
   const skip = (label: string) => (
     <Button variant="text" style={{ minHeight: 48 }} onClick={onSkip}>
@@ -52,6 +88,8 @@ export function CustomerResult({ catalog, point, tripId, onAdd, onSkip }: Custom
           </div>
         </dl>
         {already}
+        {held}
+        {address(waiting[0]!) && <p className="w s">Giao tới địa chỉ khác: {address(waiting[0]!)}</p>}
         <div className="codeln num">
           <span className="mut">Hóa đơn</span>
           <b>{waiting[0]!.code}</b>
@@ -69,29 +107,8 @@ export function CustomerResult({ catalog, point, tripId, onAdd, onSkip }: Custom
         <Face point={point} note={`Có ${waiting.length} hóa đơn chờ giao`} />
         <p className="mut">So mã với tờ trên tay rồi chọn đúng tờ.</p>
         {already}
-        <div className="picks">
-          {waiting.map((invoice) => {
-            const on = ticked.includes(invoice.id);
-            return (
-              <button
-                key={invoice.id}
-                type="button"
-                role="checkbox"
-                aria-checked={on}
-                className="pick num"
-                onClick={() => setTicked(on ? ticked.filter((id) => id !== invoice.id) : [...ticked, invoice.id])}
-              >
-                <u>
-                  <Icon name="ok" />
-                </u>
-                <b className="g" style={{ fontSize: 24 }}>
-                  {invoice.code}
-                </b>
-                <span className="mut">{day(invoice)}</span>
-              </button>
-            );
-          })}
-        </div>
+        {held}
+        {choices(waiting, (invoice) => address(invoice) ?? '')}
         <Button disabled={!chosen.length} onClick={() => onAdd(chosen)}>
           {chosen.length ? `Thêm ${chosen.length} hóa đơn, quét tiếp` : 'Chọn tờ trên tay'}
         </Button>
@@ -99,9 +116,24 @@ export function CustomerResult({ catalog, point, tripId, onAdd, onSkip }: Custom
       </>
     );
   }
+  if (free.length > 1) {
+    const chosen = free.filter(({ id }) => ticked.includes(id));
+    return (
+      <>
+        <Face point={point} note="Đã ở chuyến khác" warn />
+        <p className="mut">So mã với tờ trên tay rồi chọn đúng tờ.</p>
+        {already}
+        {choices(free, ({ trip }) => `${trip!.name}, ${trip!.holder}`)}
+        <Button variant="outline" disabled={!chosen.length} onClick={() => onAdd(chosen)}>
+          {chosen.length ? `Chuyển ${chosen.length} tờ sang chuyến này` : 'Chọn tờ trên tay'}
+        </Button>
+        {skip('Để nguyên, quét tờ khác')}
+      </>
+    );
+  }
   if (elsewhere.length) {
-    const free = elsewhere.filter(({ trip }) => trip?.canTake);
-    const { trip } = (free[0] ?? elsewhere[0])!;
+    const shown = free[0] ?? elsewhere[0]!;
+    const { name, holder, status } = shown.trip!;
     return (
       <>
         <Face point={point} note="Đã ở chuyến khác" warn />
@@ -110,16 +142,14 @@ export function CustomerResult({ catalog, point, tripId, onAdd, onSkip }: Custom
           <b>{codes(free.length ? free : elsewhere)}</b>
         </div>
         <p className="mut">
-          {trip!.name}, {trip!.holder}
+          {name}, {holder}
         </p>
         {free.length ? (
           <Button variant="outline" onClick={() => onAdd(free)}>
             Chuyển sang chuyến này
           </Button>
         ) : (
-          <p>
-            {trip!.status === 'running' ? `${trip!.holder} đang đi giao tờ này.` : `Cần chuyển thì nhờ ${trip!.holder} hoặc kho.`}
-          </p>
+          <p>{status === 'running' ? `${holder} đang đi giao tờ này.` : `Cần chuyển thì nhờ ${holder} hoặc kho.`}</p>
         )}
         {skip('Để nguyên, quét tờ khác')}
       </>
