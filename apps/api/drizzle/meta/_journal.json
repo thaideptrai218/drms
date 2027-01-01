@@ -22,6 +22,20 @@
       "when": 1798836020912,
       "tag": "0002_customers_and_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798837692706,
+      "tag": "0003_trips",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798838857237,
+      "tag": "0004_location_undo",
+      "breakpoints": true
     }
   ]
 }

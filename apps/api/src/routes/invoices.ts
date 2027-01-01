@@ -5,6 +5,7 @@ import {
   invoiceStatusInputSchema,
   invoiceStatusResultSchema,
   invoiceStatusSchema,
+  newInvoiceInputSchema,
   versionedSchema,
 } from '@drms/shared';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -40,7 +41,7 @@ export const invoiceRoutes =
 
     app.post(
       '/invoices',
-      { ...everyone, schema: { body: invoiceInputSchema, response: { 201: params } } },
+      { ...everyone, schema: { body: newInvoiceInputSchema, response: { 201: params } } },
       async (request, reply) => {
         const actor = actorOf(request);
         return reply.status(201).send({ id: await withActor(db, actor, (tx) => createInvoice(tx, actor, request.body)) });

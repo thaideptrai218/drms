@@ -12,6 +12,8 @@ export const invoiceInputSchema = z.object({
   note: z.string().trim().max(1_000, 'Phần ghi chú dài tối đa 1000 ký tự.'),
 });
 export type InvoiceInput = z.infer<typeof invoiceInputSchema>;
+/** `tripId` puts the new invoice straight into a trip. */
+export const newInvoiceInputSchema = invoiceInputSchema.extend({ tripId: z.uuid().nullable().optional() });
 
 export const invoiceListItemSchema = z.object({
   id: z.uuid(),
@@ -25,6 +27,8 @@ export const invoiceListItemSchema = z.object({
   photo: z.string().nullable(),
   /** Sent to another address than the customer's own. */
   otherAddress: z.string().nullable(),
+  /** The trip that has it now. */
+  trip: z.object({ id: z.uuid(), name: z.string(), holder: z.string() }).nullable(),
 });
 export type InvoiceListItem = z.infer<typeof invoiceListItemSchema>;
 

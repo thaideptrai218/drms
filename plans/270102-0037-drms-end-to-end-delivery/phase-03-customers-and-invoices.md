@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Customers and invoices"
-status: in-progress
+status: done
 priority: P1
 dependencies: [2]
 ---

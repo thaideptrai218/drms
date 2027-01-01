@@ -5,6 +5,8 @@ import { Icon } from './icon';
 interface ScreenHeaderProps {
   title: string;
   subtitle?: ReactNode;
+  /** A short line above the title. */
+  over?: ReactNode;
   /** Parent screen. Tabs have none. */
   back?: string;
   /** Goes back without leaving the page. */
@@ -12,7 +14,7 @@ interface ScreenHeaderProps {
   action?: ReactNode;
 }
 
-export function ScreenHeader({ title, subtitle, back, onBack, action }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, over, back, onBack, action }: ScreenHeaderProps) {
   return (
     <header className="head">
       <div className="row g" style={{ gap: 4 }}>
@@ -26,7 +28,8 @@ export function ScreenHeader({ title, subtitle, back, onBack, action }: ScreenHe
           </Link>
         )}
         <div className="g">
-          <h1 style={back ? { fontSize: 24 } : undefined}>{title}</h1>
+          {over && <p className="mut">{over}</p>}
+          <h1 style={back || onBack ? { fontSize: 24 } : undefined}>{title}</h1>
           {subtitle && <p className="mut">{subtitle}</p>}
         </div>
       </div>

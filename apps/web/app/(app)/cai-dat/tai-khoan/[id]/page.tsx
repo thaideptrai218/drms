@@ -1,6 +1,6 @@
 'use client';
 
-import { createUserSchema, updateUserSchema, type User, userSchema } from '@drms/shared';
+import { createUserSchema, TRIP_STATUS, tripListSchema, updateUserSchema, type User, userSchema } from '@drms/shared';
 import Link from 'next/link';
 import { Choice, Switch } from '@/components/form/choice';
 import { Field } from '@/components/form/field';
@@ -9,6 +9,7 @@ import { RecordEditor } from '@/components/settings/record-editor';
 import { Icon } from '@/components/ui/icon';
 import { useSession } from '@/lib/session';
 import { useForm } from '@/lib/use-form';
+import { useResource } from '@/lib/use-resource';
 
 const schema = userSchema.array();
 const editSchema = updateUserSchema.omit({ version: true });
@@ -77,6 +78,7 @@ function EditUser({ user, save, readOnly }: FormProps & { user: User }) {
         onValue={(active) => set('active', active)}
         disabled={isMe}
       />
+      <OpenTrips userId={user.id} />
       {!readOnly && !isMe && (
         <div className="set">
           <Link href={`${LIST}/${user.id}/mat-khau`}>
@@ -87,5 +89,28 @@ function EditUser({ user, save, readOnly }: FormProps & { user: User }) {
         </div>
       )}
     </FormScreen>
+  );
+}
+
+/** Someone who leaves must not keep invoices that nobody else can take. */
+function OpenTrips({ userId }: { userId: string }) {
+  const { data } = useResource(`/trips?assigneeId=${userId}`, tripListSchema);
+  if (!data?.open.length) return null;
+  return (
+    <section style={{ display: 'grid', gap: 10 }}>
+      <h2>Đang giữ {data.open.length} chuyến</h2>
+      <p className="mut">Trước khi khóa tài khoản, đổi người giao hoặc hủy các chuyến này.</p>
+      <div className="set">
+        {data.open.map(({ id, name, status }) => (
+          <Link key={id} href={`/chuyen/${id}`}>
+            <span className="g">
+              <h3>{name}</h3>
+              <span className="s mut ln">{TRIP_STATUS[status]}</span>
+            </span>
+            <Icon name="next" />
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

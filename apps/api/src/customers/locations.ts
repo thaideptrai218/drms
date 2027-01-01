@@ -30,6 +30,29 @@ async function replaceLocation(tx: Tx, actor: Actor, point: Point, { lat, lng }:
   await tx.insert(customerLocations).values({ orgId: actor.orgId, pointId: point.id, lat, lng, source, createdBy: actor.id });
 }
 
+/** Puts the location and the link back as they were before the last change somebody made by hand. */
+async function restorePrevious(tx: Tx, actor: Actor, point: Point): Promise<Partial<Point>> {
+  if (!point.beforeChange) throw new ApiError('INVALID_TRANSITION', 'Không còn gì để hoàn tác. Mở khách để sửa vị trí.');
+  const { locationId, ...link } = point.beforeChange;
+  const current = await currentLocation(tx, point.id);
+  if (current && current.id !== locationId) {
+    await tx.update(customerLocations).set({ replacedAt: new Date() }).where(eq(customerLocations.id, current.id));
+    const [previous] = locationId ? await tx.select().from(customerLocations).where(eq(customerLocations.id, locationId)) : [];
+    if (previous) await replaceLocation(tx, actor, point, previous, previous.source);
+  }
+  return { ...link, beforeChange: null };
+}
+
+/** Where a link leads, or why that cannot be told, in words. */
+export async function readLinkLocation(openLink: OpenMapsLink, link: string) {
+  const opened = await openLink(link);
+  if (opened.kind === 'unavailable') throw new ApiError('PROVIDER_UNAVAILABLE', 'Chưa mở được link này. Thử lại sau, hoặc dán tọa độ.');
+  if (opened.kind === 'unclear') {
+    throw new ApiError('QR_UNRESOLVED', 'Link này không chỉ rõ một điểm. Trong Google Maps, nhấn giữ đúng vị trí rồi chia sẻ lại.');
+  }
+  return opened.location;
+}
+
 const settled = { linkState: 'done', linkLat: null, linkLng: null } as const;
 
 /** A person says where the point is. Network calls happen before the transaction starts. */
@@ -43,14 +66,7 @@ export async function setLocation(
   let given: { location: Coordinates; source: LocationSource; link?: string } | undefined;
   if (value.kind === 'coordinates') given = value;
   if (value.kind === 'link') {
-    const opened = await openLink(value.link);
-    if (opened.kind === 'unavailable') {
-      throw new ApiError('PROVIDER_UNAVAILABLE', 'Chưa mở được link này. Thử lại sau, hoặc dán tọa độ.');
-    }
-    if (opened.kind === 'unclear') {
-      throw new ApiError('QR_UNRESOLVED', 'Link này không chỉ rõ một điểm. Trong Google Maps, nhấn giữ đúng vị trí rồi chia sẻ lại.');
-    }
-    given = { location: opened.location, source: 'link', link: value.link };
+    given = { location: await readLinkLocation(openLink, value.link), source: value.scanned ? 'qr' : 'link', link: value.link };
   }
 
   await withActor(db, actor, async (tx) => {
@@ -62,14 +78,22 @@ export async function setLocation(
     const [point] = await tx.select().from(deliveryPoints).where(mine).for('no key update');
     if (!point) throw new ApiError('NOT_FOUND', 'Không tìm thấy địa chỉ này.');
     const next = nextVersion(point, version);
-    if (!given && point.linkState !== 'conflict') {
+    const undoing = value.kind === 'previous';
+    if (!given && !undoing && point.linkState !== 'conflict') {
       throw new ApiError('INVALID_TRANSITION', 'Chỗ này đã được chọn rồi. Tải lại trang để xem.');
     }
     if (value.kind === 'use-link') given = { location: { lat: point.linkLat!, lng: point.linkLng! }, source: 'kiotviet' };
-    if (given) await replaceLocation(tx, actor, point, given.location, given.source);
+    let change: Partial<Point> = {};
+    if (undoing) change = await restorePrevious(tx, actor, point);
+    if (given) {
+      const { mapsLink, linkState, linkLat, linkLng } = point;
+      const locationId = (await currentLocation(tx, point.id))?.id ?? null;
+      change = { beforeChange: { locationId, mapsLink, linkState, linkLat, linkLng } };
+      await replaceLocation(tx, actor, point, given.location, given.source);
+    }
     // A link still waiting to be opened is compared with the new location when its turn comes.
     const link = given?.link ? { ...settled, mapsLink: given.link } : point.linkState === 'waiting' || point.linkState === 'none' ? {} : settled;
-    await tx.update(deliveryPoints).set({ ...link, version: next }).where(eq(deliveryPoints.id, point.id));
+    await tx.update(deliveryPoints).set({ ...(!undoing && link), ...change, version: next }).where(eq(deliveryPoints.id, point.id));
     await writeAudit(tx, actor, {
       action: 'set-location',
       entityType: 'customer',

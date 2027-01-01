@@ -63,6 +63,16 @@ export function parseMapsUrl(text: string): MapsUrl {
   return { kind: 'unclear' };
 }
 
+/** The same link written in two ways becomes one text. What is shared after "?" only says from where. */
+export function normalizeMapsLink(link: string) {
+  try {
+    const url = new URL(link.trim().replace(/^http:/i, 'https:'));
+    return isShort(url) ? `https://${url.hostname}${url.pathname.replace(/\/+$/, '')}` : url.href;
+  } catch {
+    return link.trim();
+  }
+}
+
 /** Splits a free text note into the first Google Maps link and the words around it. */
 export function splitMapsLink(note: string): { link: string | null; text: string } {
   let link: string | null = null;

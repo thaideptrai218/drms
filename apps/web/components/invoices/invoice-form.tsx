@@ -1,15 +1,18 @@
 'use client';
 
-import { completeInvoiceCode, customerDetailSchema, type InvoiceDetail, invoiceInputSchema } from '@drms/shared';
+import { completeInvoiceCode, customerDetailSchema, type InvoiceDetail, newInvoiceInputSchema, tripListSchema } from '@drms/shared';
 import { useRouter } from 'next/navigation';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { CustomerForm } from '@/components/customers/customer-form';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
+import { Choice } from '@/components/form/choice';
 import { Field, FieldError } from '@/components/form/field';
 import { FormScreen } from '@/components/form/form-screen';
 import { Icon } from '@/components/ui/icon';
 import { apiGet, apiSend } from '@/lib/api-client';
+import { useSession } from '@/lib/session';
 import { useForm } from '@/lib/use-form';
+import { useResource } from '@/lib/use-resource';
 import { CustomerPicker } from './customer-picker';
 
 interface Picked {
@@ -19,24 +22,50 @@ interface Picked {
   photo: string | null;
 }
 
+interface InvoiceFormProps {
+  invoice: InvoiceDetail | null;
+  /** Chosen before the form opened. */
+  customerId?: string;
+  /** Being filled by the scanner, which is where the person goes back to. */
+  tripId?: string;
+}
+
+const LATER = 'later';
+
 /** Adds an invoice by hand, or changes one that is still waiting. */
-export function InvoiceForm({ invoice }: { invoice: InvoiceDetail | null }) {
+export function InvoiceForm({ invoice, customerId, tripId: scanTripId }: InvoiceFormProps) {
   const router = useRouter();
-  const back = invoice ? `/hoa-don/${invoice.id}` : '/hoa-don';
+  const { me } = useSession();
+  const back = invoice ? `/hoa-don/${invoice.id}` : scanTripId ? `/chuyen/${scanTripId}/quet` : '/hoa-don';
+  const [tripId, setTripId] = useState(scanTripId ?? LATER);
+  const trips = useResource('/trips', tripListSchema);
   const [step, setStep] = useState<'form' | 'pick' | 'new-customer'>('form');
   const [customer, setCustomer] = useState<Picked | null>(
     invoice && { id: invoice.customerId, name: invoice.name, address: invoice.otherAddress ?? invoice.recipient.address, photo: invoice.photo },
   );
   const { errors, text, form } = useForm({
     initial: { code: invoice?.code ?? '', note: invoice?.note ?? '' },
-    schema: invoiceInputSchema,
-    toInput: (values) => ({ ...values, customerId: customer?.id ?? '' }),
-    submit: async (input) => {
+    schema: newInvoiceInputSchema,
+    toInput: (values) => ({ ...values, customerId: customer?.id ?? '', tripId: tripId === LATER ? null : tripId }),
+    submit: async ({ tripId: into, ...input }) => {
       if (invoice) await apiSend('PUT', `/invoices/${invoice.id}`, { ...input, version: invoice.version });
-      else await apiSend('POST', '/invoices', input);
+      else await apiSend('POST', '/invoices', { ...input, tripId: into });
       router.replace(back);
     },
   });
+
+  useEffect(() => {
+    if (!customerId) return;
+    let gone = false;
+    apiGet(`/customers/${customerId}`, customerDetailSchema).then(
+      (found) => !gone && setCustomer((current) => current ?? found),
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+    };
+  }, [customerId]);
+  const open = (trips.data?.open ?? []).filter(({ status, assignee }) => status !== 'running' && (me.role !== 'driver' || assignee.id === me.id));
 
   function pick(next: Picked) {
     setCustomer(next);
@@ -78,6 +107,14 @@ export function InvoiceForm({ invoice }: { invoice: InvoiceDetail | null }) {
       </div>
       <CodeField {...text('code')} />
       <Field {...text('note')} label="Ghi chú cho người giao (không bắt buộc)" autoComplete="off" placeholder="Ví dụ: giao trước 10 giờ" />
+      {!invoice && open.length > 0 && (
+        <Choice
+          label="Cho vào chuyến"
+          value={tripId}
+          onValue={setTripId}
+          options={[{ value: LATER, label: 'Để sau' }, ...open.map(({ id, name, assignee }) => ({ value: id, label: name, hint: assignee.id === me.id ? undefined : assignee.name }))]}
+        />
+      )}
     </FormScreen>
   );
 }

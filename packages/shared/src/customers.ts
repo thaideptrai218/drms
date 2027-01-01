@@ -103,8 +103,11 @@ export type CustomerDetail = z.infer<typeof customerDetailSchema>;
 export const locationInputSchema = z.object({
   ...versionedSchema.shape,
   value: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('coordinates'), location: coordinatesSchema, source: z.enum(['phone', 'typed']) }),
-    z.object({ kind: z.literal('link'), link: z.string().trim().max(2_000) }),
+    z.object({ kind: z.literal('coordinates'), location: coordinatesSchema, source: z.enum(['phone', 'typed', 'qr']) }),
+    /** `scanned` when the link was read from the code on an invoice. */
+    z.object({ kind: z.literal('link'), link: z.string().trim().max(2_000), scanned: z.boolean().optional() }),
+    /** Takes back a location given by mistake. */
+    z.object({ kind: z.literal('previous') }),
     /** Answers to a link that disagrees with the saved location. */
     z.object({ kind: z.literal('keep-current') }),
     z.object({ kind: z.literal('use-link') }),

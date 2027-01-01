@@ -13,6 +13,7 @@ import { healthRoutes } from './routes/health.ts';
 import { importRoutes } from './routes/imports.ts';
 import { invoiceRoutes } from './routes/invoices.ts';
 import { regionRoutes } from './routes/regions.ts';
+import { tripRoutes } from './routes/trips.ts';
 import { userRoutes } from './routes/users.ts';
 import { vehicleRoutes } from './routes/vehicles.ts';
 import { warehouseRoutes } from './routes/warehouses.ts';
@@ -47,6 +48,7 @@ export async function buildApp({ db, logLevel, logStream, openLink = createLinkO
     customerRoutes(db, openLink),
     invoiceRoutes(db),
     importRoutes(db),
+    tripRoutes(db, openLink),
   ];
   for (const plugin of routes) await app.register(plugin, { prefix: '/api' });
   return app;
