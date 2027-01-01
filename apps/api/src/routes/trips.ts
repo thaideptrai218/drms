@@ -1,10 +1,13 @@
 import {
   addInvoicesInputSchema,
   addInvoicesResultSchema,
+  computedRouteSchema,
+  computeRouteInputSchema,
   coordinatesSchema,
   newTripInputSchema,
   openLinkInputSchema,
   removeInvoicesInputSchema,
+  saveRouteInputSchema,
   scanCatalogSchema,
   tripDetailSchema,
   tripInputSchema,
@@ -18,14 +21,16 @@ import { withActor } from '../auth/with-actor.ts';
 import { readLinkLocation } from '../customers/locations.ts';
 import type { Db } from '../db/client.ts';
 import type { OpenMapsLink } from '../links/open-maps-link.ts';
+import type { RoutingProvider } from '../routing/routing-provider.ts';
 import { readScanCatalog } from '../trips/scan-catalog.ts';
 import { addInvoices, removeInvoices } from '../trips/trip-invoices.ts';
+import { computeRoute, saveRoute } from '../trips/trip-route.ts';
 import { cancelTrip, createTrip, listTrips, markSeen, readTrip, updateTrip } from '../trips/trips.ts';
 
 const params = z.object({ id: z.uuid() });
 
 export const tripRoutes =
-  (db: Db, openLink: OpenMapsLink): FastifyPluginAsyncZod =>
+  (db: Db, openLink: OpenMapsLink, routing: RoutingProvider | undefined): FastifyPluginAsyncZod =>
   async (app) => {
     // Who may touch which trip depends on the trip, so it is decided next to the data.
     const everyone = { config: { access: EVERYONE } };
@@ -80,6 +85,19 @@ export const tripRoutes =
     app.post('/trips/:id/invoices/remove', { ...everyone, schema: { params, body: removeInvoicesInputSchema } }, async (request, reply) => {
       const actor = actorOf(request);
       await withActor(db, actor, (tx) => removeInvoices(tx, actor, request.params.id, request.body.ids));
+      return reply.status(204).send();
+    });
+
+    app.post(
+      '/trips/:id/route/compute',
+      { ...everyone, schema: { params, body: computeRouteInputSchema, response: { 200: computedRouteSchema } } },
+      async (request) => computeRoute(db, actorOf(request), routing, request.params.id, request.body),
+    );
+
+    app.put('/trips/:id/route', { ...everyone, schema: { params, body: saveRouteInputSchema } }, async (request, reply) => {
+      const actor = actorOf(request);
+      const { version, source, order } = request.body;
+      await withActor(db, actor, (tx) => saveRoute(tx, actor, { id: request.params.id, version }, source, order));
       return reply.status(204).send();
     });
 

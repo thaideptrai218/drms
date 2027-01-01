@@ -4,6 +4,7 @@ import { buildApp } from '../src/app.ts';
 import { createUser } from '../src/auth/user-accounts.ts';
 import { organizations } from '../src/db/schema/index.ts';
 import type { OpenMapsLink } from '../src/links/open-maps-link.ts';
+import type { RoutingProvider } from '../src/routing/routing-provider.ts';
 import { createTestDb, TEST_AUTH, TEST_ORIGIN } from './test-db.ts';
 
 export const PASSWORD = 'mat-khau-thu';
@@ -11,9 +12,9 @@ export const PASSWORD = 'mat-khau-thu';
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** The real app on an in-memory database, with one organization and one person per role. */
-export async function createTestApp({ openLink }: { openLink?: OpenMapsLink } = {}) {
+export async function createTestApp({ openLink, routing }: { openLink?: OpenMapsLink; routing?: RoutingProvider } = {}) {
   const handle = await createTestDb();
-  const app = await buildApp({ db: handle.db, logLevel: 'silent', openLink, ...TEST_AUTH });
+  const app = await buildApp({ db: handle.db, logLevel: 'silent', openLink, routing, ...TEST_AUTH });
   const [org] = await handle.db.insert(organizations).values({ name: 'Kho thử' }).returning();
   const author = { id: null, orgId: org!.id };
 

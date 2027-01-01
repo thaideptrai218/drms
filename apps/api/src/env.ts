@@ -24,6 +24,8 @@ const envSchema = z
     BETTER_AUTH_SECRET: blankIsMissing(z.string().min(32, 'needs at least 32 characters').default(DEV_SECRET)),
     /** Addresses of the web app, separated by commas, the official one first. */
     WEB_ORIGIN: blankIsMissing(originList.default([DEV_ORIGIN])),
+    /** Limited to the Routes API in Google Cloud. Without it routes are ordered by hand. */
+    GOOGLE_MAPS_SERVER_KEY: blankIsMissing(z.string().optional()),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.DATABASE_URL, {
     path: ['DATABASE_URL'],

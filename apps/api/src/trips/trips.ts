@@ -2,24 +2,14 @@ import type { NewTripInput, TripDetail, TripInput, TripSummary } from '@drms/sha
 import { and, asc, count, countDistinct, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Actor, Tx } from '../auth/with-actor.ts';
-import { photoStamp } from '../customers/customers.ts';
 import { nextVersion } from '../db/save-guard.ts';
-import {
-  customerLocations,
-  customerPhotos,
-  customers,
-  deliveryPoints,
-  invoices,
-  regions,
-  tripInvoices,
-  trips,
-  users,
-  vehicles,
-} from '../db/schema/index.ts';
+import { invoices, regions, tripInvoices, trips, users, vehicles } from '../db/schema/index.ts';
 import { changedFields, writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
 import { findTrip, mayPrepare, takeTripToPrepare } from './trip-access.ts';
 import { releaseInvoices } from './trip-invoices.ts';
+import { readDepot, readItems } from './trip-items.ts';
+import { readRoute } from './trip-route.ts';
 
 const CLOSED_SHOWN = 20;
 
@@ -55,24 +45,6 @@ export async function listTrips(tx: Tx, actor: Actor, assigneeId: string | undef
 
 export async function readTrip(tx: Tx, actor: Actor, id: string): Promise<TripDetail> {
   const { trip, holder } = await findTrip(tx, actor, id);
-  const rows = await tx
-    .select({
-      invoice: invoices,
-      customer: customers,
-      point: deliveryPoints,
-      regionName: regions.name,
-      location: customerLocations,
-      photoAt: customerPhotos.updatedAt,
-    })
-    .from(tripInvoices)
-    .innerJoin(invoices, eq(invoices.id, tripInvoices.invoiceId))
-    .innerJoin(customers, eq(customers.id, invoices.customerId))
-    .innerJoin(deliveryPoints, eq(deliveryPoints.id, invoices.pointId))
-    .leftJoin(customerLocations, and(eq(customerLocations.pointId, deliveryPoints.id), isNull(customerLocations.replacedAt)))
-    .leftJoin(customerPhotos, eq(customerPhotos.customerId, customers.id))
-    .leftJoin(regions, eq(regions.id, customers.regionId))
-    .where(and(eq(tripInvoices.tripId, id), isNull(tripInvoices.removedAt)))
-    .orderBy(asc(tripInvoices.addedAt), asc(invoices.code));
   const other = alias(trips, 'other');
   const takenOut = await tx
     .select({ code: invoices.code, by: users.name, to: other.name })
@@ -82,23 +54,12 @@ export async function readTrip(tx: Tx, actor: Actor, id: string): Promise<TripDe
     .leftJoin(other, eq(other.id, tripInvoices.movedTo))
     .where(and(eq(tripInvoices.tripId, id), tripInvoices.unseen))
     .orderBy(asc(invoices.code));
-  const items = rows.map(({ invoice, customer, point, regionName, location, photoAt }) => {
-    const own = point.key === '';
-    return {
-      id: invoice.id,
-      code: invoice.code,
-      date: invoice.date,
-      note: invoice.note,
-      customerId: customer.id,
-      pointId: point.id,
-      name: own ? customer.name : point.name || customer.name,
-      phone: own ? customer.phone : point.phone,
-      address: own ? customer.address : point.address,
-      region: regionName ?? customer.regionText,
-      photo: photoStamp(photoAt),
-      location: location && { lat: location.lat, lng: location.lng },
-    };
-  });
+  const added = await readItems(tx, id);
+  const route = await readRoute(tx, trip, added);
+  const place = new Map(route?.order.map((pointId, i) => [pointId, i]));
+  const items = route ? added.toSorted((a, b) => place.get(a.pointId)! - place.get(b.pointId)!) : added;
+  const [vehicle] = trip.vehicleId ? await tx.select().from(vehicles).where(eq(vehicles.id, trip.vehicleId)) : [];
+  const perKm = vehicle?.consumptionPer100Km && vehicle.energyPriceVnd ? (vehicle.consumptionPer100Km * vehicle.energyPriceVnd) / 100 : null;
   return {
     id,
     name: trip.name,
@@ -110,6 +71,9 @@ export async function readTrip(tx: Tx, actor: Actor, id: string): Promise<TripDe
     items,
     regionIds: trip.regionIds,
     vehicleId: trip.vehicleId,
+    vndPerKm: perKm,
+    depot: await readDepot(tx, actor.orgId),
+    route,
     canEdit: mayPrepare(actor, trip),
     takenOut,
     version: trip.version,

@@ -15,3 +15,4 @@ export * from './phone.ts';
 export * from './vietnam-time.ts';
 export * from './trips.ts';
 export * from './scan-catalog.ts';
+export * from './route-plan.ts';
