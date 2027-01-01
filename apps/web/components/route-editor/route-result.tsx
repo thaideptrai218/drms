@@ -38,7 +38,7 @@ export function RouteResult({ editor, stops, depot, depotName, vndPerKm, saved, 
   );
   return (
     <>
-      <RouteMap depot={depot} stops={stops} order={order} height="min(372px,42dvh)" />
+      <RouteMap depot={depot} stops={stops} order={order} height="min(372px,42dvh)" lines={editor.linesOf(order)} />
       <ButtonLink href={tripPath} variant="text" className="ib fl" style={{ left: 12, width: 48, minHeight: 48, padding: 0, color: 'var(--ink)' }} aria-label="Quay lại">
         <Icon name="back" />
       </ButtonLink>

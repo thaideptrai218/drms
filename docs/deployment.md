@@ -23,6 +23,8 @@ Nếu Render không tự build: mở service `drms-api`, chọn Manual Deploy.
 | `DATABASE_URL` | Render | Bí mật. Không ghi vào repo |
 | `BETTER_AUTH_SECRET` | Render | Bí mật, Render tự sinh. Đổi thì mọi người phải đăng nhập lại |
 | `WEB_ORIGIN` | `render.yaml` | Địa chỉ web được phép ghi dữ liệu, cách nhau bằng dấu phẩy. Đổi tên miền thì sửa ở đây |
+| `GOOGLE_MAPS_SERVER_KEY` | Render | Bí mật. Chỉ bật Routes API cho key này. Thiếu hoặc bị từ chối thì vẫn xếp tay được |
+| `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Vercel (production) | Key **thứ hai**, ai mở web cũng thấy: giới hạn theo tên miền web và chỉ bật Maps JavaScript API. Thiếu thì app vẽ sơ đồ. Đổi xong phải deploy lại web |
 | `NODE_ENV`, `NODE_VERSION` | `render.yaml` | |
 | `API_ORIGIN` | Vercel (production, preview) | Địa chỉ API. Đổi xong phải deploy lại web |
 

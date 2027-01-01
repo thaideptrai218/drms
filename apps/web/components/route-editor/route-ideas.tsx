@@ -67,7 +67,7 @@ export function RouteIdeas({ editor, stops, depot, onBack, onUse }: RouteIdeasPr
 
   return (
     <>
-      <RouteMap depot={depot} stops={stops} order={shown} height="min(330px,36dvh)" ghost={choice === 'mine' ? null : order} />
+      <RouteMap depot={depot} stops={stops} order={shown} height="min(330px,36dvh)" ghost={choice === 'mine' ? null : order} lines={editor.linesOf(shown)} />
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={onBack}>
         <Icon name="back" />
       </button>

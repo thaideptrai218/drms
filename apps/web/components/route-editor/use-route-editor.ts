@@ -104,8 +104,15 @@ export function useRouteEditor(trip: TripDetail, depot: Coordinates, stops: read
   /** Orders stops by straight lines: no network, no allowance, and good enough to leave with. */
   const sketch = (ids: readonly string[], from = depot) => sketchOrder(from, ids.map((id) => places.get(id)!), depot).map((i) => ids[i]!);
 
+  /** Google's roads for an order that was priced, for its map. Same array as long as the price is the same. */
+  const linesOf = useMemo(() => {
+    const lines = new Map(Object.entries(prices).map(([key, { legs }]) => [key, legs.map(({ line }) => line)]));
+    return (ids: readonly string[]) => lines.get(keyOf(ids)) ?? null;
+  }, [prices]);
+
   return {
     order,
+    linesOf,
     change,
     move: (from: number, to: number) => change(moveStop(order, from, to)),
     undo: () => {
