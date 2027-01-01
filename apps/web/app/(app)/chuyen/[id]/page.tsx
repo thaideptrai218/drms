@@ -180,6 +180,12 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
             )}
           </div>
         ))}
+        {items.length > 0 && status !== 'cancelled' && (
+          <Link className="lk" style={{ margin: '8px 20px' }} href={`/chuyen/${id}/in`}>
+            <Icon name="file" />
+            Bản in dự phòng
+          </Link>
+        )}
         {!items.length && (
           <p className="pad mut" style={{ paddingTop: 24 }}>
             {canEdit ? 'Quét từng tờ hóa đơn, hoặc chọn từ danh sách đã nhập.' : 'Chuyến này không còn hóa đơn nào.'}

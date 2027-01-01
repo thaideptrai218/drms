@@ -25,12 +25,17 @@ const delivered = (page: Page, count: number) => expect(page.getByText(`${count}
 test('a trip without a network loses nothing and counts nothing twice', async ({ context, page }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 20.7, longitude: 105.3, accuracy: 10 });
+  // Anything our own security policy blocks is said only here.
+  const blocked: string[] = [];
+  page.on('console', (message) => void (message.text().includes('Content Security Policy') && blocked.push(message.text())));
   await signIn(page);
   await page.getByRole('link', { name: /Tân Lạc/ }).click();
   await page.getByRole('link', { name: 'Chuẩn bị đi giao' }).click();
   await expect(page.getByText('Đã tải đủ tuyến, mất mạng vẫn dùng được')).toBeVisible({ timeout: 30_000 });
   await button(page, 'Bắt đầu đi giao').click();
   await delivered(page, 0);
+
+  expect(blocked).toEqual([]);
 
   await context.setOffline(true);
   await page.close();
