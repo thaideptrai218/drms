@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: drms-api
+    runtime: node
+    plan: free
+    region: singapore
+    autoDeployTrigger: checksPass
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @drms/api build && pnpm --filter @drms/api db:migrate
+    startCommand: node apps/api/dist/server.js
+    # Must not touch the database, otherwise the health check keeps Neon awake.
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false

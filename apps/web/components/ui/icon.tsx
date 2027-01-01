@@ -1,0 +1,32 @@
+const PATHS = {
+  back: <path d="M15 5l-7 7 7 7"/>,
+  scan: <path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/>,
+  road: <path d="M7 4L4 20M17 4l3 16M12 4v3M12 11v3M12 18v2"/>,
+  shop: <path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6"/>,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.5"/>,
+  next: <path d="M9 5l7 7-7 7"/>,
+  phone: <path d="M6 3h3l2 5-2.5 1.5a12 12 0 006 6L16 13l5 2v3a3 3 0 01-3 3C10 21 3 14 3 6a3 3 0 013-3z"/>,
+  nav: <path d="M12 3l7 17-7-4-7 4z"/>,
+  ok: <path d="M5 12.5l4.5 4.5L19 7.5"/>,
+  warn: <path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>,
+  truck: <path d="M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 100-4 2 2 0 000 4zM17 20a2 2 0 100-4 2 2 0 000 4z"/>,
+  man: <path d="M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 3.5-7 8-7s8 2 8 7"/>,
+  pin: <path d="M12 21s7-6.5 7-12a7 7 0 00-14 0c0 5.500 7 12 7 12zM12 11.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z"/>,
+  move: <path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>,
+  file: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>,
+  img: <path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/>,
+  home: <path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>,
+  wait: <path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/>,
+  cal: <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>,
+};
+
+export type IconName = keyof typeof PATHS;
+
+/** Decorative only; the button or text next to it carries the label. */
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+      {PATHS[name]}
+    </svg>
+  );
+}
