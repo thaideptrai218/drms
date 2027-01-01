@@ -40,14 +40,14 @@ Test DB dùng PGlite chạy trong tiến trình. Migration bằng Drizzle, file 
 6. Deploy Neon, Render, Vercel sau khi chủ dự án cho phép và có tài khoản. Chọn vùng Singapore cho cả ba nếu gói free có.
 
 ## Success Criteria
-- [ ] `pnpm test`, `pnpm build` đạt từ bản clone sạch
+- [x] `pnpm test`, `pnpm build` đạt từ bản clone sạch
 - [x] Trên máy: web gọi được API và DB qua `/api/*`; API tắt thì trang vẫn mở, có lời báo
 - [ ] Sau deploy: mở trang trên điện thoại thật, thấy API và DB trả lời
 - [ ] Sau deploy: cookie thử qua rewrite được Safari iPhone giữ lại
 - [ ] Sau deploy: API ngủ rồi vẫn mở được app, không hiện lỗi
 
 ## Kết quả 02/01/2027
-Xong phần chạy trên máy: 14 test, lint, kiểu, build đạt; đã thử bằng Chrome 360px lúc API tắt, lúc thức dậy, lúc hỏng hẳn. Database trên máy dùng PGlite. Không dùng Tailwind, CSS lấy thẳng từ wireframe. Còn lại: deploy và 3 mục "Sau deploy", chờ chủ dự án có tài khoản và cho phép; chưa thử từ bản clone sạch vì chưa commit.
+Xong phần chạy trên máy: 14 test, lint, kiểu, build đạt; đã thử bằng Chrome 360px lúc API tắt, lúc thức dậy, lúc hỏng hẳn. Database trên máy dùng PGlite. Không dùng Tailwind, CSS lấy thẳng từ wireframe. Còn lại: deploy và 3 mục "Sau deploy", chờ chủ dự án có tài khoản và cho phép. Đã đạt từ bản clone sạch.
 
 ## Risk Assessment
 Nếu Safari không giữ cookie qua rewrite thì dừng lại sửa ở đây, vì đăng nhập phụ thuộc vào nó.
