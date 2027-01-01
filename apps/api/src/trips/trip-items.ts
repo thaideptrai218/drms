@@ -1,11 +1,16 @@
 import type { TripInvoice } from '@drms/shared';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import type { Tx } from '../auth/with-actor.ts';
 import { photoStamp } from '../customers/customers.ts';
+import { readResults } from '../delivery/results.ts';
 import { customerLocations, customerPhotos, customers, deliveryPoints, invoices, regions, tripInvoices, warehouses } from '../db/schema/index.ts';
 
-/** Invoices in a trip now, in the order they were added, with whom they are for and where. */
+/** In the trip now, or carried by it until it ended. */
+export const isCarried = or(isNull(tripInvoices.removedAt), tripInvoices.returned);
+
+/** Invoices of a trip, in the order they were added, with whom they are for and where. */
 export async function readItems(tx: Tx, tripId: string): Promise<TripInvoice[]> {
+  const results = await readResults(tx, tripId);
   const rows = await tx
     .select({
       invoice: invoices,
@@ -22,7 +27,7 @@ export async function readItems(tx: Tx, tripId: string): Promise<TripInvoice[]> 
     .leftJoin(customerLocations, and(eq(customerLocations.pointId, deliveryPoints.id), isNull(customerLocations.replacedAt)))
     .leftJoin(customerPhotos, eq(customerPhotos.customerId, customers.id))
     .leftJoin(regions, eq(regions.id, customers.regionId))
-    .where(and(eq(tripInvoices.tripId, tripId), isNull(tripInvoices.removedAt)))
+    .where(and(eq(tripInvoices.tripId, tripId), isCarried))
     .orderBy(asc(tripInvoices.addedAt), asc(invoices.code));
   return rows.map(({ invoice, customer, point, regionName, location, photoAt }) => {
     const own = point.key === '';
@@ -39,6 +44,9 @@ export async function readItems(tx: Tx, tripId: string): Promise<TripInvoice[]> 
       region: regionName ?? customer.regionText,
       photo: photoStamp(photoAt),
       location: location && { lat: location.lat, lng: location.lng },
+      customerNote: customer.note,
+      result: results[invoice.id] ?? null,
+      needsReview: invoice.needsReview,
     };
   });
 }

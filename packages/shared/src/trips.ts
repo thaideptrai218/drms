@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { coordinatesSchema } from './coordinates.ts';
+import { invoiceResultSchema } from './delivery-events.ts';
 import { tripDepotSchema, tripRouteSchema } from './route-plan.ts';
 import { formatDate } from './vietnam-time.ts';
 import { versionedSchema } from './version.ts';
@@ -64,6 +65,11 @@ export const tripInvoiceSchema = z.object({
   region: z.string(),
   photo: z.string().nullable(),
   location: coordinatesSchema.nullable(),
+  /** Written about the customer, for whoever delivers. */
+  customerNote: z.string(),
+  /** What happened at the door in this trip. */
+  result: invoiceResultSchema.nullable(),
+  needsReview: z.boolean(),
 });
 export type TripInvoice = z.infer<typeof tripInvoiceSchema>;
 
@@ -79,6 +85,8 @@ export const tripDetailSchema = z.object({
   depot: tripDepotSchema.nullable(),
   route: tripRouteSchema.nullable(),
   canEdit: z.boolean(),
+  /** True while on the road too, for the person who drives. */
+  canAdd: z.boolean(),
   /** Invoices someone else took out, until the holder has seen it. */
   takenOut: z.array(z.object({ code: z.string(), by: z.string(), to: z.string().nullable() })),
   ...versionedSchema.shape,

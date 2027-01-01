@@ -13,7 +13,7 @@ import { readDepot, readItems } from './trip-items.ts';
 
 type Trip = typeof trips.$inferSelect;
 
-const latestVersion = async (tx: Tx, tripId: string) =>
+export const latestVersion = async (tx: Tx, tripId: string) =>
   (await tx.select().from(tripVersions).where(eq(tripVersions.tripId, tripId)).orderBy(desc(tripVersions.no)).limit(1))[0];
 
 /** The last order decided for a trip, fitted to the stops it has now. */
@@ -25,18 +25,26 @@ export async function readRoute(tx: Tx, trip: Trip, items: readonly TripInvoice[
   return { order: [...kept, ...now], source: version.source, stale: trip.status === 'draft' };
 }
 
+/** One stop for each place, with its invoices. */
+function groupStops(items: readonly TripInvoice[]) {
+  const stops = new Map<string, Omit<StopSnapshot, 'location'> & { location: Coordinates | null }>();
+  for (const { id, code, note, pointId, customerId, name, phone, address, region, photo, location, customerNote } of items) {
+    const stop = stops.get(pointId) ?? { pointId, customerId, name, phone, address, region, photo, location, note: customerNote, invoices: [] };
+    stop.invoices.push({ id, code, note });
+    stops.set(pointId, stop);
+  }
+  return stops;
+}
+
+const tooMany = (stops: number) => new ApiError('VALIDATION_FAILED', `Chuyến có ${stops} điểm, tối đa ${MAX_STOPS}. Chuyển bớt sang chuyến khác theo khu vực.`);
+
 /** The trip's stops in the order that was sent, when everything a route needs is there. */
 async function readStops(tx: Tx, actor: Actor, trip: Trip, order: readonly string[]) {
   const depot = await readDepot(tx, actor.orgId);
   if (!depot?.location) throw new ApiError('VALIDATION_FAILED', 'Chưa có vị trí kho nên chưa xếp được đường. Nhờ quản trị thêm trong Cài đặt, Kho.');
-  const stops = new Map<string, Omit<StopSnapshot, 'location'> & { location: Coordinates | null }>();
-  for (const { id, code, note, date: _, ...place } of await readItems(tx, trip.id)) {
-    const stop = stops.get(place.pointId) ?? { ...place, invoices: [] };
-    stop.invoices.push({ id, code, note });
-    stops.set(place.pointId, stop);
-  }
+  const stops = groupStops(await readItems(tx, trip.id));
   if (stops.size > MAX_STOPS) {
-    throw new ApiError('VALIDATION_FAILED', `Chuyến có ${stops.size} điểm, tối đa ${MAX_STOPS}. Chuyển bớt sang chuyến khác theo khu vực.`);
+    throw tooMany(stops.size);
   }
   if (order.length !== stops.size || new Set(order).size !== stops.size || !order.every((id) => stops.has(id))) {
     throw new ApiError('VERSION_CONFLICT', 'Chuyến vừa có thay đổi về hóa đơn. Mở lại chuyến rồi xếp đường.');
@@ -69,6 +77,24 @@ export async function addVersion(tx: Tx, actor: Actor, trip: Trip, source: TripR
   const no = ((await latestVersion(tx, trip.id))?.no ?? 0) + 1;
   await tx.insert(tripVersions).values({ orgId: actor.orgId, tripId: trip.id, no, source, snapshot, createdBy: actor.id });
   return snapshot;
+}
+
+/**
+ * Puts what was added on the road at the end. What the driver already has on the phone stays as it
+ * was when the trip started, even if a customer was changed since.
+ */
+export async function extendRunningRoute(tx: Tx, actor: Actor, trip: Trip) {
+  const before = (await latestVersion(tx, trip.id))!;
+  const known = new Map(before.snapshot.stops.map((stop) => [stop.pointId, stop]));
+  const stops = [...before.snapshot.stops];
+  for (const stop of groupStops(await readItems(tx, trip.id)).values()) {
+    const old = known.get(stop.pointId);
+    if (old) stops[stops.indexOf(old)] = { ...old, invoices: stop.invoices };
+    else if (stop.location) stops.push({ ...stop, location: stop.location });
+    else throw new ApiError('VALIDATION_FAILED', `${stop.name} chưa có tọa độ. Thêm tọa độ rồi mới thêm vào chuyến đang đi.`);
+  }
+  if (stops.length > MAX_STOPS) throw tooMany(stops.length);
+  await tx.insert(tripVersions).values({ orgId: actor.orgId, tripId: trip.id, no: before.no + 1, source: before.source, snapshot: { ...before.snapshot, stops }, createdBy: actor.id });
 }
 
 export async function saveRoute(tx: Tx, actor: Actor, target: { id: string; version: number }, source: TripRoute['source'], order: readonly string[]) {

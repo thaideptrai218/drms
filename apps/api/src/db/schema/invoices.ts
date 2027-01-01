@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { type AnyPgColumn, check, date, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { customers, deliveryPoints } from './customers.ts';
 import { imports } from './imports.ts';
 import { organizations } from './organizations.ts';
@@ -36,6 +36,10 @@ export const invoices = pgTable(
     /** Date of sale in Vietnam. The day of delivery belongs to the trip. */
     date: date({ mode: 'string' }).notNull(),
     note: text().notNull(),
+    /** The day a customer asked for instead. */
+    deliverOn: date({ mode: 'string' }),
+    /** Results contradict each other, or came too late to count by themselves. */
+    needsReview: boolean().notNull().default(false),
     source: text({ enum: ['kiotviet', 'manual'] }).notNull(),
     seen: jsonb().$type<SeenInvoice>(),
     /** The import that created the record. */

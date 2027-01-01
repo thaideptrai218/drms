@@ -5,7 +5,8 @@ import { invoices, tripInvoices, trips, users } from '../db/schema/index.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
-import { mayPrepare, takeTripToPrepare } from './trip-access.ts';
+import { isNotStarted, mayPrepare, takeTripToFill, takeTripToPrepare } from './trip-access.ts';
+import { extendRunningRoute } from './trip-route.ts';
 
 const isActive = isNull(tripInvoices.removedAt);
 
@@ -27,11 +28,11 @@ async function lockInvoices(tx: Tx, actor: Actor, ids: readonly string[]) {
   return new Map(rows.map((row) => [row.id, { ...row, place: byInvoice.get(row.id) }]));
 }
 
-const setStatus = (tx: Tx, ids: string[], status: InvoiceStatus) =>
+export const setStatus = (tx: Tx, ids: string[], status: InvoiceStatus) =>
   tx.update(invoices).set({ status, version: sql`${invoices.version} + 1` }).where(inArray(invoices.id, ids));
 
 /** A route that was worked out no longer fits once the stops change. */
-const touchTrips = (tx: Tx, ids: string[]) =>
+export const touchTrips = (tx: Tx, ids: string[]) =>
   tx.update(trips).set({ status: 'draft', version: sql`${trips.version} + 1` }).where(inArray(trips.id, ids));
 
 /**
@@ -44,7 +45,7 @@ export async function addInvoices(
   tripId: string,
   items: readonly { id: string; from: string | null }[],
 ): Promise<AddInvoicesResult> {
-  const trip = await takeTripToPrepare(tx, actor, tripId);
+  const trip = await takeTripToFill(tx, actor, tripId);
   const wanted = new Map(items.map((item) => [item.id, item.from]));
   const found = await lockInvoices(tx, actor, [...wanted.keys()]);
   const result: AddInvoicesResult = { added: [], refused: [] };
@@ -81,13 +82,14 @@ export async function addInvoices(
     .set({ unseen: false })
     .where(and(eq(tripInvoices.tripId, tripId), inArray(tripInvoices.invoiceId, incoming), tripInvoices.unseen));
   await setStatus(tx, incoming, 'in_trip');
-  await touchTrips(tx, [trip.id, ...sources.keys()]);
+  await touchTrips(tx, [...(isNotStarted(trip.status) ? [trip.id] : []), ...sources.keys()]);
+  if (!isNotStarted(trip.status)) await extendRunningRoute(tx, actor, trip);
   await writeAudit(tx, actor, { action: 'add-invoices', entityType: 'trip', entityId: tripId, detail: { ids: incoming, from: [...sources.keys()] } });
   return result;
 }
 
 /** Ends the stay of these invoices in a trip and lets its holder know when it was not their doing. */
-const takeOut = (tx: Tx, actor: Actor, trip: { id: string; assigneeId: string }, ids: string[], movedTo: string | null = null) =>
+export const takeOut = (tx: Tx, actor: Actor, trip: { id: string; assigneeId: string }, ids: string[], movedTo: string | null = null) =>
   tx
     .update(tripInvoices)
     .set({ removedAt: new Date(), removedBy: actor.id, movedTo, unseen: trip.assigneeId !== actor.id })

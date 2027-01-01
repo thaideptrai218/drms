@@ -12,6 +12,10 @@ export const isNotStarted = (status: TripStatus) => NOT_STARTED.includes(status)
 export const mayPrepare = (actor: Actor, trip: { assigneeId: string; status: TripStatus }) =>
   isNotStarted(trip.status) && (actor.role !== 'driver' || trip.assigneeId === actor.id);
 
+/** On the road only the person who drives adds to the trip. */
+export const mayFill = (actor: Actor, trip: { assigneeId: string; status: TripStatus }) =>
+  mayPrepare(actor, trip) || (trip.status === 'running' && trip.assigneeId === actor.id);
+
 export async function findTrip(tx: Tx, actor: Actor, id: string) {
   const [row] = await tx
     .select({ trip: trips, holder: users.name })
@@ -30,11 +34,31 @@ export async function findTrip(tx: Tx, actor: Actor, id: string) {
  * trips never have to be locked in the right order.
  */
 export async function takeTripToPrepare(tx: Tx, actor: Actor, id: string) {
-  await takeTurns(tx, actor.orgId);
-  const { trip } = await findTrip(tx, actor, id);
-  if (!isNotStarted(trip.status)) {
-    const why = { running: 'đang đi', done: 'đã xong', cancelled: 'đã hủy' }[trip.status as 'running' | 'done' | 'cancelled'];
-    throw new ApiError('INVALID_TRANSITION', `Chuyến này ${why} nên không sửa được nữa.`);
-  }
+  const { trip } = await takeTrip(tx, actor, id);
+  if (!isNotStarted(trip.status)) throw closed(trip.status);
   return trip;
+}
+
+/** To put invoices in, which the driver may also do on the road. */
+export async function takeTripToFill(tx: Tx, actor: Actor, id: string) {
+  const { trip } = await takeTrip(tx, actor, id);
+  if (!isNotStarted(trip.status) && !mayFill(actor, trip)) throw closed(trip.status);
+  return trip;
+}
+
+/** For whoever drives it, whatever its status. */
+export async function takeOwnTrip(tx: Tx, actor: Actor, id: string) {
+  const { trip, holder } = await takeTrip(tx, actor, id);
+  if (trip.assigneeId !== actor.id) throw new ApiError('FORBIDDEN', `Chuyến này của ${holder}. Chỉ ${holder} ghi kết quả được.`);
+  return trip;
+}
+
+async function takeTrip(tx: Tx, actor: Actor, id: string) {
+  await takeTurns(tx, actor.orgId);
+  return findTrip(tx, actor, id);
+}
+
+function closed(status: TripStatus) {
+  const why = { running: 'đang đi', done: 'đã xong', cancelled: 'đã hủy' }[status as 'running' | 'done' | 'cancelled'];
+  return new ApiError('INVALID_TRANSITION', `Chuyến này ${why} nên không sửa được nữa.`);
 }

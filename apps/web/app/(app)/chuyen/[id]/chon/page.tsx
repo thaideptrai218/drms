@@ -3,6 +3,7 @@
 import {
   addDays,
   addInvoicesResultSchema,
+  FAIL_REASON,
   type CatalogInvoice,
   type CatalogPoint,
   formatDate,
@@ -40,7 +41,7 @@ interface Row {
 export default function PickInvoicesPage() {
   const { id } = useParams<{ id: string }>();
   const { data, error, retry } = useResource(`/trips/${id}`, tripDetailSchema);
-  const closed = data && !data.canEdit && 'Chuyến này không thêm hóa đơn được nữa.';
+  const closed = data && !data.canAdd && 'Chuyến này không thêm hóa đơn được nữa.';
   if (!data || closed) return <LoadState title="Chọn hóa đơn" back={`/chuyen/${id}`} error={error ?? (closed || undefined)} retry={retry} />;
   return <PickInvoices trip={data} />;
 }
@@ -70,7 +71,9 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
 
   const waiting = rows.filter((row) => row.invoice.status === 'waiting' && found(row));
   // Papers from long ago are mostly goods nobody delivers any more, so they never join "choose all".
-  const isOld = ({ invoice }: Row) => !typed && !showOld && invoice.date < addDays(today, -RECENT_DAYS);
+  const isOld = ({ invoice }: Row) => !typed && !showOld && !invoice.deliverOn && invoice.date < addDays(today, -RECENT_DAYS);
+  /** Promised for the day of this trip, or before. */
+  const isDue = ({ invoice }: Row) => invoice.deliverOn !== null && invoice.deliverOn <= trip.date;
   const recent = waiting.filter((row) => !isOld(row));
   const old = waiting.length - recent.length;
   const others = rows.filter((row) => row.invoice.status === 'in_trip' && row.invoice.trip?.id !== trip.id && row.invoice.trip?.canTake && found(row));
@@ -91,6 +94,9 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
       const { added, refused } = await apiCall(`/trips/${trip.id}/invoices`, addInvoicesResultSchema, { method: 'POST', body: { items } });
       if (!refused.length) {
         toast(`Đã thêm ${added.length} hóa đơn`);
+        // The driving screen lives outside the signed-in pages, so it is loaded as a page of its own.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        if (trip.status === 'running') return window.location.assign('/tai-xe');
         return router.replace(`/chuyen/${trip.id}`);
       }
       setProblems([...(added.length ? [`Đã thêm ${added.length} tờ. Còn lại:`] : []), ...refused.map(({ code, message }) => `${code}: ${message}`)]);
@@ -114,6 +120,12 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
             {invoice.date !== today && `, ${formatDate(invoice.date, today)}`}
           </span>
           <span className="s mut ln">{invoice.trip ? `${invoice.trip.name}, ${invoice.trip.holder}` : point.address}</span>
+          {invoice.deliverOn && <b className={`s num ln${isDue({ invoice, point, region: '' }) ? ' w' : ''}`}>Hẹn giao {formatDate(invoice.deliverOn, today)}</b>}
+          {invoice.failed && (
+            <span className="s w ln">
+              Chưa giao được {invoice.failed.times} lần, lần cuối: {FAIL_REASON[invoice.failed.reason].toLowerCase()}
+            </span>
+          )}
           {!point.location && <span className="s w ln">Chưa có tọa độ</span>}
         </span>
         <span className="cb">
@@ -128,7 +140,7 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
       <ScreenHeader
         title="Chọn hóa đơn"
         subtitle={trip.name}
-        back={`/chuyen/${trip.id}`}
+        back={trip.status === 'running' ? '/tai-xe' : `/chuyen/${trip.id}`}
         action={
           <Link className="lk" href={`/chuyen/${trip.id}/quet`}>
             <Icon name="scan" />
@@ -160,7 +172,7 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
           </div>
         )}
         {shown.map((name) => {
-          const group = recent.filter((row) => row.region === name);
+          const group = recent.filter((row) => row.region === name).sort((a, b) => Number(isDue(b)) - Number(isDue(a)));
           const ids = group.map(({ invoice }) => invoice.id);
           const full = ids.every((id) => picked.includes(id));
           return (

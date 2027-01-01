@@ -20,6 +20,8 @@ export default function SignInPage() {
     toInput: (values) => values,
     submit: async (input) => {
       await apiSend('POST', '/auth/sign-in', input);
+      // Back to the trip that was interrupted, as a page that opens without a network too.
+      if (new URLSearchParams(window.location.search).has('tai-xe')) return window.location.replace('/tai-xe');
       router.replace('/chuyen');
     },
   });

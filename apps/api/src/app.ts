@@ -10,6 +10,7 @@ import { createLinkOpener, type OpenMapsLink } from './links/open-maps-link.ts';
 import type { RoutingProvider } from './routing/routing-provider.ts';
 import { authRoutes } from './routes/auth.ts';
 import { customerRoutes } from './routes/customers.ts';
+import { deliveryRoutes } from './routes/delivery.ts';
 import { healthRoutes } from './routes/health.ts';
 import { importRoutes } from './routes/imports.ts';
 import { invoiceRoutes } from './routes/invoices.ts';
@@ -52,6 +53,7 @@ export async function buildApp({ db, logLevel, logStream, openLink = createLinkO
     invoiceRoutes(db),
     importRoutes(db),
     tripRoutes(db, openLink, routing),
+    deliveryRoutes(db),
   ];
   for (const plugin of routes) await app.register(plugin, { prefix: '/api' });
   return app;

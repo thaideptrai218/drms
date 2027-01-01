@@ -13,6 +13,7 @@ import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { apiSend, errorMessage } from '@/lib/api-client';
+import { resultText } from '@/lib/format-result';
 import { useSession } from '@/lib/session';
 import { useToast } from '@/lib/toast';
 import { useResource } from '@/lib/use-resource';
@@ -33,7 +34,7 @@ export default function TripPage() {
 }
 
 function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
-  const { id, name, items, stops, canEdit, takenOut, status, assignee, route } = trip;
+  const { id, name, items, stops, canEdit, canAdd, takenOut, status, assignee, route } = trip;
   const { me } = useSession();
   const toast = useToast();
   const [problems, setProblems] = useState<string[]>([]);
@@ -81,7 +82,8 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
         }
       />
       <div className="pad" style={{ display: 'grid', gap: 12, paddingBottom: 14 }}>
-        {canEdit ? (
+        {!canEdit && <p className="mut">{TRIP_STATUS[status]}</p>}
+        {canAdd && (
           <div className="row">
             <ButtonLink variant="outline" href={`/chuyen/${id}/quet`} style={{ padding: '0 10px' }}>
               <Icon name="scan" />
@@ -92,8 +94,6 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
               Chọn
             </ButtonLink>
           </div>
-        ) : (
-          <p className="mut">{TRIP_STATUS[status]}</p>
         )}
         {waiting > 0 && <Notice icon="wait">{waiting} tờ đang chờ mạng. Giữ app mở, có mạng app tự gửi.</Notice>}
         {refused.length > 0 && <Refused texts={refused} onSeen={() => queue.dismiss(id)} />}
@@ -164,8 +164,15 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
                 <h3>{item.name}</h3>
                 <span className="s mut num ln">{[item.code, item.region].filter(Boolean).join(', ')}</span>
                 {!item.location && <span className="s w ln">Chưa có tọa độ</span>}
+                {item.result && <span className="s num ln">{resultText(item.result)}</span>}
+                {item.needsReview && <b className="s w ln">Cần đối chiếu</b>}
               </span>
             </Link>
+            {me.role === 'admin' && (status === 'running' || status === 'done') && (
+              <Link className="ib mut" href={`/chuyen/${id}/ket-qua/${item.id}`} aria-label={`Ghi hộ hoặc sửa kết quả ${item.code}`}>
+                <Icon name="pen" />
+              </Link>
+            )}
             {canEdit && (
               <button type="button" className="ib mut" disabled={busy} aria-label={`Bỏ ${item.code} khỏi chuyến`} onClick={() => remove(item)}>
                 <Icon name="x" />
@@ -179,6 +186,11 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
           </p>
         )}
       </div>
+      {status === 'running' && assignee.id === me.id && (
+        <div className="dock">
+          <DriveLink id={id}>Mở màn hình đi giao</DriveLink>
+        </div>
+      )}
       {canEdit && items.length > 0 && (
         <div className="dock">
           {stops > MAX_STOPS ? (
@@ -188,7 +200,12 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
           ) : !trip.depot?.location ? (
             <Button disabled>Chưa có vị trí kho</Button>
           ) : route && !route.stale ? (
-            <ButtonLink href={`/chuyen/${id}/duong`}>Xem lộ trình</ButtonLink>
+            <>
+              {assignee.id === me.id && <DriveLink id={id}>Chuẩn bị đi giao</DriveLink>}
+              <ButtonLink variant={assignee.id === me.id ? 'outline' : 'primary'} href={`/chuyen/${id}/duong`}>
+                Xem lộ trình
+              </ButtonLink>
+            </>
           ) : (
             <ButtonLink href={`/chuyen/${id}/duong?${ASK}`}>
               {route ? 'Xếp lại đường đi' : 'Xếp đường đi'}, {stops} điểm
@@ -199,3 +216,11 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
     </>
   );
 }
+
+/** A page load and not a screen change: that page has a version of its own while a trip is on its way. */
+const DriveLink = ({ id, children }: { id: string; children: string }) => (
+  <a className="b go" href={`/tai-xe?chuyen=${id}`}>
+    <Icon name="truck" />
+    {children}
+  </a>
+);
