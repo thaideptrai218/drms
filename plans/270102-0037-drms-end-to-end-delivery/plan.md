@@ -1,7 +1,7 @@
 ---
 title: "DRMS: giao hàng từ kho đến tài xế"
 description: "Nhập Excel KiotViet, tài xế tự tạo chuyến và quét hóa đơn, Google xếp đường, giao offline, báo cáo; sau đó là các mục MUST còn lại"
-status: pending
+status: in-progress
 priority: P1
 branch: "main"
 tags: []
@@ -27,7 +27,7 @@ Xây DRMS từ số 0 theo [SRS](../../docs/requirements/drms-mvp-requirements.m
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Foundation and deploy skeleton](./phase-01-foundation-and-deploy-skeleton.md) | In progress (còn deploy) |
+| 1 | [Foundation and deploy skeleton](./phase-01-foundation-and-deploy-skeleton.md) | In progress (code xong, tài khoản đã có, chờ cho phép deploy) |
 | 2 | [Auth and master data](./phase-02-auth-and-master-data.md) | Pending |
 | 3 | [Customers and invoices](./phase-03-customers-and-invoices.md) | Pending |
 | 4 | [Trips and scanning](./phase-04-trips-and-scanning.md) | Pending |
@@ -46,7 +46,7 @@ Chủ dự án cần chuẩn bị:
 
 | Cần | Trước phase | Nếu chưa có |
 |---|---|---|
-| Tài khoản GitHub, Vercel, Render, Neon | Bước deploy của phase 1 | Vẫn làm tiếp ở máy |
+| Tài khoản GitHub, Vercel, Render, Neon (**đã có 02/01/2027**) | Bước deploy của phase 1 | Vẫn làm tiếp ở máy |
 | File xuất KiotViet vài ngày, có tờ hủy và tờ bị sửa | Nghiệm thu phase 3 | File tự tạo theo đúng cột của file mẫu |
 | Vài tờ hóa đơn giấy thật | Nghiệm thu phase 4 | File PDF mẫu đang có |
 | Google Cloud đã bật billing, 2 key | Gọi thật ở phase 5 | Chạy bằng phản hồi mẫu trong test, không hiện như số thật |

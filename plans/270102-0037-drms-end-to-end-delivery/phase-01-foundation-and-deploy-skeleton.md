@@ -47,7 +47,9 @@ Test DB dùng PGlite chạy trong tiến trình. Migration bằng Drizzle, file 
 - [ ] Sau deploy: API ngủ rồi vẫn mở được app, không hiện lỗi
 
 ## Kết quả 02/01/2027
-Xong phần chạy trên máy: 14 test, lint, kiểu, build đạt; đã thử bằng Chrome 360px lúc API tắt, lúc thức dậy, lúc hỏng hẳn. Database trên máy dùng PGlite. Không dùng Tailwind, CSS lấy thẳng từ wireframe. Còn lại: deploy và 3 mục "Sau deploy", chờ chủ dự án có tài khoản và cho phép. Đã đạt từ bản clone sạch.
+Xong phần chạy trên máy: 14 test, lint, kiểu, build đạt; đã thử bằng Chrome 360px lúc API tắt, lúc thức dậy, lúc hỏng hẳn. Database trên máy dùng PGlite. Không dùng Tailwind, CSS lấy thẳng từ wireframe. Còn lại: deploy và 3 mục "Sau deploy", chờ chủ dự án cho phép. Đã đạt từ bản clone sạch.
+
+Cập nhật 01:56: chạy lại 14 test, lint, build đều đạt. Đã kết nối được Neon, Render, Vercel (Hobby). Neon có sẵn một project trống ở Singapore (`my-neon-project`, PostgreSQL 18, gói free). Chưa có repo GitHub, service Render hay project Vercel cho DRMS.
 
 ## Risk Assessment
 Nếu Safari không giữ cookie qua rewrite thì dừng lại sửa ở đây, vì đăng nhập phụ thuộc vào nó.
