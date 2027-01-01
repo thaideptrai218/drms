@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { buildApp } from '../src/app.ts';
 import type { DbHandle } from '../src/db/client.ts';
 import { organizations } from '../src/db/schema/index.ts';
-import { createTestDb } from './test-db.ts';
+import { createTestApp } from './test-app.ts';
+import { createTestDb, TEST_AUTH } from './test-db.ts';
 
 let handle: DbHandle;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -18,9 +19,9 @@ beforeAll(async () => {
       done();
     },
   });
-  app = await buildApp({ db: handle.db, logLevel: 'info', logStream });
-  app.get('/api/echo', { schema: { querystring: z.object({ page: z.coerce.number() }) } }, async () => ({}));
-  app.get('/api/crash', async () => {
+  app = await buildApp({ db: handle.db, logLevel: 'info', logStream, ...TEST_AUTH });
+  app.get('/api/echo', { config: { access: 'public' }, schema: { querystring: z.object({ page: z.coerce.number() }) } }, async () => ({}));
+  app.get('/api/crash', { config: { access: 'public' } }, async () => {
     throw Object.assign(new Error('insert failed\nparams: 0900000001'), { detail: 'Key (phone)=(0900000001)' });
   });
 });
@@ -29,6 +30,14 @@ afterAll(async () => {
   await app.close();
   await handle.close();
 });
+
+/** A validly signed cookie, so that the session has to be looked up. */
+async function sessionCookie() {
+  const t = await createTestApp();
+  const [cookie] = (await t.signIn('admin')).cookies;
+  await t.close();
+  return `${cookie!.name}=${cookie!.value}`;
+}
 
 describe('health', () => {
   it('answers and is never cached', async () => {
@@ -47,11 +56,13 @@ describe('health', () => {
   it('stays up when the database is down, and says so', async () => {
     const broken = await createTestDb();
     await broken.close();
-    const offline = await buildApp({ db: broken.db, logLevel: 'silent' });
+    const offline = await buildApp({ db: broken.db, logLevel: 'silent', ...TEST_AUTH });
     expect((await offline.inject('/api/health')).statusCode).toBe(200);
     const response = await offline.inject('/api/health/db');
     expect(response.statusCode).toBe(503);
     expect(response.json().error.code).toBe('DATABASE_UNAVAILABLE');
+    const guarded = await offline.inject({ url: '/api/auth/me', headers: { cookie: await sessionCookie() } });
+    expect(guarded.json().error.code).toBe('DATABASE_UNAVAILABLE');
     await offline.close();
   });
 });

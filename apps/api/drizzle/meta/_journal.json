@@ -8,6 +8,13 @@
       "when": 1798829304429,
       "tag": "0000_damp_typhoid_mary",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798832065255,
+      "tag": "0001_auth_and_master_data",
+      "breakpoints": true
     }
   ]
 }

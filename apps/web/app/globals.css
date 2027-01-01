@@ -4,7 +4,7 @@
 html{background:var(--ground)}
 body{font:500 17px/1.4 Barlow,sans-serif;color:var(--ink);background:var(--ground);touch-action:manipulation}
 h1,h2,h3{font-weight:700;line-height:1.15;text-wrap:balance}h1{font-size:28px}h2{font-size:21px}h3{font-size:18px;font-weight:600}
-button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;text-align:inherit}
+button,input,textarea{font:inherit;color:inherit}a{color:inherit;text-decoration:none}fieldset{border:0;padding:0;min-width:0}button{cursor:pointer;background:none;border:0;text-align:inherit}
 svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mut{color:var(--mut)}.s{font-size:15px}.num,b.num{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
 .app{max-width:480px;height:100dvh;margin:0 auto;background:var(--ground);display:flex;flex-direction:column;position:relative;overflow:hidden}
@@ -17,9 +17,9 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .b:active{transform:scale(.98)}.b.go{background:var(--go);color:#fff}.b.go:active{background:var(--go-d)}.b.dn{background:var(--done);color:#fff}.b.alt{background:#fff;box-shadow:inset 0 0 0 1.5px #b9c2ca}.b.gh{color:var(--go)}.b:disabled{background:#d5dbdf;color:#5c6873;cursor:not-allowed;transform:none}
 :focus-visible{outline:3px solid #5b9bea;outline-offset:2px}
 .dock{background:var(--card);padding:14px 20px max(18px,env(safe-area-inset-bottom));display:grid;gap:10px;box-shadow:0 -1px 0 var(--line)}
-.lk{color:var(--go);font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.lk{padding:0;text-align:left;color:var(--go);font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);box-shadow:0 -1px 0 var(--line);padding-bottom:max(6px,env(safe-area-inset-bottom))}
-.nav button{min-height:60px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;color:var(--mut)}.nav .on{color:var(--go);font-weight:600}
+.nav a{min-height:60px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;color:var(--mut)}.nav .on{color:var(--go);font-weight:600}
 /* kilometre stone: the one signature shape, reused in lists, map and the driver hero */
 .km{--c:var(--go);width:32px;height:38px;flex:none;border-radius:16px 16px 4px 4px;background:#fff;box-shadow:inset 0 0 0 2px var(--c);position:relative;display:grid;place-items:end center;padding-bottom:3px;font:700 17px/1 "Barlow Semi Condensed",sans-serif;overflow:hidden;color:var(--ink)}
 .km::before{content:"";position:absolute;inset:0 0 auto;height:14px;background:var(--c)}
@@ -32,9 +32,17 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .sheet{background:var(--card);border-radius:20px 20px 0 0;padding:20px}
 .ov{position:absolute;inset:0;z-index:20;background:#15202b99;display:flex;flex-direction:column;justify-content:flex-end;animation:fd .2s}.ov .sheet{animation:up .28s var(--ease);padding-bottom:max(20px,env(safe-area-inset-bottom));max-height:94%;overflow:auto}
 @keyframes up{from{transform:translateY(40px);opacity:.3}}@keyframes fd{from{opacity:0}}
-.fld{display:block}.fld>span{display:block;font-size:15px;color:var(--mut);margin-bottom:6px}.fld input{width:100%;height:54px;border:1.5px solid #b9c2ca;border-radius:10px;padding:0 14px;font-size:18px;background:#fff}
-.set{background:var(--card);border-radius:16px;overflow:hidden}.set button{width:100%;min-height:68px;padding:10px 14px 10px 18px;display:flex;align-items:center;gap:14px}.set button+button{box-shadow:inset 0 1px 0 var(--line)}.set button:active{background:var(--go-t)}
+.fld{display:block}.fld>span{display:block;font-size:15px;color:var(--mut);margin-bottom:6px}.fld input,.fld textarea{width:100%;height:54px;border:1.5px solid #b9c2ca;border-radius:10px;padding:0 14px;font-size:18px;background:#fff}
+.fld textarea{height:auto;min-height:120px;padding:12px 14px;line-height:1.5;resize:vertical;display:block}.fld [aria-invalid=true]{border:2px solid var(--ink)}.fld :disabled{background:transparent;border-color:var(--line);color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}.fld small{display:block;font-size:15px;color:var(--mut);margin-top:6px}
+/* Red belongs to the current stop, so a mistake is marked with an icon, bold text and the warning tint. */
+.err{display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:var(--warn-i);font-size:16px;font-weight:600}.err svg.i{width:20px;height:20px;margin-top:1px}
+.pw{position:relative;display:block}.pw input{padding-right:78px}.pw button{position:absolute;right:4px;top:5px;min-height:44px;padding:0 12px;color:var(--go);font-weight:600;font-size:16px}
+.form{flex:1;min-height:0;display:flex;flex-direction:column}.stack{display:grid;gap:20px;align-content:start;padding-top:6px;padding-bottom:24px}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.pick{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px #b9c2ca;width:100%}.pick[aria-checked=true]{box-shadow:inset 0 0 0 3px var(--go);background:var(--go-t)}.pick:disabled{cursor:default}.pick:disabled[aria-checked=false]{color:var(--mut);background:transparent}
+.pick u{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px #7b8791;flex:none;display:grid;place-items:center}.pick[role=checkbox] u{border-radius:7px}.pick[aria-checked=true] u{background:var(--go);box-shadow:none;color:#fff}.pick u svg.i{width:18px;height:18px;stroke-width:3;opacity:0}.pick[aria-checked=true] u svg.i{opacity:1}
+.picks{display:grid;gap:10px}.picks>legend{font-size:15px;color:var(--mut);margin-bottom:6px;padding:0}
+.set{background:var(--card);border-radius:16px;overflow:hidden}.set :is(a,button){width:100%;min-height:68px;padding:10px 14px 10px 18px;display:flex;align-items:center;gap:14px}.set :is(a,button)+:is(a,button){box-shadow:inset 0 1px 0 var(--line)}.set :is(a,button):active{background:var(--go-t)}
 .warnbar{background:var(--warn);color:#3a2700;padding:12px 20px;font-weight:600;font-size:16px;display:flex;gap:10px;align-items:center;width:100%}
-.tip{background:var(--warn-t);color:var(--warn-i);border-radius:12px;padding:12px 14px;display:flex;gap:10px;font-weight:600}
+.tip{background:var(--warn-t);color:var(--warn-i);border-radius:12px;padding:12px 14px;display:flex;gap:10px;font-weight:600}.tip.ok{background:var(--done-t);color:var(--done)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .km.k::before{display:none}

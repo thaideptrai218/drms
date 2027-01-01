@@ -47,6 +47,8 @@ khách -> hóa đơn chờ giao -> thêm vào chuyến
 - [ ] AC-03; quét được tờ thật trên một iPhone và một Android
 - [ ] Màn quét đang mở, tắt mạng, quét tờ của khách đã có link: ra đúng khách
 - [ ] AC-15: hai yêu cầu cùng lúc trên Postgres thật, chỉ một thành công, người kia thấy tên người giữ
+- [ ] AC-01, phần chuyến: tài xế sửa chuyến người khác bị 403
+- [ ] E4: khóa tài khoản còn chuyến đang mở thì liệt kê các chuyến đó
 - [ ] Hủy chuyến nháp thì mọi hóa đơn về Chờ giao
 
 ## Risk Assessment

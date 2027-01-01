@@ -1,0 +1,46 @@
+'use client';
+
+import { type Region, regionInputSchema, regionSchema } from '@drms/shared';
+import { Switch } from '@/components/form/choice';
+import { Field } from '@/components/form/field';
+import { FormScreen } from '@/components/form/form-screen';
+import { RecordEditor } from '@/components/settings/record-editor';
+import { useForm } from '@/lib/use-form';
+
+const schema = regionSchema.array();
+const LIST = '/cai-dat/khu-vuc';
+
+export default function RegionPage() {
+  return (
+    <RecordEditor path={LIST} api="/regions" schema={schema} title="Khu vực">
+      {(props) => <RegionForm {...props} />}
+    </RecordEditor>
+  );
+}
+
+interface RegionFormProps {
+  item: Region | null;
+  readOnly: boolean;
+  save: (input: object) => Promise<void>;
+}
+
+function RegionForm({ item, readOnly, save }: RegionFormProps) {
+  const { values, set, text, form } = useForm({
+    initial: { name: item?.name ?? '', aliases: item?.aliases.join('\n') ?? '', active: item?.active ?? true },
+    schema: regionInputSchema,
+    toInput: (input) => ({ ...input, aliases: input.aliases.split('\n').filter((line) => line.trim()) }),
+    submit: save,
+  });
+  return (
+    <FormScreen title={item?.name ?? 'Thêm khu vực'} back={LIST} submitLabel="Lưu khu vực" form={form} readOnly={readOnly}>
+      <Field {...text('name')} label="Tên khu vực" autoComplete="off" hint="Tên ngắn, hiện trong tên chuyến. Ví dụ: Tân Lạc" />
+      <Field
+        {...text('aliases')}
+        label="Tên trong KiotViet (không bắt buộc)"
+        rows={4}
+        hint="Chép từ cột Khu vực, mỗi dòng một tên. Chữ hoa, dấu và khoảng trắng khác nhau vẫn nhận ra."
+      />
+      <Switch label="Đang dùng" checked={values.active} onValue={(active) => set('active', active)} />
+    </FormScreen>
+  );
+}
