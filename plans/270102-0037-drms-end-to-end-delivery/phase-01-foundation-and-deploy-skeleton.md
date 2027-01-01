@@ -51,5 +51,7 @@ Xong phần chạy trên máy: 14 test, lint, kiểu, build đạt; đã thử b
 
 Cập nhật 01:56: chạy lại 14 test, lint, build đều đạt. Đã kết nối được Neon, Render, Vercel (Hobby). Neon có sẵn một project trống ở Singapore (`my-neon-project`, PostgreSQL 18, gói free). Chưa có repo GitHub, service Render hay project Vercel cho DRMS.
 
+Cập nhật 02:10: đã deploy cả ba, xem [deployment.md](../../docs/deployment.md). Web, API và database trả lời qua địa chỉ chính thức. Repo đã public, `main` chỉ nhận pull request có CI đạt. Còn 3 mục "Sau deploy": mở trên điện thoại thật, cookie trên Safari (chưa có API nào đặt cookie nên thử cùng đăng nhập ở đầu phase 2), và mở app lúc API đang ngủ.
+
 ## Risk Assessment
 Nếu Safari không giữ cookie qua rewrite thì dừng lại sửa ở đây, vì đăng nhập phụ thuộc vào nó.
