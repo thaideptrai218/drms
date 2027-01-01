@@ -9,6 +9,8 @@ import { inChunks, searchKey } from '../db/search.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
+import { isNotStarted } from '../trips/trip-access.ts';
+import { dropFromTrip, findHolders } from '../trips/trip-invoices.ts';
 import { type CustomerEntry, type CustomerFields, mergeSeen, planCustomers } from './plan-customers.ts';
 import { type InvoiceEntry, type OtherPoint, planInvoices } from './plan-invoices.ts';
 
@@ -34,8 +36,8 @@ const loadCustomers = (tx: Tx, orgId: string) =>
     .leftJoin(customerLocations, and(eq(customerLocations.pointId, deliveryPoints.id), isNull(customerLocations.replacedAt)))
     .where(eq(customers.orgId, orgId));
 
-const loadInvoices = (tx: Tx, orgId: string) =>
-  tx
+async function loadInvoices(tx: Tx, orgId: string) {
+  const rows = await tx
     .select({
       id: invoices.id,
       code: invoices.code,
@@ -52,6 +54,12 @@ const loadInvoices = (tx: Tx, orgId: string) =>
     .innerJoin(customers, eq(customers.id, invoices.customerId))
     .innerJoin(deliveryPoints, eq(deliveryPoints.id, invoices.pointId))
     .where(eq(invoices.orgId, orgId));
+  const holders = await findHolders(tx, rows.filter(({ status }) => status === 'in_trip').map(({ id }) => id));
+  return rows.map((row) => {
+    const held = holders.get(row.id);
+    return { ...row, trip: held && isNotStarted(held.trip.status) ? { name: held.trip.name, holder: held.holder } : null };
+  });
+}
 
 /** What a customer file would do. Writes nothing. */
 export const previewCustomers = async (tx: Tx, actor: Actor, rows: readonly CustomerRow[]) =>
@@ -173,7 +181,7 @@ export async function importInvoices(
   await tx
     .select({ id: invoices.id })
     .from(invoices)
-    .where(and(mine, inArray(invoices.status, ['waiting', 'not_needed'])))
+    .where(and(mine, inArray(invoices.status, ['waiting', 'not_needed', 'in_trip'])))
     .orderBy(invoices.id)
     .for('no key update');
   const entries: InvoiceEntry[] = await previewInvoices(tx, actor, rows, answers);
@@ -241,6 +249,13 @@ export async function importInvoices(
       from jsonb_to_recordset(${JSON.stringify(chunk)}::jsonb) as v(id uuid, customer_id uuid, point_id uuid, note text, date date, seen jsonb, step int)
       where i.id = v.id and i.status = 'waiting'`),
   );
+
+  // First, because only an invoice outside a trip can be cancelled.
+  for (const { leavesTrip, replaces, item } of entries) {
+    if (!leavesTrip) continue;
+    const correction = replaces && (await tx.select({ id: invoices.id }).from(invoices).where(and(mine, eq(invoices.code, item.code))))[0];
+    await dropFromTrip(tx, actor, leavesTrip, correction ? correction.id : undefined);
+  }
 
   const cancelled = entries.flatMap(({ cancelId }) => (cancelId ? [cancelId] : []));
   if (cancelled.length) {

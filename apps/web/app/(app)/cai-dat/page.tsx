@@ -8,6 +8,8 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { apiSend, errorMessage } from '@/lib/api-client';
+import { removeLocal } from '@/lib/local-store';
+import { catalogKey } from '@/lib/scan-catalog';
 import { useSession } from '@/lib/session';
 
 const RECORDS: { href: string; label: string; icon: IconName }[] = [
@@ -26,6 +28,8 @@ export default function SettingsPage() {
     setError('');
     try {
       await apiSend('POST', '/auth/sign-out');
+      // Names and addresses must not stay on a shared phone. Work not sent yet does.
+      await removeLocal(catalogKey(me.id));
       router.replace('/dang-nhap');
     } catch (failure) {
       setError(errorMessage(failure));

@@ -30,13 +30,13 @@ const formSchema = customerInputSchema.extend({ location: z.string() }).refine((
   message: 'Chưa đọc được. Dán link Google Maps, hoặc hai số như 20.8245, 105.3391.',
 });
 
-/** Understands a pasted link or a pair of numbers; `fromPhone` is the text the phone filled in. */
-export function readLocation(text: string, fromPhone: string): LocationInput['value'] | null {
+/** Understands a pasted link or a pair of numbers; the other two are texts the phone filled in by itself. */
+export function readLocation(text: string, fromPhone: string, scanned?: string): LocationInput['value'] | null {
   const typed = text.trim();
   const location = parseCoordinates(typed);
-  if (location) return { kind: 'coordinates', location, source: typed === fromPhone ? 'phone' : 'typed' };
+  if (location) return { kind: 'coordinates', location, source: typed === scanned ? 'qr' : typed === fromPhone ? 'phone' : 'typed' };
   const link = /https?:\/\/\S+/.exec(typed)?.[0];
-  return link && parseMapsUrl(link).kind !== 'not-maps' ? { kind: 'link', link } : null;
+  return link && parseMapsUrl(link).kind !== 'not-maps' ? { kind: 'link', link, scanned: typed === scanned } : null;
 }
 
 interface CustomerFormProps {
@@ -46,9 +46,11 @@ interface CustomerFormProps {
   /** Replaces the link back when the form is part of another screen. */
   onBack?: () => void;
   onSaved: (id: string) => void;
+  /** The link or coordinates read from the code on an invoice. */
+  scanned?: string;
 }
 
-export function CustomerForm({ customer, back, onBack, onSaved }: CustomerFormProps) {
+export function CustomerForm({ customer, back, onBack, onSaved, scanned }: CustomerFormProps) {
   const regions = useResource('/regions', regionsSchema);
   const fromPhone = useRef('');
   /** Chosen once, so that saving again after a lost answer does not add the customer twice. */
@@ -66,7 +68,7 @@ export function CustomerForm({ customer, back, onBack, onSaved }: CustomerFormPr
       regionId: customer?.regionId ?? null,
       note: customer?.note ?? '',
       code: customer?.code ?? '',
-      location: '',
+      location: scanned ?? '',
     },
     schema: formSchema,
     toInput: (input) => input,
@@ -78,7 +80,7 @@ export function CustomerForm({ customer, back, onBack, onSaved }: CustomerFormPr
       newId.current ||= crypto.randomUUID();
       const { id } = await apiCall('/customers', createdSchema, { method: 'POST', body: { ...input, id: newId.current } });
       try {
-        const value = readLocation(location, fromPhone.current);
+        const value = readLocation(location, fromPhone.current, scanned);
         if (value) {
           const [point] = (await apiGet(`/customers/${id}`, customerDetailSchema)).points;
           await apiSend('PUT', `/customers/${id}/points/${point!.id}/location`, { version: point!.version, value });

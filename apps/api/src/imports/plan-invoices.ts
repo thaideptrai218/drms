@@ -23,6 +23,8 @@ export interface KnownInvoice {
   note: string;
   date: string;
   seen: SeenInvoice | null;
+  /** The trip it is in, while that trip has not left and can still give it up. */
+  trip: { name: string; holder: string } | null;
 }
 
 /** An address other than the customer's own. */
@@ -44,6 +46,8 @@ export interface InvoiceEntry {
   /** Created together with the invoice when its code is new. */
   newCustomer?: CustomerFields;
   cancelId?: string;
+  /** The cancelled or replaced invoice has to leave its trip first. */
+  leavesTrip?: string;
   /** Code of the invoice this one takes the place of. */
   replaces?: string;
 }
@@ -112,6 +116,15 @@ export function planInvoices(rows: readonly InvoiceRow[], known: Known, answers?
       if (existing.status === 'waiting' || existing.status === 'not_needed') {
         return { item: { ...item, outcome: 'cancelled' }, cancelId: existing.id };
       }
+      if (existing.trip) {
+        if (answers && answers[code] === undefined) return reject('Chưa trả lời có bỏ khỏi chuyến không.');
+        const { name, holder } = existing.trip;
+        if (answers?.[code] !== false) {
+          const text = `KiotViet đã hủy ${code}, nhưng tờ này đang ở chuyến "${name}" của ${holder}. Bỏ khỏi chuyến?`;
+          const question = { text, yes: 'Bỏ khỏi chuyến', no: 'Giữ trong chuyến' };
+          return { item: { ...item, outcome: 'cancelled', question }, cancelId: existing.id, leavesTrip: existing.id };
+        }
+      }
       const detail = `KiotViet đã hủy, nhưng ở đây tờ này ${here}. Kiểm tra lại.`;
       return { item: { ...item, outcome: 'unchanged', detail, warnings: ['not-changed'] } };
     }
@@ -173,7 +186,7 @@ export function planInvoices(rows: readonly InvoiceRow[], known: Known, answers?
       const { previous, newer } = findVersions(code);
       if (newer) return reject(`Ở đây đã có bản sửa mới hơn là ${newer}.`);
       const old = previous ? byCode.get(previous) : undefined;
-      const asksToReplace = previous !== undefined && (!old || old.status === 'waiting');
+      const asksToReplace = previous !== undefined && (!old || old.status === 'waiting' || old.trip !== null);
       if (asksToReplace && answers && answers[code] === undefined) return reject(`Chưa trả lời có thay ${previous} không.`);
 
       const entry: InvoiceEntry = {
@@ -185,13 +198,17 @@ export function planInvoices(rows: readonly InvoiceRow[], known: Known, answers?
       if (customer && !customer.active) entry.item.detail = 'Khách đang ẩn, sẽ hiện lại trong sổ.';
       if (point) item.warnings.push('other-address');
       if (point || !customer?.hasLocation) item.warnings.push('no-location');
-      if (old?.status === 'in_trip' || old?.status === 'delivered') {
+      if (old && !asksToReplace && (old.status === 'in_trip' || old.status === 'delivered')) {
         entry.item.detail = `Là bản sửa của ${previous}, tờ đó ${INVOICE_STATUS[old.status].toLowerCase()}. Kiểm tra lại.`;
         item.warnings.push('not-changed');
       }
       if (asksToReplace) {
-        entry.item.question = { text: `${code} là bản sửa của ${previous}. Thay tờ cũ?`, yes: 'Thay tờ cũ', no: 'Giữ cả hai' };
-        if (answers?.[code]) entry.replaces = previous;
+        const where = old?.trip ? `, đang ở chuyến "${old.trip.name}" của ${old.trip.holder}` : '';
+        entry.item.question = { text: `${code} là bản sửa của ${previous}${where}. Thay tờ cũ?`, yes: 'Thay tờ cũ', no: 'Giữ cả hai' };
+        if (answers?.[code]) {
+          entry.replaces = previous;
+          if (old?.trip) entry.leavesTrip = old.id;
+        }
       }
       return entry;
     }

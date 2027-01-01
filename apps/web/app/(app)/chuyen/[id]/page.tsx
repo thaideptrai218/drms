@@ -1,0 +1,166 @@
+'use client';
+
+import { type AddInvoicesResult, formatDate, TRIP_STATUS, type TripDetail, tripDetailSchema, type TripInvoice, vietnamDate } from '@drms/shared';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { CustomerPhoto } from '@/components/customers/customer-photo';
+import { ButtonLink } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { LoadState } from '@/components/ui/load-state';
+import { Notice } from '@/components/ui/notice';
+import { ScreenHeader } from '@/components/ui/screen-header';
+import { apiSend, errorMessage } from '@/lib/api-client';
+import { usePendingAdds } from '@/lib/pending-adds';
+import { useSession } from '@/lib/session';
+import { useToast } from '@/lib/toast';
+import { useResource } from '@/lib/use-resource';
+
+export default function TripPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data, error, retry, refresh } = useResource(`/trips/${id}`, tripDetailSchema);
+  if (!data) return <LoadState title="Chuyến" back="/chuyen" error={error} retry={retry} />;
+  return <Trip trip={data} refresh={refresh} />;
+}
+
+const refusedText = ({ refused }: AddInvoicesResult) => refused.map(({ code, message }) => `${code}: ${message}`);
+
+function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
+  const { id, name, items, stops, canEdit, takenOut, status, assignee } = trip;
+  const { me } = useSession();
+  const toast = useToast();
+  const [problems, setProblems] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const { waiting, add } = usePendingAdds(id, {
+    onSent: (result) => {
+      setProblems((old) => [...old, ...refusedText(result)]);
+      refresh();
+    },
+    onRefused: (message) => setProblems([message]),
+  });
+  const today = vietnamDate(new Date());
+  const late = trip.date < today && (status === 'draft' || status === 'ready');
+  const missing = [...new Map(items.filter((item) => !item.location).map((item) => [item.pointId, item])).values()];
+
+  async function attempt(work: () => Promise<void>) {
+    setBusy(true);
+    setProblems([]);
+    try {
+      await work();
+      refresh();
+    } catch (error) {
+      setProblems([errorMessage(error)]);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const remove = (item: TripInvoice) =>
+    attempt(async () => {
+      await apiSend('POST', `/trips/${id}/invoices/remove`, { ids: [item.id] });
+      toast(`Đã bỏ ${item.code}`, () => add([{ id: item.id, code: item.code, from: null }]));
+    });
+
+  return (
+    <>
+      <ScreenHeader
+        title={name}
+        subtitle={
+          <span className="num">
+            {items.length} hóa đơn, {stops} điểm{assignee.id !== me.id && `, ${assignee.name}`}
+          </span>
+        }
+        back="/chuyen"
+        action={
+          canEdit && (
+            <Link className="ib" href={`/chuyen/${id}/sua`} aria-label="Sửa tên, ngày hoặc hủy chuyến" style={{ margin: '-6px -12px -6px 0' }}>
+              <Icon name="pen" />
+            </Link>
+          )
+        }
+      />
+      <div className="pad" style={{ display: 'grid', gap: 12, paddingBottom: 14 }}>
+        {canEdit ? (
+          <div className="row">
+            <ButtonLink variant="outline" href={`/chuyen/${id}/quet`} style={{ padding: '0 10px' }}>
+              <Icon name="scan" />
+              Quét
+            </ButtonLink>
+            <ButtonLink variant="outline" href={`/chuyen/${id}/chon`} style={{ padding: '0 10px' }}>
+              <Icon name="list" />
+              Chọn
+            </ButtonLink>
+          </div>
+        ) : (
+          <p className="mut">{TRIP_STATUS[status]}</p>
+        )}
+        {waiting.length > 0 && <Notice icon="wait">{waiting.length} tờ đang chờ mạng để vào chuyến. Giữ màn hình này mở.</Notice>}
+        {problems.length > 0 && (
+          <div role="alert">
+            <Notice icon="warn">
+              {problems.map((text) => (
+                <span key={text} className="ln">
+                  {text}
+                </span>
+              ))}
+            </Notice>
+          </div>
+        )}
+        {late && canEdit && (
+          <Notice icon="warn">
+            Chuyến này quá ngày giao {formatDate(trip.date, today)}.{' '}
+            <Link className="lk" href={`/chuyen/${id}/sua`}>
+              Đổi ngày hoặc hủy
+            </Link>
+          </Notice>
+        )}
+        {takenOut.length > 0 && (
+          <Notice icon="warn">
+            {takenOut.map(({ code, by, to }) => (
+              <span key={code} className="ln">
+                {by} đã lấy {code} {to ? `sang chuyến ${to}` : 'ra khỏi chuyến'}.
+              </span>
+            ))}
+            {assignee.id === me.id && (
+              <button type="button" className="lk" disabled={busy} onClick={() => attempt(() => apiSend('POST', `/trips/${id}/seen`))}>
+                Đã xem
+              </button>
+            )}
+          </Notice>
+        )}
+        {missing.length > 0 && canEdit && (
+          <Notice icon="warn">
+            {missing[0]!.name}
+            {missing.length > 1 && ` và ${missing.length - 1} khách nữa`} chưa có tọa độ. Quét QR trên hóa đơn, hoặc{' '}
+            <Link className="lk" href={`/khach/${missing[0]!.customerId}`}>
+              mở khách để thêm
+            </Link>
+          </Notice>
+        )}
+      </div>
+      <div className="scroll list">
+        {items.map((item) => (
+          <div key={item.id} className="tr">
+            <Link className="row g" style={{ gap: 14 }} href={`/hoa-don/${item.id}`}>
+              <CustomerPhoto customerId={item.customerId} photo={item.photo} />
+              <span className="g">
+                <h3>{item.name}</h3>
+                <span className="s mut num ln">{[item.code, item.region].filter(Boolean).join(', ')}</span>
+                {!item.location && <span className="s w ln">Chưa có tọa độ</span>}
+              </span>
+            </Link>
+            {canEdit && (
+              <button type="button" className="ib mut" disabled={busy} aria-label={`Bỏ ${item.code} khỏi chuyến`} onClick={() => remove(item)}>
+                <Icon name="x" />
+              </button>
+            )}
+          </div>
+        ))}
+        {!items.length && (
+          <p className="pad mut" style={{ paddingTop: 24 }}>
+            {canEdit ? 'Quét từng tờ hóa đơn, hoặc chọn từ danh sách đã nhập.' : 'Chuyến này không còn hóa đơn nào.'}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}

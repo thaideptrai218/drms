@@ -174,7 +174,7 @@ function InvoiceSummary({ invoice, today }: { invoice: InvoiceListItem; today: s
         <b className="num ln">{invoice.code}</b>
         <span className="ln">{invoice.name}</span>
         <span className="s mut ln">
-          {[invoice.otherAddress ?? invoice.region, invoice.date !== today && formatDate(invoice.date, today)].filter(Boolean).join(', ')}
+          {[invoice.trip ? `${invoice.trip.name}, ${invoice.trip.holder}` : (invoice.otherAddress ?? invoice.region), invoice.date !== today && formatDate(invoice.date, today)].filter(Boolean).join(', ')}
         </span>
         {!invoice.hasLocation && <span className="s w ln">Chưa có tọa độ</span>}
       </span>

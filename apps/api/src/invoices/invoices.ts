@@ -11,12 +11,13 @@ import {
 import { and, count, desc, eq, gte, inArray, isNull, ne, or, type SQL, sql } from 'drizzle-orm';
 import type { Actor, Tx } from '../auth/with-actor.ts';
 import { photoStamp } from '../customers/customers.ts';
-import { nextVersion } from '../db/save-guard.ts';
+import { nextVersion, takeTurns } from '../db/save-guard.ts';
 import { customerLocations, customerPhotos, customers, deliveryPoints, invoices, regions } from '../db/schema/index.ts';
 import { matches } from '../db/search.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { changedFields, writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
+import { addInvoices, findHolders } from '../trips/trip-invoices.ts';
 
 const selectInvoices = (tx: Tx, where: SQL | undefined) =>
   tx
@@ -38,8 +39,9 @@ const selectInvoices = (tx: Tx, where: SQL | undefined) =>
     .$dynamic();
 
 type Row = Awaited<ReturnType<typeof selectInvoices>>[number];
+type Holders = Awaited<ReturnType<typeof findHolders>>;
 
-const toItem = ({ invoice, customer, regionName, point, locationId, photoAt }: Row) => ({
+const toItem = ({ invoice, customer, regionName, point, locationId, photoAt }: Row, holders: Holders) => ({
   id: invoice.id,
   code: invoice.code,
   status: invoice.status,
@@ -50,7 +52,10 @@ const toItem = ({ invoice, customer, regionName, point, locationId, photoAt }: R
   hasLocation: locationId !== null,
   photo: photoStamp(photoAt),
   otherAddress: point.key === '' ? null : point.address,
+  trip: toTrip(holders.get(invoice.id)),
 });
+
+const toTrip = (held: ReturnType<Holders['get']>) => (held ? { id: held.trip.id, name: held.trip.name, holder: held.holder } : null);
 
 interface ListQuery {
   search: string;
@@ -79,8 +84,9 @@ export async function listInvoices(tx: Tx, actor: Actor, { search, status, regio
     (await tx.select({ n: count() }).from(invoices).innerJoin(customers, eq(customers.id, invoices.customerId)).where(where))[0]!.n;
   const total = await countRows(and(matching, recent));
   const byStatus = await tx.select({ status: invoices.status, n: count() }).from(invoices).where(mine).groupBy(invoices.status);
+  const holders = await findHolders(tx, rows.map(({ invoice }) => invoice.id));
   return {
-    items: rows.map(toItem),
+    items: rows.map((row) => toItem(row, holders)),
     total,
     older: recent ? (await countRows(matching)) - total : 0,
     counts: Object.fromEntries(
@@ -94,7 +100,7 @@ export async function readInvoice(tx: Tx, actor: Actor, id: string): Promise<Inv
   if (!row) throw new ApiError('NOT_FOUND', 'Không tìm thấy hóa đơn này.');
   const { name, phone, address } = row.point.key === '' ? row.customer : row.point;
   const { note, source, reason, version } = row.invoice;
-  return { ...toItem(row), note, source, reason, version, recipient: { name, phone, address } };
+  return { ...toItem(row, await findHolders(tx, [id])), note, source, reason, version, recipient: { name, phone, address } };
 }
 
 /** The customer's own address; an invoice made by hand is never for another one. */
@@ -110,7 +116,9 @@ async function ownPoint(tx: Tx, actor: Actor, customerId: string) {
 
 const duplicate = (code: string) => ({ invoices_code_unique: `Hóa đơn ${code} đã có rồi. Tìm theo mã trong tab Hóa đơn.` });
 
-export async function createInvoice(tx: Tx, actor: Actor, input: InvoiceInput) {
+export async function createInvoice(tx: Tx, actor: Actor, { tripId, ...input }: InvoiceInput & { tripId?: string | null }) {
+  // Before the code is taken, so that an import never waits for us while we wait for it.
+  if (tripId) await takeTurns(tx, actor.orgId);
   const pointId = await ownPoint(tx, actor, input.customerId);
   const [row] = await explainDuplicates(duplicate(input.code), () =>
     tx
@@ -119,6 +127,7 @@ export async function createInvoice(tx: Tx, actor: Actor, input: InvoiceInput) {
       .returning({ id: invoices.id }),
   );
   await writeAudit(tx, actor, { action: 'create', entityType: 'invoice', entityId: row!.id });
+  if (tripId) await addInvoices(tx, actor, tripId, [{ id: row!.id, from: null }]);
   return row!.id;
 }
 

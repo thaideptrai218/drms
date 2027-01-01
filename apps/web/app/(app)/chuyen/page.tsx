@@ -1,23 +1,77 @@
+'use client';
+
+import { TRIP_STATUS, tripListSchema, type TripSummary, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { TabBar } from '@/components/tab-bar';
+import { ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { useSession } from '@/lib/session';
+import { useResource } from '@/lib/use-resource';
+
+const longDay = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
 
 export default function TripsPage() {
+  const { me } = useSession();
+  const { data, error, retry } = useResource('/trips', tripListSchema);
+  const today = vietnamDate(new Date());
+  const card = (trip: TripSummary) => <TripCard key={trip.id} trip={trip} mine={trip.assignee.id === me.id} today={today} />;
   return (
     <>
       <ScreenHeader
         title="Chuyến giao hàng"
+        over={longDay.format(new Date())}
         action={
           <Link className="ib" href="/cai-dat" aria-label="Cài đặt" style={{ margin: '-6px -12px -6px 0' }}>
             <Icon name="gear" />
           </Link>
         }
       />
-      <div className="scroll pad">
-        <p className="mut">Chưa có chuyến nào. Phần tạo chuyến đang được làm.</p>
+      <div className="scroll pad cards" aria-busy={!data && !error}>
+        {error && (
+          <Notice icon="warn">
+            {error}{' '}
+            <button type="button" className="lk" onClick={retry}>
+              Thử lại
+            </button>
+          </Notice>
+        )}
+        {data?.open.map(card)}
+        {data && !data.open.length && <p className="mut">Chưa có chuyến nào đang soạn. Bấm Tạo chuyến để bắt đầu.</p>}
+        {data && data.closed.length > 0 && <h2 style={{ marginTop: 14 }}>Đã xong</h2>}
+        {data?.closed.map(card)}
+      </div>
+      <div className="dock">
+        <ButtonLink href="/chuyen/tao">
+          <Icon name="plus" />
+          Tạo chuyến
+        </ButtonLink>
       </div>
       <TabBar />
     </>
+  );
+}
+
+const COLOR = { draft: 'var(--warn-i)', ready: 'var(--go)', running: 'var(--done)', done: 'var(--mut)', cancelled: 'var(--mut)' };
+
+function TripCard({ trip, mine, today }: { trip: TripSummary; mine: boolean; today: string }) {
+  const { id, name, status, invoices, stops, assignee, date } = trip;
+  const late = date < today && (status === 'draft' || status === 'ready');
+  return (
+    <Link className="tcard" href={`/chuyen/${id}`}>
+      <span className="g">
+        <h2>{name}</h2>
+        {status !== 'cancelled' && (
+          <span className="mut num">
+            {invoices} hóa đơn, {stops} điểm
+          </span>
+        )}
+        {!mine && <span className="mut">{assignee.name}</span>}
+        <b style={{ color: COLOR[status] }}>{status === 'draft' && !invoices ? 'Chưa có hóa đơn' : TRIP_STATUS[status]}</b>
+        {late && <b className="w">Quá ngày giao. Đổi ngày hoặc hủy chuyến.</b>}
+      </span>
+      <Icon name="next" />
+    </Link>
   );
 }

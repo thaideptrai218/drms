@@ -13,3 +13,5 @@ export * from './kiotviet.ts';
 export * from './maps-url.ts';
 export * from './phone.ts';
 export * from './vietnam-time.ts';
+export * from './trips.ts';
+export * from './scan-catalog.ts';

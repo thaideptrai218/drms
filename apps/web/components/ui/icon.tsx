@@ -25,6 +25,9 @@ const PATHS = {
   cam: <path d="M4 8h4l1.500-3h5L16 8h4v11H4zM12 16.500a3 3 0 100-6 3 3 0 000 6z"/>,
   pen: <path d="M4 20l1-5L16 4l4 4L9 19z"/>,
   find: <path d="M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5"/>,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>,
+  light: <path d="M8 3h8l-1.500 7h-5zM9.500 10v11h5V10M12 14v2"/>,
+  link: <path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/>,
   x: <path d="M6 6l12 12M18 6L6 18"/>,
 };
 

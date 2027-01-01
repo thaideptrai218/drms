@@ -56,6 +56,23 @@ function Invoice({ invoice, refresh }: { invoice: InvoiceDetail; refresh: () => 
       <div className="scroll pad">
         <div className="stack">
           {invoice.reason && <Notice icon="warn">{invoice.reason}</Notice>}
+          {invoice.trip && (isStaff || invoice.trip.holder === me.name) && (
+            <div className="set">
+              <Link href={`/chuyen/${invoice.trip.id}`}>
+                <Icon name="road" />
+                <span className="g">
+                  <h3>{invoice.trip.name}</h3>
+                  <span className="s mut ln">{invoice.trip.holder}</span>
+                </span>
+                <Icon name="next" />
+              </Link>
+            </div>
+          )}
+          {invoice.trip && !isStaff && invoice.trip.holder !== me.name && (
+            <Notice icon="truck">
+              Đang ở chuyến {invoice.trip.name} của {invoice.trip.holder}.
+            </Notice>
+          )}
           <div className="set">
             <Link href={`/khach/${customerId}`} style={{ padding: 10 }}>
               <CustomerPhoto customerId={customerId} photo={invoice.photo} />

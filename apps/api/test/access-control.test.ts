@@ -52,6 +52,16 @@ const ROUTES: [string, readonly Role[]][] = [
   ['POST /imports/invoices/preview', ['admin', 'warehouse', 'driver']],
   ['POST /imports/invoices', ['admin', 'warehouse', 'driver']],
   ['POST /imports/:id/undo', ['admin', 'warehouse', 'driver']],
+  ['GET /trips', ['admin', 'warehouse', 'driver']],
+  ['GET /trips/:id', ['admin', 'warehouse', 'driver']],
+  ['POST /trips', ['admin', 'warehouse', 'driver']],
+  ['PUT /trips/:id', ['admin', 'warehouse', 'driver']],
+  ['POST /trips/:id/cancel', ['admin', 'warehouse', 'driver']],
+  ['POST /trips/:id/seen', ['admin', 'warehouse', 'driver']],
+  ['POST /trips/:id/invoices', ['admin', 'warehouse', 'driver']],
+  ['POST /trips/:id/invoices/remove', ['admin', 'warehouse', 'driver']],
+  ['GET /scan/catalog', ['admin', 'warehouse', 'driver']],
+  ['POST /scan/open-link', ['admin', 'warehouse', 'driver']],
 ];
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 const addressOf = (path: string) => path.replace(/:\w+/g, ID).replace(/^\/imports$/, '/imports?kind=invoices');
@@ -65,6 +75,8 @@ const ANSWER: Record<string, number> = {
   'GET /invoices/:id': 404,
   'GET /imports/:id/items': 404,
   'POST /imports/:id/undo': 404,
+  'GET /trips/:id': 404,
+  'POST /trips/:id/seen': 404,
 };
 const PUBLIC = ['GET /health', 'GET /health/db', 'POST /auth/sign-in', 'POST /auth/sign-out'];
 

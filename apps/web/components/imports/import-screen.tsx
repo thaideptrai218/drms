@@ -168,8 +168,8 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
   const { items, lines, fileName } = chosen;
   const questions = items.filter((item) => item.question);
   const open = questions.filter((item) => answers[item.code] === undefined).length;
-  // Keeping the old customer is an answer that changes nothing.
-  const changes = countChanges(items.filter((item) => !(item.outcome === 'updated' && answers[item.code] === false)));
+  // Keeping the old customer, or the invoice in its trip, changes nothing.
+  const changes = countChanges(items.filter((item) => !(item.outcome !== 'new' && answers[item.code] === false)));
   return (
     <>
       <ScreenHeader title={title} subtitle={kind === 'customers' ? `${fileName}, ${lines} dòng` : fileName} back={list} />
