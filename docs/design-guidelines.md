@@ -1,0 +1,27 @@
+# DRMS: hướng dẫn giao diện (chờ duyệt)
+
+Ưu tiên điện thoại cho cả kho và tài xế. Nguồn chuẩn: `docs/wireframes/assets/app.css`.
+
+- **Cột mốc** (`.km`) là hình cho mọi điểm giao: danh sách, bản đồ, màn tài xế. Không dùng hình ghim khác.
+- **Màu theo biển báo:** xanh dương = đi / hành động chính; xanh lá = đã giao; vàng = cảnh báo, mất mạng; đỏ = chỉ điểm đang tới. Luôn kèm chữ hoặc biểu tượng.
+- **Chữ:** Barlow; số và mã dùng Barlow Semi Condensed. Chữ thường 17px, phụ 15px, ô nhập từ 18px.
+- **Nút:** mỗi màn một nút chính, nằm dưới cùng. Cao 58px; vùng chạm tối thiểu 44px.
+- **Không dùng:** gradient, emoji, kéo-thả bắt buộc.
+- **Lời:** nói việc cần làm, không dùng từ kỹ thuật. Lỗi phải kèm cách sửa.
+
+## Hóa đơn, chuyến, khách
+
+- Ba tab chung cho mọi người: Chuyến, Hóa đơn, Khách. Kho không gán người giao.
+- Hóa đơn vào hệ thống bằng Excel KiotViet hoặc tạo tay. **Quét không tạo hóa đơn**, chỉ đưa hóa đơn đã có vào chuyến.
+- Nhiều chuyến cùng lúc. Tên tự đặt theo ngày và khu vực, sửa được. Một hóa đơn chỉ ở một chuyến; muốn đổi thì bấm "Chuyển sang chuyến này".
+- Quét QR: tọa độ -> khách -> hóa đơn chờ giao. Tọa độ lạ thì hỏi của khách nào, ưu tiên các hóa đơn thiếu tọa độ.
+- Còn khách thiếu tọa độ thì chưa xếp đường được.
+- Mỗi khách hiện đủ ảnh, tên, địa chỉ, điện thoại, tọa độ; thiếu thì ghi rõ.
+
+## Sửa lộ trình
+
+- Bản đồ và danh sách luôn cùng trên một màn hình; kéo bằng tay cầm bên phải dòng, phần còn lại của dòng vẫn cuộn bình thường.
+- **Nét liền** = đường do Google trả về. **Nét đứt** = nối thẳng, tạm tính; số km ghi "khoảng". **Xám** = đường của bản đang so sánh.
+- Kéo, chạm, hoàn tác không gọi Google. Chỉ gọi khi bấm "Tính lại đường đi", "Gợi ý" hoặc "Để Google xếp".
+- Chưa tính lại thì chưa lưu được. Điểm đã giao bị khóa.
+- Luôn có cách không cần kéo: chạm dòng rồi chọn Đầu tiên, Sớm hơn, Muộn hơn, Cuối cùng.
