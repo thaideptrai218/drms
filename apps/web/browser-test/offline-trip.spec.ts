@@ -1,26 +1,5 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-
-interface ServerState {
-  trip: string;
-  events: { id: string; outcome: string; verdict: string }[];
-}
-const onServer = async (): Promise<ServerState> => (await fetch('http://127.0.0.1:4101')).json() as Promise<ServerState>;
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-
-async function signIn(page: Page) {
-  await page.goto('/dang-nhap');
-  await page.getByLabel('Tên đăng nhập').fill('taixe');
-  await page.getByRole('textbox', { name: 'Mật khẩu' }).fill('mat-khau-thu');
-  await button(page, 'Đăng nhập').click();
-  await page.waitForURL('**/chuyen');
-}
-async function deliver(page: Page) {
-  await button(page, 'Đã đến nơi').click();
-  await button(page, 'Đã giao').click();
-  await button(page, 'Xác nhận đã giao').click();
-  await expect(page.getByRole('dialog')).toBeHidden();
-}
-const delivered = (page: Page, count: number) => expect(page.getByText(`${count} / 5 đơn đã giao`)).toBeVisible();
+import { type BrowserContext, expect, test } from '@playwright/test';
+import { button, deliver, delivered, onServer, signIn } from './driving';
 
 test('a trip without a network loses nothing and counts nothing twice', async ({ context, page }) => {
   await context.grantPermissions(['geolocation']);
@@ -28,7 +7,7 @@ test('a trip without a network loses nothing and counts nothing twice', async ({
   // Anything our own security policy blocks is said only here.
   const blocked: string[] = [];
   page.on('console', (message) => void (message.text().includes('Content Security Policy') && blocked.push(message.text())));
-  await signIn(page);
+  await signIn(page, 'taixe');
   await page.getByRole('link', { name: /Tân Lạc/ }).click();
   await page.getByRole('link', { name: 'Chuẩn bị đi giao' }).click();
   await expect(page.getByText('Đã tải đủ tuyến, mất mạng vẫn dùng được')).toBeVisible({ timeout: 30_000 });

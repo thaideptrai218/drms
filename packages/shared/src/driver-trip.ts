@@ -34,6 +34,8 @@ export const driverTripSchema = z.object({
   /** "Again at the end" events whose stop already has its place in this order. */
   placed: z.array(z.uuid()),
   results: z.record(z.uuid(), invoiceResultSchema),
+  /** The driver's own trips that have not left, to which stops can be postponed. */
+  ahead: z.array(z.object({ id: z.uuid(), name: z.string(), date: z.iso.date(), regions: z.array(z.string()) })),
 });
 export type DriverTrip = z.infer<typeof driverTripSchema>;
 

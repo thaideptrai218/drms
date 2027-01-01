@@ -1,5 +1,6 @@
 import { applyEvent, type DeliveryEvent, type DriverTrip, type RecordedVerdict } from '@drms/shared';
-import { ask, type DeviceEvent, type DeviceTrip, type Driver, inTransaction, type PendingOrder } from './db';
+import { inOrder } from './driver-view';
+import { ask, type DeviceEvent, type DeviceTrip, type Driver, inTransaction, type Nudge, type PendingOrder } from './db';
 
 export interface Device {
   held: DeviceTrip | null;
@@ -23,7 +24,8 @@ export const keepTrip = (userId: string, trip: DriverTrip) =>
   inTransaction(['trips'], 'readwrite', async (store) => {
     const old = await ask<DeviceTrip | undefined>(store('trips').get(userId));
     const same = old?.trip.id === trip.id;
-    const held: DeviceTrip = { userId, trip, order: same ? old.order : null, focus: same ? old.focus : null };
+    const grown = same && old.trip.status === 'running' && trip.stops.length > old.trip.stops.length;
+    const held: DeviceTrip = { userId, trip, order: same ? old.order : null, focus: same ? old.focus : null, nudge: grown ? 'added' : same ? old.nudge : null };
     await ask(store('trips').put(held));
   });
 
@@ -32,18 +34,40 @@ async function changeTrip(store: IDBObjectStore, userId: string, change: (held: 
   if (held) await ask(store.put(change(held)));
 }
 
+/** What is left out stays as it is. */
+type Next = Partial<Pick<DeviceTrip, 'order' | 'nudge'>>;
+
 /** Writes results and what the screen shows next in one go. */
-export const addEvents = (userId: string, tripId: string, events: readonly DeliveryEvent[]) =>
+export const addEvents = (userId: string, tripId: string, events: readonly DeliveryEvent[], next: Next = {}) =>
   inTransaction(['trips', 'events'], 'readwrite', async (store) => {
     for (const event of events) await ask(store('events').add({ userId, tripId, event, state: 'waiting', message: null }));
-    await changeTrip(store('trips'), userId, (held) => ({ ...held, focus: null }));
+    await changeTrip(store('trips'), userId, (held) => ({ ...held, ...next, focus: null }));
   });
 
 export const setFocus = (userId: string, focus: DeviceTrip['focus']) =>
   inTransaction(['trips'], 'readwrite', (store) => changeTrip(store('trips'), userId, (held) => ({ ...held, focus })));
 
-export const setOrder = (userId: string, order: PendingOrder | null) =>
-  inTransaction(['trips'], 'readwrite', (store) => changeTrip(store('trips'), userId, (held) => ({ ...held, order })));
+export const setOrder = (userId: string, order: PendingOrder | null, nudge?: Nudge | null) =>
+  inTransaction(['trips'], 'readwrite', (store) => changeTrip(store('trips'), userId, (held) => ({ ...held, order, ...(nudge !== undefined && { nudge }) })));
+
+const isSame = (a: PendingOrder | null, b: PendingOrder) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The server has this order, so it is part of the trip now. One that was made while it was being sent still has to go. */
+export const settleOrder = (userId: string, sent: PendingOrder, routeNo: number) =>
+  inTransaction(['trips'], 'readwrite', (store) =>
+    changeTrip(store('trips'), userId, ({ trip, ...held }) => ({
+      ...held,
+      trip: { ...trip, routeNo, placed: sent.placed, stops: inOrder(trip.stops, sent.order) },
+      order: isSame(held.order, sent) ? null : held.order,
+    })),
+  );
+
+/** Another phone was first. Asks about the newest order, whichever that is. */
+export const disputeOrder = (userId: string) =>
+  inTransaction(['trips'], 'readwrite', (store) => changeTrip(store('trips'), userId, (held) => ({ ...held, order: held.order && { ...held.order, clash: true } })));
+
+export const setNudge = (userId: string, nudge: Nudge | null) =>
+  inTransaction(['trips'], 'readwrite', (store) => changeTrip(store('trips'), userId, (held) => ({ ...held, nudge })));
 
 /** The server has this event. What needs an admin stays listed until the trip is over. */
 export const settleEvent = (sent: DeviceEvent, verdict: RecordedVerdict) =>

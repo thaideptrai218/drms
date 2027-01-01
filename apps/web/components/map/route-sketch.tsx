@@ -11,6 +11,8 @@ export interface MapStop {
 
 export interface RouteMapProps {
   depot: Coordinates;
+  /** Where the way begins when that is not the warehouse. It always ends there. */
+  start?: Coordinates;
   /** Every stop; the ones missing from `order` are drawn without a number. */
   stops: readonly MapStop[];
   order: readonly string[];
@@ -35,11 +37,12 @@ const TAP_RADIUS = 30;
  * A sketch of the stops in their true places, joined by straight lines. It needs no network and no
  * key, and says itself that these are not the roads.
  */
-export function RouteSketch({ depot, stops, order, height, highlight, ghost, closed = true, onTap }: RouteMapProps) {
-  const at = useMemo(() => project([depot, ...stops.map(({ location }) => location)]), [depot, stops]);
+export function RouteSketch({ depot, start = depot, stops, order, height, highlight, ghost, closed = true, onTap }: RouteMapProps) {
+  const at = useMemo(() => project([depot, ...stops.map(({ location }) => location), start]), [depot, stops, start]);
+  const begin = at.at(-1)!;
   const places = new Map(stops.map(({ id }, i) => [id, at[i + 1]!]));
   const line = (ids: readonly string[], close: boolean) =>
-    [at[0]!, ...ids.map((id) => places.get(id)!), ...(close ? [at[0]!] : [])].map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
+    [begin, ...ids.map((id) => places.get(id)!), ...(close ? [at[0]!] : [])].map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
   const number = new Map(order.map((id, i) => [id, i + 1]));
   // The stop in hand is drawn last, above its neighbours.
   const drawn = [...stops].sort((a, b) => Number(a.id === highlight) - Number(b.id === highlight));
@@ -84,6 +87,7 @@ export function RouteSketch({ depot, stops, order, height, highlight, ghost, clo
             </g>
           );
         })}
+        {start !== depot && <circle cx={begin[0]} cy={begin[1]} r="8" fill="var(--here)" stroke="#fff" strokeWidth="3" />}
         <g transform={`translate(${at[0]!.join(' ')})`}>
           <rect x="-19" y="-11" width="38" height="22" rx="4" fill="var(--ink)" />
           <text y="5" textAnchor="middle" fontFamily="Barlow" fontWeight="600" fontSize="13" fill="#fff">

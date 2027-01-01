@@ -103,7 +103,7 @@ it('shows moves on top of a catalog that was read before them, and not on a newe
   const t = setUp({ HD1: null });
   await t.queue.add('a', [move('HD1', null, A)]);
   const doneAt = t.queue.read().moves[0]!.doneAt!;
-  const catalog: ScanCatalog = { points: [], invoices: [{ id: 'HD1', code: 'HD1', status: 'waiting', date: '2027-01-02', pointId: 'p', trip: null, deliverOn: null, failed: null }] };
+  const catalog: ScanCatalog = { points: [], invoices: [{ id: 'HD1', code: 'HD1', status: 'waiting', date: '2027-01-02', pointId: 'p', trip: null, deliverOn: null, failed: null, postponed: 0 }] };
   expect(applyMoves(catalog, doneAt - 1, t.queue.read()).invoices[0]).toMatchObject({ status: 'in_trip', trip: { id: 'a' } });
   expect(applyMoves(catalog, doneAt + 1, t.queue.read()).invoices[0]).toMatchObject({ status: 'waiting', trip: null });
 });

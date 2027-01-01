@@ -1,6 +1,6 @@
 'use client';
 
-import type { DriverStop } from '@drms/shared';
+import { type DriverStop, navigationUrl } from '@drms/shared';
 import { useMemo, useState } from 'react';
 import { RouteMap } from '@/components/map/route-map';
 import { Icon } from '@/components/ui/icon';
@@ -36,7 +36,7 @@ export function WholeRoute({ driving }: { driving: Driving }) {
   };
   const first = (stop: DriverStop) =>
     attempt(async () => {
-      await driving.reorder(orderWith(view, [stop.pointId, ...remaining.filter((each) => each !== stop).map(({ pointId }) => pointId)]));
+      await driving.reorder(orderWith(view, [stop.pointId, ...remaining.filter((each) => each !== stop).map(({ pointId }) => pointId)]), remaining.length > 2 ? 'first' : undefined);
       await visit(stop);
     });
   const correct = (stop: DriverStop, invoiceId: string, code: string) =>
@@ -79,6 +79,22 @@ export function WholeRoute({ driving }: { driving: Driving }) {
         {problem && (
           <div role="alert">
             <Notice icon="warn">{problem}</Notice>
+          </div>
+        )}
+        {remaining.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, margin: '8px 0 14px' }}>
+            <button type="button" className="pick" onClick={() => show('tinh-lai')}>
+              <h3>Tính lại từ đây</h3>
+            </button>
+            <button type="button" className="pick" onClick={() => show('de-hom-khac')}>
+              <h3>Để hôm khác</h3>
+            </button>
+            <button type="button" className="pick" onClick={() => show('ve-truoc-gio')}>
+              <h3>Về trước giờ</h3>
+            </button>
+            <a className="pick" href={navigationUrl(trip.depot.location)} target="_blank" rel="noreferrer" onClick={() => void driving.remind('depot')}>
+              <h3>Ghé kho rồi đi tiếp</h3>
+            </a>
           </div>
         )}
         <ol className="road">

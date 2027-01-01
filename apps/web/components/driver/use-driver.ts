@@ -4,9 +4,9 @@ import { type DeliveryEvent, driverTripSchema, recordedEventSchema, tripListSche
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { ApiCallError, apiCall, apiGet, apiSend, errorMessage } from '@/lib/api-client';
-import type { DeviceTrip, Driver, PendingOrder } from '@/lib/offline/db';
-import { addEvents, type Device, forgetTrip, keepTrip, readDevice, readDriver, rememberDriver, setFocus, setOrder } from '@/lib/offline/device';
-import { viewOf } from '@/lib/offline/driver-view';
+import type { DeviceTrip, Driver, Nudge, PendingOrder } from '@/lib/offline/db';
+import { addEvents, type Device, forgetTrip, keepTrip, readDevice, readDriver, rememberDriver, setFocus, setNudge, setOrder } from '@/lib/offline/device';
+import { nudgeAfter, viewOf } from '@/lib/offline/driver-view';
 import type { Position } from '@/lib/offline/position';
 import { dropScreen } from '@/lib/offline/readiness';
 import { type SyncApi, syncDevice } from '@/lib/offline/sync';
@@ -15,7 +15,7 @@ import { loadMe } from '@/lib/session';
 const api: SyncApi = {
   me: async () => (await apiGet('/auth/me', z.object({ id: z.string() }))).id,
   send: async (tripId, event) => (await apiCall(`/trips/${tripId}/events`, recordedEventSchema, { method: 'POST', body: event })).verdict,
-  reorder: (tripId, input) => apiSend('PUT', `/trips/${tripId}/drive/order`, input),
+  reorder: async (tripId, input) => (await apiCall(`/trips/${tripId}/drive/order`, z.object({ routeNo: z.int() }), { method: 'PUT', body: input })).routeNo,
   trip: (tripId) => apiGet(`/trips/${tripId}/drive`, driverTripSchema),
 };
 
@@ -25,7 +25,7 @@ export const NOT_SAVED = 'Chưa lưu được trên máy này, có thể do máy
 
 /** `signed-out`: everything goes on working, but nothing is sent until the person signs in again. */
 type Link = 'ok' | 'sending' | 'waiting' | 'signed-out';
-type Draft = Pick<DeliveryEvent, 'invoiceId' | 'outcome' | 'reason' | 'date' | 'replaces'>;
+type Draft = Pick<DeliveryEvent, 'invoiceId' | 'outcome' | 'reason' | 'date' | 'replaces' | 'moveTo'>;
 
 /** One tab sends at a time. Older phones without locks send twice at worst, which the server notices. */
 const oneAtATime = (work: () => Promise<void>) =>
@@ -178,13 +178,29 @@ export function useDriver() {
     retry: start,
     sync: () => void sync(userId!),
     /** Resolves to the ids of the new events once they are safely on this phone. */
-    async record(drafts: Draft[], position: Position) {
+    async record(drafts: Draft[], position: Position, next?: { order?: PendingOrder; nudge: Nudge | null }) {
       const at = new Date().toISOString();
       const events = drafts.map((draft): DeliveryEvent => ({ id: crypto.randomUUID(), at, ...position, ...draft }));
-      await write((id) => addEvents(id, view!.trip.id, events));
+      await write((id) => addEvents(id, view!.trip.id, events, next ?? { nudge: nudgeAfter(view!, events) }));
       return events;
     },
-    reorder: (order: PendingOrder | null) => write((id) => setOrder(id, order)),
+    reorder: (order: PendingOrder | null, nudge?: Nudge | null) => write((id) => setOrder(id, order, nudge)),
+    /** Asks about the way later, or stops asking. Not worth a message when it fails either. */
+    async remind(nudge: Nudge | null) {
+      await setNudge(userId!, nudge).catch(() => undefined);
+      await reload(userId!);
+    },
+    /** True once the server knows everything this phone does. Waits for a send that is already under way. */
+    async flush() {
+      for (let tries = 0; tries < 8; tries += 1) {
+        await sync(userId!);
+        const { held, events } = await readDevice(userId!);
+        if (!held?.order && !events.some(({ state }) => state === 'waiting')) return true;
+        if (!navigator.onLine) return false;
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
+      return false;
+    },
     /** Only a convenience, so not worth a message when it fails. */
     async look(focus: DeviceTrip['focus']) {
       await setFocus(userId!, focus).catch(() => undefined);

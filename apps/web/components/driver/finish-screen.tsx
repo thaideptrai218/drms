@@ -59,7 +59,7 @@ export function FinishScreen({ driving }: { driving: Driving }) {
           <>
             <h2 style={{ margin: '24px 0 10px' }}>{back.length} đơn mang về kho</h2>
             <p className="mut" style={{ margin: '-4px 0 10px' }}>
-              Kết thúc chuyến thì các hóa đơn này về lại mục Chờ giao.
+              Kết thúc chuyến thì hóa đơn chưa giao về lại mục Chờ giao. Hóa đơn để hôm khác đã ở chuyến hoặc ngày bạn chọn.
             </p>
             <div className="list" style={{ borderRadius: 16 }}>
               {back.map(({ id, code, stop }) => (

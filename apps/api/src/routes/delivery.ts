@@ -5,6 +5,10 @@ import {
   officeResultSchema,
   recordedEventSchema,
   reorderInputSchema,
+  replanInputSchema,
+  replanSchema,
+  returnInputSchema,
+  returnPlanSchema,
   historySchema,
   reviewsSchema,
   versionedSchema,
@@ -16,14 +20,16 @@ import { withActor } from '../auth/with-actor.ts';
 import type { Db } from '../db/client.ts';
 import { completeTrip, readDriverTrip, reorderTrip, startTrip } from '../delivery/drive-trip.ts';
 import { listReviews, recordOfficeResult } from '../delivery/office-result.ts';
+import { planReturn, replanTrip } from '../delivery/replan-trip.ts';
 import { readInvoiceHistory } from '../delivery/results.ts';
 import { recordEvent } from '../delivery/record-event.ts';
+import type { RoutingProvider } from '../routing/routing-provider.ts';
 
 const params = z.object({ id: z.uuid() });
 
 /** Driving a trip, and settling what does not add up afterwards. */
 export const deliveryRoutes =
-  (db: Db): FastifyPluginAsyncZod =>
+  (db: Db, routing?: RoutingProvider): FastifyPluginAsyncZod =>
   async (app) => {
     // Anybody may drive; that it is their own trip is checked next to the data.
     const everyone = { config: { access: EVERYONE } };
@@ -54,6 +60,15 @@ export const deliveryRoutes =
         const actor = actorOf(request);
         return { routeNo: await withActor(db, actor, (tx) => reorderTrip(tx, actor, request.params.id, request.body)) };
       },
+    );
+
+    // Both only look: nothing changes until the driver chooses.
+    app.post('/trips/:id/drive/replan', { ...everyone, schema: { params, body: replanInputSchema, response: { 200: replanSchema } } }, (request) =>
+      replanTrip(db, actorOf(request), routing, request.params.id, request.body),
+    );
+
+    app.post('/trips/:id/drive/return', { ...everyone, schema: { params, body: returnInputSchema, response: { 200: returnPlanSchema } } }, (request) =>
+      planReturn(db, actorOf(request), routing, request.params.id, request.body),
     );
 
     app.post('/trips/:id/complete', { ...everyone, schema: { params, body: completeInputSchema } }, async (request, reply) => {

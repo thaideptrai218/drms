@@ -53,7 +53,7 @@ export async function buildApp({ db, logLevel, logStream, openLink = createLinkO
     invoiceRoutes(db),
     importRoutes(db),
     tripRoutes(db, openLink, routing),
-    deliveryRoutes(db),
+    deliveryRoutes(db, routing),
   ];
   for (const plugin of routes) await app.register(plugin, { prefix: '/api' });
   return app;

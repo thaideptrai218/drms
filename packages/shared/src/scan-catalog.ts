@@ -35,6 +35,8 @@ export const catalogInvoiceSchema = z.object({
   deliverOn: z.iso.date().nullable().default(null),
   /** Earlier attempts that failed. */
   failed: z.object({ times: z.int(), reason: z.enum(FAIL_REASONS) }).nullable().default(null),
+  /** How often a driver left it for another day. */
+  postponed: z.int().default(0),
 });
 export type CatalogInvoice = z.infer<typeof catalogInvoiceSchema>;
 

@@ -1,10 +1,10 @@
 import { type DriverTrip, isSettled } from '@drms/shared';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { completeInputSchema, reorderInputSchema } from '@drms/shared';
 import type { Actor, Tx } from '../auth/with-actor.ts';
 import { nextVersion } from '../db/save-guard.ts';
-import { invoices, tripInvoices, trips, tripVersions } from '../db/schema/index.ts';
+import { customers, invoices, regions, tripInvoices, trips, tripVersions } from '../db/schema/index.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
@@ -31,7 +31,28 @@ export async function readDriverTrip(tx: Tx, actor: Actor, id: string): Promise<
     stops: stops.map((stop) => ({ ...stop, note: stop.note ?? '' })),
     placed,
     results: await readResults(tx, id),
+    ahead: await readAhead(tx, actor),
   };
+}
+
+/** Trips this person has not started, and where each one goes: the regions it was made for and those of its invoices. */
+async function readAhead(tx: Tx, actor: Actor): Promise<DriverTrip['ahead']> {
+  const rows = await tx
+    .select({ id: trips.id, name: trips.name, date: trips.date, region: regions.name })
+    .from(trips)
+    .leftJoin(tripInvoices, and(eq(tripInvoices.tripId, trips.id), isNull(tripInvoices.removedAt)))
+    .leftJoin(invoices, eq(invoices.id, tripInvoices.invoiceId))
+    .leftJoin(customers, eq(customers.id, invoices.customerId))
+    .leftJoin(regions, sql`${regions.id} = ${customers.regionId} or ${regions.id} = any(${trips.regionIds})`)
+    .where(and(eq(trips.orgId, actor.orgId), eq(trips.assigneeId, actor.id), inArray(trips.status, ['draft', 'ready'])))
+    .orderBy(asc(trips.date), asc(trips.name));
+  const ahead = new Map<string, DriverTrip['ahead'][number]>();
+  for (const { region, ...trip } of rows) {
+    const known = ahead.get(trip.id) ?? { ...trip, regions: [] };
+    if (region && !known.regions.includes(region)) known.regions.push(region);
+    ahead.set(trip.id, known);
+  }
+  return [...ahead.values()];
 }
 
 const BUSY = {
@@ -75,7 +96,8 @@ export async function completeTrip(tx: Tx, actor: Actor, id: string, { open }: z
   if (undone.length !== seen.size || !undone.every((item) => seen.has(item.id))) {
     throw new ApiError('VERSION_CONFLICT', 'Chuyến vừa có kết quả hoặc hóa đơn mới. Xem lại rồi kết thúc.');
   }
-  const back = items.filter(({ result }) => result?.outcome !== 'delivered');
+  // What was postponed has been waiting, or in its next trip, since then.
+  const back = items.filter(({ result }) => result?.outcome !== 'delivered' && result?.outcome !== 'postponed');
   if (back.length) {
     const ids = back.map((item) => item.id);
     await tx

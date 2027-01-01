@@ -49,12 +49,16 @@ export async function addInvoices(
   const wanted = new Map(items.map((item) => [item.id, item.from]));
   const found = await lockInvoices(tx, actor, [...wanted.keys()]);
   const result: AddInvoicesResult = { added: [], refused: [] };
+  const postponed = new Set(
+    (await tx.select({ id: tripInvoices.invoiceId }).from(tripInvoices).where(and(eq(tripInvoices.tripId, tripId), tripInvoices.returned))).map(({ id }) => id),
+  );
   const sources = new Map<string, { trip: { id: string; assigneeId: string; status: TripStatus }; ids: string[] }>();
   for (const [id, from] of wanted) {
     const invoice = found.get(id);
     const refuse = (message: string) => result.refused.push({ id, code: invoice?.code ?? '', message });
     if (!invoice) refuse('Không còn hóa đơn này.');
     else if (invoice.place?.trip.id === tripId) result.added.push(id);
+    else if (postponed.has(id)) refuse('Tờ này đã để hôm khác trong chính chuyến này. Mở Cả tuyến, bấm Sửa ở điểm đó để giao lại.');
     else if (invoice.place) {
       const { trip: source, holder } = invoice.place;
       if (source.id !== from) refuse(`${holder === actor.name ? 'Bạn' : holder} vừa lấy vào chuyến ${source.name}.`);

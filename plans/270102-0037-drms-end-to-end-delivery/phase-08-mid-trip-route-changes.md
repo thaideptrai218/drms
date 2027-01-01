@@ -1,7 +1,7 @@
 ---
 phase: 8
 title: "Mid-trip route changes"
-status: pending
+status: in-progress
 priority: P1
 dependencies: [7]
 ---
@@ -45,6 +45,22 @@ Lộ trình thay đổi khi đang chạy: tính lại từ chỗ đang đứng, 
 - [ ] Làm lại hai bài trên khi mất mạng: có thứ tự tạm tính, sau đồng bộ không mất tờ nào
 - [ ] Đi đúng thứ tự cả chuyến: không có lời nhắc nào
 - [ ] Kết quả giao ở phase 6 vẫn đạt toàn bộ test cũ
+
+## Kết quả (02/01/2027)
+
+Code xong. Test server và bài thử trình duyệt thật (bản production) đạt: giao 10 điểm rồi tính lại từ GPS; để 2 điểm sang chuyến mai, cả khi mất mạng; đi đúng thứ tự thì không có lời nhắc; về trước giờ tối đa 4 lượt Google.
+
+**Chưa được duyệt:** bước 1 yêu cầu chủ dự án duyệt wireframe trước khi code. Chủ dự án bảo làm hết kế hoạch lúc vắng mặt, nên màn thật được chụp lại để duyệt: `docs/wireframes/screenshots/doi-lo-trinh-*.png`.
+
+Khác với bản thiết kế:
+- "Ghé kho rồi đi tiếp": mở chỉ đường về kho, lấy hàng xong thì tính lại từ kho. Không có `via` trong API.
+- "Ghé lại sau" không đề nghị tính lại, vì Google sẽ đưa khách đó lên đầu lại.
+- Cùng một câu hỏi trong vòng 1 phút thì dùng lại kết quả cũ; câu hỏi khác thì được hỏi ngay.
+- Mất mạng thì chưa tạo được chuyến mới, nhưng vẫn chọn được chuyến có sẵn hoặc Chờ giao.
+
+Chưa làm: F13 báo tốn thêm bao nhiêu **trước khi** nhận thêm đơn (hiện chỉ nhắc tính lại sau khi thêm); chỉnh số phút dừng mỗi điểm (đang cố định 7 phút).
+
+Sửa kèm một lỗi của phase 6: đổi thứ tự khi thứ tự trước còn đang gửi, hoặc mất mạng ngay sau khi gửi, thì máy quay về thứ tự cũ.
 
 ## Risk Assessment
 Ước lượng đường chim bay ở vùng núi lệch nhiều so với đường thật: luôn ghi "tạm tính", không dùng để tự quyết thay người lái.

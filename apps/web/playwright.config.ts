@@ -16,6 +16,7 @@ export default defineConfig({
     channel: process.env.CI ? undefined : 'chrome',
     baseURL: origin,
     locale: 'vi-VN',
+    timezoneId: 'Asia/Ho_Chi_Minh',
     trace: 'retain-on-failure',
   },
   webServer: [
