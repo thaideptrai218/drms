@@ -5,7 +5,8 @@ services:
     plan: free
     region: singapore
     autoDeployTrigger: checksPass
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @drms/api build && pnpm --filter @drms/api db:migrate
+    # NODE_ENV=production hides devDependencies, which the build needs.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @drms/api build && pnpm --filter @drms/api db:migrate
     startCommand: node apps/api/dist/server.js
     # Must not touch the database, otherwise the health check keeps Neon awake.
     healthCheckPath: /api/health
