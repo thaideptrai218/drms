@@ -21,10 +21,26 @@ Nếu Render không tự build: mở service `drms-api`, chọn Manual Deploy.
 | Biến | Ở đâu | Ghi chú |
 |---|---|---|
 | `DATABASE_URL` | Render | Bí mật. Không ghi vào repo |
+| `BETTER_AUTH_SECRET` | Render | Bí mật, Render tự sinh. Đổi thì mọi người phải đăng nhập lại |
+| `WEB_ORIGIN` | `render.yaml` | Địa chỉ web được phép ghi dữ liệu, cách nhau bằng dấu phẩy. Đổi tên miền thì sửa ở đây |
 | `NODE_ENV`, `NODE_VERSION` | `render.yaml` | |
 | `API_ORIGIN` | Vercel (production, preview) | Địa chỉ API. Đổi xong phải deploy lại web |
 
-Bản preview dùng chung API và database với bản chính, nên đừng thử dữ liệu hỏng ở đó.
+Bản preview gọi chung API với bản chính nhưng chỉ xem được giao diện: địa chỉ preview không nằm trong `WEB_ORIGIN` nên không đăng nhập được.
+
+Web có địa chỉ `/trang-thai` để xem API và database có trả lời không, không cần đăng nhập.
+
+## Tạo quản trị đầu tiên
+
+Chạy một lần trên máy của chủ dự án, sau khi API đã deploy. Lấy chuỗi kết nối ở Neon, không lưu vào file:
+
+```powershell
+$env:DATABASE_URL = Read-Host "Chuỗi kết nối Neon"
+pnpm --filter @drms/api admin:create
+Remove-Item Env:DATABASE_URL
+```
+
+Các tài khoản sau tạo trong app: Cài đặt, Tài khoản.
 
 ## Quay lại bản trước
 

@@ -9,12 +9,14 @@
     "test": "vitest run",
     "build": "esbuild src/server.ts src/db/migrate.ts --bundle --platform=node --target=node24 --format=esm --packages=external --alias:@drms/shared=../../packages/shared/src/index.ts --outdir=dist --entry-names=[name] --sourcemap",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
+    "admin:create": "tsx --env-file-if-exists=.env src/auth/create-first-admin.ts"
   },
   "dependencies": {
     "@drms/shared": "workspace:*",
     "@electric-sql/pglite": "0.6.4",
     "@fastify/helmet": "13.2.1",
+    "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.10",
     "fastify-type-provider-zod": "7.0.0",

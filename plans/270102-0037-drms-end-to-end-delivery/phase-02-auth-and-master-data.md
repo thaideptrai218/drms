@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Auth and master data"
-status: pending
+status: in-progress
 priority: P1
 dependencies: [1]
 ---
@@ -49,9 +49,26 @@ Khác SRS mục 3: tài xế xem được sổ khách và tự tạo chuyến, t
 5. Audit khi tạo, sửa, khóa, đổi vai; không ghi số điện thoại hay địa chỉ vào audit.
 
 ## Success Criteria
-- [ ] AC-01 theo bảng quyền trên: tài xế gọi API của Admin, hoặc sửa chuyến người khác, đều bị 403
-- [ ] Khóa tài khoản có hiệu lực ngay
-- [ ] Ảnh chụp các màn 360px không tràn ngang
+- [x] AC-01, phần API của Admin: tài xế bị 403 trên mọi route (phần chuyến người khác nghiệm thu ở phase 4)
+- [x] Khóa tài khoản có hiệu lực ngay
+- [x] Ảnh chụp các màn 360px không tràn ngang
+
+## Kết quả 02/01/2027
+Code xong trên máy, nhánh `feat/auth-and-master-data`. Đã thử cả luồng bằng Chrome 360px. Chưa deploy, chưa thử Safari.
+
+Khác thiết kế ban đầu:
+- Không dùng plugin admin và không mở cổng HTTP của Better Auth: API của mình tạo, khóa, đặt lại mật khẩu để audit nằm chung transaction.
+- Mỗi người một vai trò, cột `role` trong `users`, không có bảng `user_roles`. Admin làm được mọi việc của Kho.
+- Giới hạn đăng nhập: sai 10 lần trong 5 phút thì tài khoản đó phải chờ. Đếm trong bộ nhớ, server khởi động lại thì đếm lại.
+- Mọi form sửa gửi kèm `version`; form cũ bị từ chối (E3).
+- Luôn có đúng một kho đang dùng, trừ lúc chưa tạo kho nào.
+- `phone.ts` chuyển sang phase 3, nơi dùng lần đầu. Chưa có profile routing cho xe vì Google Routes chỉ có chế độ ô tô.
+
+Tọa độ kho: dán từ Google Maps hoặc bấm "Lấy chỗ đang đứng". Chọn trên bản đồ làm ở phase 5.
+
+Chưa kiểm được: tranh chấp khóa giữa nhiều kết nối (PGlite chỉ có một kết nối), thử cùng AC-15 ở phase 4. Đăng nhập đang chạy đúng lúc bị đặt lại mật khẩu có thể giữ được phiên cũ; rất hiếm, khóa tài khoản thì vẫn chặn được.
+
+- [ ] Sau deploy: tạo quản trị đầu tiên, đăng nhập trên Safari iPhone, đóng mở lại vẫn còn đăng nhập
 
 ## Risk Assessment
 Màn đăng nhập và cài đặt chưa có wireframe: dựng theo design guidelines, gửi ảnh cho chủ dự án xem.

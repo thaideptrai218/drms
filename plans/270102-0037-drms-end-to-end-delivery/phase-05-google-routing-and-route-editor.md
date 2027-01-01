@@ -43,7 +43,7 @@ interface RoutingProvider {
 ## Implementation Steps
 1. Đọc lại tài liệu Compute Routes; adapter với field mask tối thiểu, `TRAFFIC_UNAWARE`, `optimizeWaypointOrder`. Kiểm tra đủ và không trùng điểm.
 2. Lỗi: 429 và 5xx thử lại tối đa 1 lần có tính quota; 400 và 403 không thử lại; không có đường thì nêu đúng điểm.
-3. Bản đồ Google: tạo một lần mỗi trang, cột mốc đánh số, nét liền là đường thật.
+3. Bản đồ Google: tạo một lần mỗi trang, cột mốc đánh số, nét liền là đường thật. Dùng lại bản đồ này để chọn tọa độ bằng tay cho kho và khách: kéo bản đồ dưới ghim đứng giữa màn hình, bấm "Lấy điểm này".
 4. Kết quả: km, thời gian chạy, giờ về kho gồm phút dừng, tiền nhiên liệu nếu xe đủ số liệu, chênh lệch, nhãn "ước tính".
 5. Kéo bằng tay cầm, tự cuộn, hủy khi gián đoạn; nút Đầu tiên, Sớm hơn, Muộn hơn, Cuối cùng; hoàn tác; chạm trên bản đồ.
 6. Gợi ý: bản của bạn, Google, đi ngược chiều, đi hết từng khu, giữ khách đầu và cuối. Chỉ gọi khi bấm chọn. Đánh dấu "điểm xa" bằng ước lượng đường chim bay, ghi "khoảng".

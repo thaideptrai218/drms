@@ -48,7 +48,7 @@ File hóa đơn -> gộp dòng theo Mã hóa đơn       -> API: xem trước ->
 4. Xem trước là tính toán của server và không ghi gì; khi lưu thì kiểm tra lại trong một transaction.
 5. Nhập hóa đơn có khách chưa có trong sổ thì tạo luôn khách, đánh dấu chưa có tọa độ.
 6. Tạo hóa đơn tay; tab Hóa đơn với lọc, tìm không dấu, "Không cần giao" nhiều tờ. File chỉ gồm hóa đơn cần giao nên không có bước lọc.
-7. Sổ khách: danh sách, chi tiết, thêm, sửa, ảnh, chấm vị trí trên bản đồ hoặc lấy chỗ đang đứng.
+7. Sổ khách: danh sách, chi tiết, thêm, sửa, ảnh, lấy chỗ đang đứng (dùng lại `CoordinatesField` của phase 2). Chọn điểm trên bản đồ cần key Google nên làm ở phase 5.
 8. Viết bộ file thử tự tạo cho từng ngoại lệ A1 đến A14. File thật của chủ dự án chỉ chạy trên máy, không đưa vào repo.
 
 ## Success Criteria

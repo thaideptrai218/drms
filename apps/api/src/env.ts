@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+const DEV_SECRET = 'local-development-only-not-used-in-production';
+const DEV_ORIGIN = 'http://localhost:3000';
+
+/** An empty line copied from .env.example counts as not set. */
+const blankIsMissing = <T extends z.ZodType>(schema: T) => z.preprocess((value) => value || undefined, schema);
+
+const originList = z
+  .string()
+  .transform((value) => value.split(',').map((item) => item.trim().replace(/\/$/, '')).filter(Boolean))
+  .pipe(z.array(z.url()).nonempty());
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -9,9 +20,21 @@ const envSchema = z
       .string()
       .optional()
       .transform((value) => value || undefined),
+    /** Signs the session cookies. Changing it signs everyone out. */
+    BETTER_AUTH_SECRET: blankIsMissing(z.string().min(32, 'needs at least 32 characters').default(DEV_SECRET)),
+    /** Addresses of the web app, separated by commas, the official one first. */
+    WEB_ORIGIN: blankIsMissing(originList.default([DEV_ORIGIN])),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.DATABASE_URL, {
     path: ['DATABASE_URL'],
+    message: 'is required in production',
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.BETTER_AUTH_SECRET !== DEV_SECRET, {
+    path: ['BETTER_AUTH_SECRET'],
+    message: 'is required in production',
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.WEB_ORIGIN[0] !== DEV_ORIGIN, {
+    path: ['WEB_ORIGIN'],
     message: 'is required in production',
   });
 
@@ -24,3 +47,6 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const problems = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
   throw new Error(`Invalid environment. ${problems.join('; ')}`);
 }
+
+/** For command line tools, which do not need the web settings. */
+export const readDatabaseUrl = (source: NodeJS.ProcessEnv = process.env) => source.DATABASE_URL || undefined;

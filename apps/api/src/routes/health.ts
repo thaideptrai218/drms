@@ -7,11 +7,11 @@ import { ApiError } from '../http/api-error.ts';
 export const healthRoutes =
   (db: Db): FastifyPluginAsyncZod =>
   async (app) => {
-    const schema = { response: { 200: healthSchema } };
+    const options = { config: { access: 'public' as const }, schema: { response: { 200: healthSchema } } };
     // Used by Render and by the web app to wake the server; must stay free of database calls.
-    app.get('/health', { schema }, async () => ({ status: 'ok' as const }));
+    app.get('/health', options, async () => ({ status: 'ok' as const }));
 
-    app.get('/health/db', { schema }, async () => {
+    app.get('/health/db', options, async () => {
       try {
         await db.execute(sql`select 1`);
       } catch (error) {

@@ -11,6 +11,12 @@ pnpm install
 pnpm dev
 ```
 
+Tạo tài khoản quản trị đầu tiên (tắt `pnpm dev` trước, vì database trên máy chỉ cho một chương trình mở):
+
+```bash
+pnpm --filter @drms/api admin:create
+```
+
 Web ở http://localhost:3000, API ở http://127.0.0.1:4000. Khi không có `DATABASE_URL`, API dùng database PGlite lưu trong `apps/api/.data`.
 
 | Lệnh | Việc |
@@ -18,11 +24,13 @@ Web ở http://localhost:3000, API ở http://127.0.0.1:4000. Khi không có `DA
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | Kiểm tra, giống CI |
 | `pnpm --filter @drms/api db:generate` | Tạo migration sau khi sửa schema |
 | `pnpm --filter @drms/api db:migrate` | Chạy migration lên `DATABASE_URL` |
+| `pnpm --filter @drms/api admin:create` | Tạo quản trị đầu tiên, hỏi mật khẩu khi chạy |
 
 ## Cấu trúc
 
 - `apps/web`: Next.js. Gọi API qua `/api/*` cùng tên miền (rewrite) để Safari giữ cookie đăng nhập.
 - `apps/api`: Fastify, Drizzle, PostgreSQL.
+- Mỗi route API phải khai báo `config.access` (ai được gọi); thiếu thì server không khởi động.
 - `packages/shared`: schema và quy tắc dùng chung cho web và API.
 - `docs`: yêu cầu, thiết kế, wireframe. `plans`: kế hoạch từng bước.
 
