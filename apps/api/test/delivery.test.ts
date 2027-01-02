@@ -54,6 +54,16 @@ async function prepare(name: string, codes: string[], vehicleId: string | null =
   ok(await driver('PUT', `/trips/${id}/route`, { version, order: [...new Set(items.map(({ pointId }) => pointId))], source: 'manual' }));
   return id;
 }
+it('shows a photo that was taken after the route was saved', async () => {
+  const [stop] = (await drive()).stops;
+  expect(stop!.photo).toBeNull();
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(100, 7)]);
+  ok(await admin('PUT', `/customers/${stop!.customerId}/photo`, jpeg, { 'content-type': 'image/jpeg' }));
+  expect((await drive()).stops.map(({ photo }) => photo !== null)).toEqual([true, false, false]);
+  ok(await admin('DELETE', `/customers/${stop!.customerId}/photo`));
+  expect((await drive()).stops[0]!.photo).toBeNull();
+});
+
 const start = async (id = trip) => driver('POST', `/trips/${id}/start`, { version: (await detail(id)).version });
 const event = (code: string, outcome: Outcome, change: Partial<DeliveryEvent> = {}): DeliveryEvent => ({
   id: randomUUID(),

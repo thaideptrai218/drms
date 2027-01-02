@@ -3,8 +3,9 @@ import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { completeInputSchema, reorderInputSchema } from '@drms/shared';
 import type { Actor, Tx } from '../auth/with-actor.ts';
+import { photoStamp } from '../customers/customers.ts';
 import { nextVersion } from '../db/save-guard.ts';
-import { customers, invoices, regions, tripInvoices, trips, tripVersions } from '../db/schema/index.ts';
+import { customerPhotos, customers, invoices, regions, tripInvoices, trips, tripVersions } from '../db/schema/index.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
@@ -13,13 +14,14 @@ import { readItems } from '../trips/trip-items.ts';
 import { latestVersion } from '../trips/trip-route.ts';
 import { readResults } from './results.ts';
 
-/** What the phone takes along. Comes from the saved route, so it does not change under way. */
+/** What the phone takes along. Comes from the saved route, so it does not change under way, except for the photos. */
 export async function readDriverTrip(tx: Tx, actor: Actor, id: string): Promise<DriverTrip> {
   const { trip, holder } = await findTrip(tx, actor, id);
   if (trip.assigneeId !== actor.id) throw new ApiError('FORBIDDEN', `Chuyến này của ${holder}. Chỉ ${holder} đi giao được.`);
   const route = await latestVersion(tx, id);
   if (!route || trip.status === 'draft') throw new ApiError('INVALID_TRANSITION', 'Chuyến này chưa xếp đường. Xếp đường rồi mới đi được.');
   const { depot, stops, placed = [] } = route.snapshot;
+  const photos = await readPhotoStamps(tx, stops.map(({ customerId }) => customerId));
   return {
     id,
     name: trip.name,
@@ -28,11 +30,17 @@ export async function readDriverTrip(tx: Tx, actor: Actor, id: string): Promise<
     version: trip.version,
     routeNo: route.no,
     depot,
-    stops: stops.map((stop) => ({ ...stop, note: stop.note ?? '' })),
+    stops: stops.map((stop) => ({ ...stop, photo: photos.get(stop.customerId) ?? null, note: stop.note ?? '' })),
     placed,
     results: await readResults(tx, id),
     ahead: await readAhead(tx, actor),
   };
+}
+
+/** A photo only helps to find the shop, so one that was taken after the route was saved is shown too. */
+async function readPhotoStamps(tx: Tx, customerIds: string[]) {
+  const rows = await tx.select({ id: customerPhotos.customerId, at: customerPhotos.updatedAt }).from(customerPhotos).where(inArray(customerPhotos.customerId, customerIds));
+  return new Map(rows.map(({ id, at }) => [id, photoStamp(at)]));
 }
 
 /** Trips this person has not started, and where each one goes: the regions it was made for and those of its invoices. */
