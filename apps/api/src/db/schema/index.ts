@@ -6,3 +6,4 @@ export * from './invoices.ts';
 export * from './organizations.ts';
 export * from './resources.ts';
 export * from './trips.ts';
+export * from './trip-versions.ts';

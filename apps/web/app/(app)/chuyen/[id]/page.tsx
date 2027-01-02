@@ -1,12 +1,13 @@
 'use client';
 
-import { formatDate, TRIP_STATUS, type TripDetail, tripDetailSchema, type TripInvoice, vietnamDate } from '@drms/shared';
+import { formatDate, MAX_STOPS, TRIP_STATUS, type TripDetail, tripDetailSchema, type TripInvoice, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
+import { ASK } from '@/components/route-editor/route-screen';
 import { Refused } from '@/components/trips/refused';
-import { ButtonLink } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
@@ -32,7 +33,7 @@ export default function TripPage() {
 }
 
 function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
-  const { id, name, items, stops, canEdit, takenOut, status, assignee } = trip;
+  const { id, name, items, stops, canEdit, takenOut, status, assignee, route } = trip;
   const { me } = useSession();
   const toast = useToast();
   const [problems, setProblems] = useState<string[]>([]);
@@ -129,6 +130,21 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
             )}
           </Notice>
         )}
+        {route?.stale && canEdit && items.length > 0 && <Notice icon="warn">Đường đi đã cũ vì chuyến có thay đổi. Xếp lại trước khi đi.</Notice>}
+        {canEdit && items.length > 0 && !trip.depot?.location && (
+          <Notice icon="warn">
+            {me.role === 'admin' ? (
+              <>
+                Chưa có vị trí kho nên chưa xếp được đường.{' '}
+                <Link className="lk" href="/cai-dat/kho">
+                  Thêm vị trí kho
+                </Link>
+              </>
+            ) : (
+              'Chưa có vị trí kho nên chưa xếp được đường. Nhờ quản trị thêm trong Cài đặt, Kho.'
+            )}
+          </Notice>
+        )}
         {missing.length > 0 && canEdit && (
           <Notice icon="warn">
             {missing[0]!.name}
@@ -163,6 +179,23 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
           </p>
         )}
       </div>
+      {canEdit && items.length > 0 && (
+        <div className="dock">
+          {stops > MAX_STOPS ? (
+            <Button disabled>Quá {MAX_STOPS} điểm, chuyển bớt sang chuyến khác</Button>
+          ) : missing.length > 0 ? (
+            <Button disabled>Thêm đủ tọa độ để xếp đường</Button>
+          ) : !trip.depot?.location ? (
+            <Button disabled>Chưa có vị trí kho</Button>
+          ) : route && !route.stale ? (
+            <ButtonLink href={`/chuyen/${id}/duong`}>Xem lộ trình</ButtonLink>
+          ) : (
+            <ButtonLink href={`/chuyen/${id}/duong?${ASK}`}>
+              {route ? 'Xếp lại đường đi' : 'Xếp đường đi'}, {stops} điểm
+            </ButtonLink>
+          )}
+        </div>
+      )}
     </>
   );
 }

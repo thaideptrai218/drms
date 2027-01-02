@@ -2,11 +2,12 @@ import { type Coordinates, distanceM, type LocationInput, type LocationSource } 
 import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { type Actor, type Tx, withActor } from '../auth/with-actor.ts';
 import type { Db } from '../db/client.ts';
-import { nextVersion } from '../db/save-guard.ts';
+import { nextVersion, takeTurns } from '../db/save-guard.ts';
 import { customerLocations, deliveryPoints } from '../db/schema/index.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
 import type { OpenMapsLink } from '../links/open-maps-link.ts';
+import { outdateRoutes } from '../trips/trip-route.ts';
 
 type Point = typeof deliveryPoints.$inferSelect;
 
@@ -70,6 +71,8 @@ export async function setLocation(
   }
 
   await withActor(db, actor, async (tx) => {
+    // A route must not be saved with the old place while this one is being written.
+    await takeTurns(tx, actor.orgId);
     const mine = and(
       eq(deliveryPoints.orgId, actor.orgId),
       eq(deliveryPoints.customerId, target.customerId),
@@ -94,6 +97,7 @@ export async function setLocation(
     // A link still waiting to be opened is compared with the new location when its turn comes.
     const link = given?.link ? { ...settled, mapsLink: given.link } : point.linkState === 'waiting' || point.linkState === 'none' ? {} : settled;
     await tx.update(deliveryPoints).set({ ...(!undoing && link), ...change, version: next }).where(eq(deliveryPoints.id, point.id));
+    if (given || undoing) await outdateRoutes(tx, actor.orgId, [point.id]);
     await writeAudit(tx, actor, {
       action: 'set-location',
       entityType: 'customer',
@@ -126,6 +130,7 @@ export async function resolveWaitingLinks(db: Db, actor: Actor, openLink: OpenMa
   }
 
   return withActor(db, actor, async (tx) => {
+    await takeTurns(tx, actor.orgId);
     const totals = { located: 0, failed: 0, conflicts: 0 };
     for (const { id, link, result } of opened) {
       if (result.kind === 'unavailable') continue;

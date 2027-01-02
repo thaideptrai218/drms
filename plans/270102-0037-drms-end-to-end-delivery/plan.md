@@ -31,7 +31,7 @@ Xây DRMS từ số 0 theo [SRS](../../docs/requirements/drms-mvp-requirements.m
 | 2 | [Auth and master data](./phase-02-auth-and-master-data.md) | Done (02/01/2027) |
 | 3 | [Customers and invoices](./phase-03-customers-and-invoices.md) | Done (02/01/2027) |
 | 4 | [Trips and scanning](./phase-04-trips-and-scanning.md) | Done (02/01/2027), còn thử quét tờ giấy thật |
-| 5 | [Google routing and route editor](./phase-05-google-routing-and-route-editor.md) | Pending |
+| 5 | [Google routing and route editor](./phase-05-google-routing-and-route-editor.md) | Code xong (02/01/2027), chờ key Google để gọi thật |
 | 6 | [Driver offline delivery](./phase-06-driver-offline-delivery.md) | Pending |
 | 7 | [Pilot trip and backup](./phase-07-pilot-trip-and-backup.md) | Pending |
 | 8 | [Mid-trip route changes](./phase-08-mid-trip-route-changes.md) | Pending |

@@ -3,6 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import { expect } from 'vitest';
 import { customers, invoices } from '../src/db/schema/index.ts';
 import type { OpenedLink } from '../src/links/open-maps-link.ts';
+import type { RoutingProvider } from '../src/routing/routing-provider.ts';
 import { createTestApp } from './test-app.ts';
 
 export const LINK = 'https://maps.app.goo.gl/';
@@ -41,9 +42,9 @@ export const invoice = (code: string, change: Partial<InvoiceRow> = {}): Invoice
 type Kind = 'customers' | 'invoices';
 
 /** An app with a warehouse person signed in. Fill `links` to decide where Google Maps links lead. */
-export async function createImportKit() {
+export async function createImportKit(routing?: RoutingProvider) {
   const links: Record<string, OpenedLink> = {};
-  const app = await createTestApp({ openLink: async (link) => links[link] ?? { kind: 'unclear' } });
+  const app = await createTestApp({ openLink: async (link) => links[link] ?? { kind: 'unclear' }, routing });
   const staff = await app.browser('kho');
   const customerOf = async (code: string) => (await app.db.select().from(customers).where(eq(customers.code, code)))[0];
   return {
@@ -54,7 +55,7 @@ export async function createImportKit() {
     /** Empties the tables, which is far quicker than starting another database. */
     reset: async () => {
       for (const link of Object.keys(links)) delete links[link];
-      await app.db.execute(sql`truncate trips, trip_invoices, customers, delivery_points, customer_locations, customer_photos, invoices, imports, regions, audit_logs cascade`);
+      await app.db.execute(sql`truncate trips, trip_invoices, trip_versions, routing_usage, warehouses, customers, delivery_points, customer_locations, customer_photos, invoices, imports, regions, audit_logs cascade`);
     },
     invoiceOf: async (code: string) => (await app.db.select().from(invoices).where(eq(invoices.code, code)))[0],
     detailOf: async (code: string) => (await staff('GET', `/customers/${(await customerOf(code))!.id}`)).json(),

@@ -19,5 +19,7 @@ services:
         sync: false
       - key: WEB_ORIGIN
         value: https://drms-ten-nu.vercel.app
+      - key: GOOGLE_MAPS_SERVER_KEY
+        sync: false
       - key: BETTER_AUTH_SECRET
         generateValue: true

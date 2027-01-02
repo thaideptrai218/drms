@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Google routing and route editor"
-status: pending
+status: in-progress
 priority: P1
 dependencies: [4]
 ---
@@ -58,6 +58,13 @@ interface RoutingProvider {
 - [ ] Kéo 20 lần không phát sinh lượt Google nào
 - [ ] 20 yêu cầu cùng lúc khi còn 2 lượt chỉ cho đúng 2 lượt đi
 - [ ] Hóa đơn 5 lượt thử là 0 đồng, đúng loại phí dự kiến
+
+## Kết quả (02/01/2027)
+
+Code xong, test tự động đạt với phản hồi mẫu. Chưa xong phần cần Google thật:
+- Key server trên máy bị Google trả 403 `Permission denied on the service` (1 lượt thử). Cần kiểm tra trong Google Cloud: bật Routes API, bật billing, key không bị giới hạn sai API.
+- Chưa có key web (`NEXT_PUBLIC_GOOGLE_MAPS_KEY`), nên bản đồ Google và "Chọn trên bản đồ" chưa được xem với bản đồ thật. Thiếu key thì app vẽ sơ đồ.
+- Chưa đối chiếu billing (bước 10).
 
 ## Risk Assessment
 Nếu lượt tối ưu trên 10 điểm bị tính khác mức đã đọc, dừng lại báo chủ dự án.

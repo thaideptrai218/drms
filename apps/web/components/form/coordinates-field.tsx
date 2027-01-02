@@ -2,8 +2,10 @@
 
 import { checkCoordinates, parseCoordinates } from '@drms/shared';
 import { useState } from 'react';
+import { PinPicker } from '@/components/map/pin-picker';
 import { Icon } from '@/components/ui/icon';
 import { currentPosition, POOR_ACCURACY_M } from '@/lib/current-position';
+import { hasGoogleMaps } from '@/lib/google-maps';
 import { Field, FieldError } from './field';
 
 interface CoordinatesFieldProps {
@@ -22,6 +24,7 @@ interface CoordinatesFieldProps {
 export function CoordinatesField({ readOnly, acceptLink, onLocated, ...field }: CoordinatesFieldProps) {
   const [locating, setLocating] = useState(false);
   const [failure, setFailure] = useState('');
+  const [picking, setPicking] = useState(false);
   /** Kept with its text, so the accuracy note goes away once the value is edited. */
   const [located, setLocated] = useState<{ text: string; accuracyM: number }>();
 
@@ -62,6 +65,22 @@ export function CoordinatesField({ readOnly, acceptLink, onLocated, ...field }: 
           <Icon name="pin" />
           {locating ? 'Đang lấy vị trí' : 'Lấy chỗ đang đứng'}
         </button>
+      )}
+      {!readOnly && hasGoogleMaps && (
+        <button type="button" className="b alt" onClick={() => setPicking(true)}>
+          <Icon name="tap" />
+          Chọn trên bản đồ
+        </button>
+      )}
+      {picking && (
+        <PinPicker
+          start={parsed && problem === 'ok' ? parsed : null}
+          onClose={() => setPicking(false)}
+          onPick={({ lat, lng }) => {
+            field.onValue(`${lat}, ${lng}`);
+            setPicking(false);
+          }}
+        />
       )}
       <div aria-live="polite">
         {failure && <FieldError>{failure}</FieldError>}

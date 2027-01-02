@@ -7,6 +7,7 @@ import { warehouses } from '../db/schema/index.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { changedFields, writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
+import { outdateRoutes } from '../trips/trip-route.ts';
 import { masterDataRoutes } from './master-data-routes.ts';
 
 const toWarehouse = ({ id, code, name, address, active, version, lat, lng }: typeof warehouses.$inferSelect): Warehouse => ({
@@ -59,6 +60,8 @@ export const warehouseRoutes = (db: Db) =>
           ? tx.update(warehouses).set(stored).where(eq(warehouses.id, before.id)).returning()
           : tx.insert(warehouses).values({ ...stored, orgId: actor.orgId }).returning(),
       );
+      const old = all.find((each) => each.active);
+      if (row!.active && (old?.lat !== row!.lat || old?.lng !== row!.lng)) await outdateRoutes(tx, actor.orgId);
       await writeAudit(tx, actor, {
         action: before ? 'update' : 'create',
         entityType: 'warehouse',

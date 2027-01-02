@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { coordinatesSchema } from './coordinates.ts';
+import { tripDepotSchema, tripRouteSchema } from './route-plan.ts';
 import { formatDate } from './vietnam-time.ts';
 import { versionedSchema } from './version.ts';
 
@@ -68,10 +69,15 @@ export type TripInvoice = z.infer<typeof tripInvoiceSchema>;
 
 export const tripDetailSchema = z.object({
   ...tripSummarySchema.shape,
-  /** Invoices still in the trip, in the order they were added. */
+  /** Invoices still in the trip, in the order of the route, or as they were added. */
   items: z.array(tripInvoiceSchema),
   regionIds: z.array(z.uuid()),
   vehicleId: z.uuid().nullable(),
+  /** Energy for one kilometre; null while the vehicle lacks the figures. */
+  vndPerKm: z.number().nullable(),
+  /** Where trips start and end; null until somebody adds it. */
+  depot: tripDepotSchema.nullable(),
+  route: tripRouteSchema.nullable(),
   canEdit: z.boolean(),
   /** Invoices someone else took out, until the holder has seen it. */
   takenOut: z.array(z.object({ code: z.string(), by: z.string(), to: z.string().nullable() })),
