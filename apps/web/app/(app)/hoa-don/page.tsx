@@ -16,7 +16,7 @@ import { useState } from 'react';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
 import { TabBar } from '@/components/tab-bar';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { Chips } from '@/components/ui/chips';
+import { AppliedFilters, FilterButton } from '@/components/ui/filter';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -27,11 +27,13 @@ import { useListStart } from '@/lib/use-list-start';
 import { usePages } from '@/lib/use-pages';
 import { useRemembered } from '@/lib/use-remembered';
 
+const DEFAULTS: { status: InvoiceStatus; days: 'recent' | 'all' } = { status: 'waiting', days: 'recent' };
+
 export default function InvoicesPage() {
   const { me } = useSession();
   const isStaff = me.role !== 'driver';
   const [search, setSearch] = useRemembered('invoices.search', '');
-  const [status, setStatus] = useRemembered<InvoiceStatus>('invoices.status', 'waiting');
+  const [status, setStatus] = useRemembered('invoices.status', DEFAULTS.status);
   const [all, setAll] = useRemembered('invoices.all', false);
   /** Null unless the person is marking several invoices at once. */
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -45,11 +47,26 @@ export default function InvoicesPage() {
   const canPick = isStaff && (status === 'waiting' || status === 'not_needed') && Boolean(data?.items.length);
   const toggle = (id: string) => setPicked((current) => (current?.includes(id) ? current.filter((other) => other !== id) : [...(current ?? []), id]));
 
-  function show(next: InvoiceStatus) {
-    setStatus(next);
-    setPicked(null);
-    setMessage(undefined);
-  }
+  const filter = {
+    groups: {
+      status: { label: 'Trạng thái', options: invoiceStatusSchema.options.map((value) => ({ value, label: INVOICE_STATUS[value], count: data?.counts[value] })) },
+      days: {
+        label: 'Ngày trên hóa đơn',
+        options: [
+          { value: 'recent' as const, label: `${RECENT_DAYS} ngày qua` },
+          { value: 'all' as const, label: 'Mọi ngày' },
+        ],
+      },
+    },
+    values: { status, days: all ? ('all' as const) : ('recent' as const) },
+    defaults: DEFAULTS,
+    onApply: (next: typeof DEFAULTS) => {
+      setStatus(next.status);
+      setAll(next.days === 'all');
+      setPicked(null);
+      setMessage(undefined);
+    },
+  };
   async function mark(ids: string[]) {
     setBusy(true);
     try {
@@ -71,6 +88,7 @@ export default function InvoicesPage() {
     <>
       <ScreenHeader
         title={picked ? `Đã chọn ${picked.length}` : 'Hóa đơn'}
+        subtitle={data && `${data.counts[status]} tờ ${INVOICE_STATUS[status].toLowerCase()}`}
         action={
           (canPick || picked) && (
             <button type="button" className="lk" onClick={() => setPicked(picked ? null : [])}>
@@ -93,15 +111,11 @@ export default function InvoicesPage() {
           </div>
         )}
         <div className="pad finder">
-          <SearchBox label="Tìm hóa đơn" placeholder="Mã, tên, số điện thoại" initial={search} onSearch={setSearch} />
-          {!picked && (
-            <Chips
-              label="Trạng thái"
-              value={status}
-              onValue={show}
-              options={invoiceStatusSchema.options.map((value) => ({ value, label: `${INVOICE_STATUS[value]} ${data?.counts[value] ?? ''}` }))}
-            />
-          )}
+          <div className="row" style={{ gap: 10 }}>
+            <SearchBox label="Tìm hóa đơn" placeholder="Mã, tên, số điện thoại" initial={search} onSearch={setSearch} />
+            {!picked && <FilterButton {...filter} />}
+          </div>
+          {!picked && <AppliedFilters {...filter} />}
         </div>
         <div ref={list} className="list">
           <div aria-live="polite">

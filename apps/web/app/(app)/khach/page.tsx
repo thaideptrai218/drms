@@ -7,7 +7,7 @@ import { CustomerSummary } from '@/components/customers/customer-list';
 import { OpenLinks } from '@/components/customers/open-links';
 import { TabBar } from '@/components/tab-bar';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { Chips } from '@/components/ui/chips';
+import { AppliedFilters, FilterButton } from '@/components/ui/filter';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -49,8 +49,15 @@ export default function CustomersPage() {
 
   const options = CUSTOMER_FILTERS.filter((key) => key !== 'check-link' || filter === key || data?.checkLinks).map((value) => ({
     value,
-    label: value === 'check-link' ? `${FILTER[value]} ${data?.checkLinks ?? ''}` : FILTER[value],
+    label: FILTER[value],
+    count: value === 'check-link' ? data?.checkLinks : undefined,
   }));
+  const filters = {
+    groups: { filter: { label: 'Khách cần xem', options } },
+    values: { filter },
+    defaults: { filter: 'all' as CustomerFilter },
+    onApply: (next: { filter: CustomerFilter }) => setFilter(next.filter),
+  };
   return (
     <>
       <ScreenHeader title="Sổ khách" subtitle={data && `${data.total} khách`} />
@@ -66,8 +73,11 @@ export default function CustomersPage() {
           </ButtonLink>
         </div>
         <div className="pad finder">
-          <SearchBox label="Tìm khách" placeholder="Tên, số điện thoại, địa chỉ" initial={search} onSearch={setSearch} />
-          <Chips label="Lọc khách" value={filter} options={options} onValue={setFilter} />
+          <div className="row" style={{ gap: 10 }}>
+            <SearchBox label="Tìm khách" placeholder="Tên, số điện thoại, địa chỉ" initial={search} onSearch={setSearch} />
+            <FilterButton {...filters} />
+          </div>
+          <AppliedFilters {...filters} />
         </div>
         <div ref={list} className="list">
           {(opening > 0 || (data?.waitingLinks ?? 0) > 0) && (

@@ -49,4 +49,22 @@ test('the office plans the week and reads a file that is not from KiotViet', asy
   await choose();
   await expect(page.getByText('Đọc theo cách ghép cột của bạn.')).toBeVisible();
   await expect(button(page, 'Không có gì mới để nhập')).toBeVisible();
+
+  // A filter counts only once it is applied, and can be dropped without opening the sheet.
+  await page.goto('/khach');
+  const customer = page.getByRole('link', { name: 'Tạp hóa Hoa' });
+  await expect(customer).toBeVisible();
+  const sheet = page.getByRole('dialog', { name: 'Bộ lọc' });
+  await button(page, 'Bộ lọc').click();
+  await button(page, 'Đã ẩn').click();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(customer).toBeVisible();
+  await button(page, 'Bộ lọc').click();
+  await button(page, 'Đã ẩn').click();
+  await button(page, 'Áp dụng').click();
+  await expect(sheet).toBeHidden();
+  await expect(customer).toBeHidden();
+  await button(page, 'Bỏ lọc Đã ẩn').click();
+  await expect(customer).toBeVisible();
 });
