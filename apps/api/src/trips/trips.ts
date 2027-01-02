@@ -1,4 +1,4 @@
-import type { NewTripInput, TripDetail, TripInput, TripSummary } from '@drms/shared';
+import { isSettled, type NewTripInput, type TripDetail, type TripInput, type TripInvoice, type TripSummary } from '@drms/shared';
 import { and, asc, count, countDistinct, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Actor, Tx } from '../auth/with-actor.ts';
@@ -32,15 +32,21 @@ const selectSummaries = (tx: Tx, where: SQL | undefined) =>
     .groupBy(trips.id, users.id)
     .$dynamic();
 
+const settledIn = (status: TripSummary['status'], items: readonly TripInvoice[]) =>
+  status === 'running' ? items.filter(({ result }) => isSettled(result ?? undefined)).length : null;
+
 /** Drivers see their own trips; the others see everyone's, or one person's. */
 export async function listTrips(tx: Tx, actor: Actor, assigneeId: string | undefined): Promise<{ open: TripSummary[]; closed: TripSummary[] }> {
   const holder = actor.role === 'driver' ? actor.id : assigneeId;
   const mine = and(eq(trips.orgId, actor.orgId), holder ? eq(trips.assigneeId, holder) : undefined);
-  const open = await selectSummaries(tx, and(mine, inArray(trips.status, ['draft', 'ready', 'running']))).orderBy(asc(trips.date), asc(trips.createdAt));
+  const found = await selectSummaries(tx, and(mine, inArray(trips.status, ['draft', 'ready', 'running']))).orderBy(asc(trips.date), asc(trips.createdAt));
+  // Only a few trips are on the road at the same time.
+  const open: TripSummary[] = [];
+  for (const trip of found) open.push({ ...trip, settled: trip.status === 'running' ? settledIn(trip.status, await readItems(tx, trip.id)) : null });
   const closed = await selectSummaries(tx, and(mine, inArray(trips.status, ['done', 'cancelled'])))
     .orderBy(desc(trips.date), desc(trips.createdAt))
     .limit(CLOSED_SHOWN);
-  return { open, closed };
+  return { open, closed: closed.map((trip) => ({ ...trip, settled: null })) };
 }
 
 export async function readTrip(tx: Tx, actor: Actor, id: string): Promise<TripDetail> {
@@ -67,6 +73,7 @@ export async function readTrip(tx: Tx, actor: Actor, id: string): Promise<TripDe
     status: trip.status,
     assignee: { id: trip.assigneeId, name: holder },
     invoices: items.length,
+    settled: settledIn(trip.status, items),
     stops: new Set(items.map(({ pointId }) => pointId)).size,
     items,
     regionIds: trip.regionIds,

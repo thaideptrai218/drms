@@ -43,6 +43,8 @@ export const tripSummarySchema = z.object({
   assignee: z.object({ id: z.uuid(), name: z.string() }),
   invoices: z.int(),
   stops: z.int(),
+  /** Invoices that need nothing more, while the trip is on the road; null before and after. */
+  settled: z.int().nullable().default(null),
 });
 export type TripSummary = z.infer<typeof tripSummarySchema>;
 

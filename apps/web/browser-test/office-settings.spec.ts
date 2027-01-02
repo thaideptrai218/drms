@@ -21,6 +21,10 @@ test('the office plans the week and reads a file that is not from KiotViet', asy
   await page.goto('/chuyen/tao');
   await expect(page.getByText('Ngày này kho nghỉ giao: Kiểm kho')).toBeVisible();
   await expect(page.getByText('Có trong lịch giao ngày này')).toBeHidden();
+  // A day further away shows on the button that chose it.
+  const later = new Date(Date.parse(today) + 9 * 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel('Chọn ngày khác').fill(later);
+  await expect(page.locator('.pickday')).toContainText(`${later.slice(8)}/${later.slice(5, 7)}`);
 
   await page.goto('/cai-dat/luot-google');
   await page.getByLabel('Dừng ở bao nhiêu lượt').fill('6000');

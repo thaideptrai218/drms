@@ -161,7 +161,7 @@ function Invoice({ invoice, refresh }: { invoice: InvoiceDetail; refresh: () => 
                 </ButtonLink>
                 {isStaff && (
                   <Button variant="outline" disabled={busy} onClick={() => setCancelling(true)}>
-                    Hủy
+                    Hủy hóa đơn
                   </Button>
                 )}
               </div>

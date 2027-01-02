@@ -1,19 +1,21 @@
 'use client';
 
-import { formatDate, MAX_STOPS, TRIP_STATUS, type TripDetail, tripDetailSchema, type TripInvoice, vietnamDate } from '@drms/shared';
+import { formatDate, MAX_STOPS, type TripDetail, tripDetailSchema, type TripInvoice, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
+import { ResultLine } from '@/components/history/result-line';
 import { ASK } from '@/components/route-editor/route-screen';
 import { Refused } from '@/components/trips/refused';
+import { TripTag } from '@/components/trips/trip-tag';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { apiSend, errorMessage } from '@/lib/api-client';
-import { resultText } from '@/lib/format-result';
+import { formatTripDay } from '@/lib/format-trip-day';
 import { useSession } from '@/lib/session';
 import { useToast } from '@/lib/toast';
 import { useResource } from '@/lib/use-resource';
@@ -82,7 +84,19 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
         }
       />
       <div className="pad" style={{ display: 'grid', gap: 12, paddingBottom: 14 }}>
-        {!canEdit && <p className="mut">{TRIP_STATUS[status]}</p>}
+        <div>
+          <div className="row sp">
+            <TripTag status={status} empty={!items.length} />
+            <span className="s mut num">
+              {trip.settled !== null
+                ? `Xong ${trip.settled} trên ${items.length}`
+                : status === 'done'
+                  ? `Đã giao ${items.filter(({ result }) => result?.outcome === 'delivered').length} trên ${items.length}`
+                  : formatTripDay(trip.date, today)}
+            </span>
+          </div>
+          {trip.settled !== null && <progress className="bar" max={items.length} value={trip.settled} aria-label="Số đơn đã xử lý" />}
+        </div>
         {canAdd && (
           <div className="row">
             <ButtonLink variant="outline" href={`/chuyen/${id}/quet`} style={{ padding: '0 10px' }}>
@@ -164,7 +178,7 @@ function Trip({ trip, refresh }: { trip: TripDetail; refresh: () => void }) {
                 <h3>{item.name}</h3>
                 <span className="s mut num ln">{[item.code, item.region].filter(Boolean).join(', ')}</span>
                 {!item.location && <span className="s w ln">Chưa có tọa độ</span>}
-                {item.result && <span className="s num ln">{resultText(item.result)}</span>}
+                {item.result && <ResultLine result={item.result} />}
                 {item.needsReview && <b className="s w ln">Cần đối chiếu</b>}
               </span>
             </Link>

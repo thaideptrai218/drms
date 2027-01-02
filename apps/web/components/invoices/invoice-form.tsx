@@ -106,7 +106,7 @@ export function InvoiceForm({ invoice, customerId, tripId: scanTripId }: Invoice
         {errors.customerId && !customer && <FieldError>{errors.customerId}</FieldError>}
       </div>
       <CodeField {...text('code')} />
-      <Field {...text('note')} label="Ghi chú cho người giao (không bắt buộc)" autoComplete="off" placeholder="Ví dụ: giao trước 10 giờ" />
+      <Field {...text('note')} rows={2} label="Ghi chú cho người giao (không bắt buộc)" placeholder="Ví dụ: giao trước 10 giờ" />
       {!invoice && open.length > 0 && (
         <Choice
           label="Cho vào chuyến"

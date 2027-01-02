@@ -11,7 +11,7 @@ const GO = '#0b4ea2';
 const PADDING = { top: 84, right: 36, bottom: 36, left: 36 };
 
 /** Solid lines are Google's roads. Dashed ones only join the stops, until Google was asked about this order. */
-export function GoogleRouteMap({ depot, start = depot, stops, order, height, highlight, ghost, closed = true, onTap, lines, onFail }: RouteMapProps & { onFail: () => void }) {
+export function GoogleRouteMap({ depot, start = depot, stops, order, height, highlight, current, finished, ghost, closed = true, onTap, lines, onFail }: RouteMapProps & { onFail: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const tapped = useEffectEvent((id: string) => onTap?.(id));
@@ -45,9 +45,9 @@ export function GoogleRouteMap({ depot, start = depot, stops, order, height, hig
     if (!map) return;
     const number = new Map(order.map((id, i) => [id, i + 1]));
     const markers = stops.map(({ id, location }) => {
-      const held = id === highlight;
+      const tone = id === highlight ? 'held' : id === current ? 'current' : finished?.includes(id) ? 'finished' : 'next';
       // No title: Google has no need to know who lives there.
-      const marker = new google.maps.Marker({ map, position: location, icon: stoneIcon(number.get(id), held), zIndex: held ? 1_000 : (number.get(id) ?? 500), clickable: !number.has(id) });
+      const marker = new google.maps.Marker({ map, position: location, icon: stoneIcon(number.get(id), tone), zIndex: tone === 'held' || tone === 'current' ? 1_000 : (number.get(id) ?? 500), clickable: !number.has(id) });
       marker.addListener('click', () => tapped(id));
       return marker;
     });
@@ -57,7 +57,7 @@ export function GoogleRouteMap({ depot, start = depot, stops, order, height, hig
       markers.push(new google.maps.Marker({ map, position: start, icon, clickable: false, zIndex: 950 }));
     }
     return () => markers.forEach((marker) => marker.setMap(null));
-  }, [map, depot, start, stops, order, highlight]);
+  }, [map, depot, start, stops, order, highlight, current, finished]);
 
   useEffect(() => {
     if (!map) return;
@@ -79,7 +79,7 @@ export function GoogleRouteMap({ depot, start = depot, stops, order, height, hig
 
   return (
     <div className="map" style={{ height }} role="img" aria-label={`Bản đồ ${stops.length} điểm giao`}>
-      <div ref={box} style={{ position: 'absolute', inset: 0 }} />
+      <div ref={box} className="gm" />
       {map && !lines && order.length > 0 && <span className="note up">Nét đứt chỉ nối các điểm, không phải đường đi</span>}
     </div>
   );

@@ -10,4 +10,4 @@ export function resultText({ outcome, reason, date }: Pick<InvoiceResult, 'outco
 }
 
 const time = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
-export const formatTime = (at: string) => time.format(new Date(at));
+export const formatTime = (at: string) => time.format(new Date(at)).replace('-', '/');

@@ -1,13 +1,15 @@
 'use client';
 
-import { reviewsSchema, TRIP_STATUS, tripListSchema, type TripSummary, vietnamDate } from '@drms/shared';
+import { reviewsSchema, tripListSchema, type TripSummary, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { TabBar } from '@/components/tab-bar';
+import { TripTag } from '@/components/trips/trip-tag';
 import { UsageNotice } from '@/components/trips/usage-notice';
 import { ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { formatTripDay } from '@/lib/format-trip-day';
 import { useSession } from '@/lib/session';
 import { useResource } from '@/lib/use-resource';
 
@@ -76,23 +78,20 @@ const ReviewsLink = () => {
   );
 };
 
-const COLOR = { draft: 'var(--warn-i)', ready: 'var(--go)', running: 'var(--done)', done: 'var(--mut)', cancelled: 'var(--mut)' };
-
 function TripCard({ trip, mine, today }: { trip: TripSummary; mine: boolean; today: string }) {
-  const { id, name, status, invoices, stops, assignee, date } = trip;
+  const { id, name, status, invoices, stops, settled, assignee, date } = trip;
   const late = date < today && (status === 'draft' || status === 'ready');
   const Card = mine && status === 'running' ? 'a' : Link;
   return (
     <Card className="tcard" href={Card === 'a' ? '/tai-xe' : `/chuyen/${id}`}>
       <span className="g">
         <h2>{name}</h2>
-        {status !== 'cancelled' && (
-          <span className="mut num">
-            {invoices} hóa đơn, {stops} điểm
-          </span>
-        )}
-        {!mine && <span className="mut">{assignee.name}</span>}
-        <b style={{ color: COLOR[status] }}>{status === 'draft' && !invoices ? 'Chưa có hóa đơn' : TRIP_STATUS[status]}</b>
+        <span className="s mut num">{[!mine && assignee.name, status !== 'cancelled' && invoices > 0 && `${invoices} hóa đơn, ${stops} điểm`].filter(Boolean).join(', ')}</span>
+        {settled !== null && <progress className="bar" max={invoices} value={settled} aria-label="Số đơn đã xử lý" />}
+        <span className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+          <TripTag status={status} empty={!invoices} />
+          <span className="s mut num">{settled !== null ? `Xong ${settled} trên ${invoices}` : formatTripDay(date, today)}</span>
+        </span>
         {status === 'running' && date < today && <b className="w">Chuyến cũ chưa kết thúc.</b>}
         {late && <b className="w">Quá ngày giao. Đổi ngày hoặc hủy chuyến.</b>}
       </span>

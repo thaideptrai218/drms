@@ -50,8 +50,8 @@ export function CameraView({ onCodes, children }: CameraViewProps) {
           <p>{problem}</p>
           <button
             type="button"
-            className="tb"
-            style={{ justifySelf: 'center', marginTop: 12 }}
+            className="b alt"
+            style={{ marginTop: 16, color: 'var(--ink)' }}
             onClick={() => {
               setProblem('');
               setAttempt((n) => n + 1);

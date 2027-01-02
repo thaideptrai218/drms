@@ -127,7 +127,7 @@ export function CustomerForm({ customer, back, onBack, onSaved, scanned }: Custo
         </fieldset>
       )}
       {regions.error && <FieldError>Chưa tải được khu vực. {regions.error}</FieldError>}
-      <Field {...text('note')} label="Ghi chú cho người giao (không bắt buộc)" autoComplete="off" placeholder="Ví dụ: cổng sau, gọi trước khi đến" />
+      <Field {...text('note')} rows={2} label="Ghi chú cho người giao (không bắt buộc)" placeholder="Ví dụ: cổng sau, gọi trước khi đến" />
       {!customer && (
         <>
           <CoordinatesField {...text('location')} acceptLink onLocated={(located) => (fromPhone.current = located)} />

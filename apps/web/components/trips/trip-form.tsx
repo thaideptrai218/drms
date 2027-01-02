@@ -83,7 +83,7 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
     { date: addDays(today, 1), label: 'Ngày mai' },
     { date: addDays(today, 2), label: weekday.format(new Date(addDays(today, 2))) },
   ];
-  if (!days.some(({ date }) => date === values.date)) days.push({ date: values.date, label: weekday.format(new Date(values.date)) });
+  const other = !days.some(({ date }) => date === values.date);
   const plan = plannedOn(values.date, all, calendar.data ?? []);
   const choices = all.filter((region) => region.active || values.regionIds.includes(region.id));
 
@@ -91,15 +91,22 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
     <FormScreen title={trip ? 'Sửa chuyến' : 'Tạo chuyến'} back={back} submitLabel={trip ? 'Lưu chuyến' : 'Tạo và chọn hóa đơn'} form={form}>
       <section style={{ display: 'grid', gap: 10 }}>
         <h2>Ngày giao</h2>
-        <div className="chips">
+        <div className="chips days">
           {days.map(({ date, label }) => (
             <button key={date} type="button" className="chip day" aria-pressed={values.date === date} onClick={() => change({ date })}>
               <span>{label}</span>
               <span className="num">{formatDate(date, today)}</span>
             </button>
           ))}
-          <label className="chip pickday">
-            <Icon name="cal" />
+          <label className={other ? 'chip day pickday on' : 'chip pickday'}>
+            {other ? (
+              <>
+                <span>{weekday.format(new Date(values.date))}</span>
+                <span className="num">{formatDate(values.date, today)}</span>
+              </>
+            ) : (
+              <Icon name="cal" />
+            )}
             <input type="date" aria-label="Chọn ngày khác" min={today} value={values.date} onChange={(event) => event.target.value && change({ date: event.target.value })} />
           </label>
         </div>

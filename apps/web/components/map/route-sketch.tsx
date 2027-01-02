@@ -19,6 +19,10 @@ export interface RouteMapProps {
   height: number | string;
   /** The stop in hand. */
   highlight?: string | null;
+  /** Where the driver is heading. */
+  current?: string;
+  /** Stops that need nothing more. */
+  finished?: readonly string[];
   /** Another order to compare with, drawn faintly behind. */
   ghost?: readonly string[] | null;
   /** False while stops are still being chosen. */
@@ -30,22 +34,24 @@ export interface RouteMapProps {
 
 const W = 390;
 const H = 330;
-const EDGE = { x: 28, top: 62, bottom: 34 };
+/** Free of stops: the back button is at the top, the words about the sketch at the bottom. */
+const EDGE = { x: 28, top: 62, bottom: 56 };
 const TAP_RADIUS = 30;
 
 /**
  * A sketch of the stops in their true places, joined by straight lines. It needs no network and no
  * key, and says itself that these are not the roads.
  */
-export function RouteSketch({ depot, start = depot, stops, order, height, highlight, ghost, closed = true, onTap }: RouteMapProps) {
+export function RouteSketch({ depot, start = depot, stops, order, height, highlight, current, finished, ghost, closed = true, onTap }: RouteMapProps) {
   const at = useMemo(() => project([depot, ...stops.map(({ location }) => location), start]), [depot, stops, start]);
   const begin = at.at(-1)!;
   const places = new Map(stops.map(({ id }, i) => [id, at[i + 1]!]));
   const line = (ids: readonly string[], close: boolean) =>
     [begin, ...ids.map((id) => places.get(id)!), ...(close ? [at[0]!] : [])].map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('');
   const number = new Map(order.map((id, i) => [id, i + 1]));
-  // The stop in hand is drawn last, above its neighbours.
-  const drawn = [...stops].sort((a, b) => Number(a.id === highlight) - Number(b.id === highlight));
+  // The stop that matters most is drawn last, above its neighbours.
+  const above = highlight ?? current;
+  const drawn = [...stops].sort((a, b) => Number(a.id === above) - Number(b.id === above));
 
   function tap(event: PointerEvent<SVGSVGElement>) {
     const matrix = event.currentTarget.getScreenCTM();
@@ -69,10 +75,9 @@ export function RouteSketch({ depot, start = depot, stops, order, height, highli
         {drawn.map(({ id }) => {
           const [x, y] = places.get(id)!;
           const no = number.get(id);
-          const held = id === highlight;
-          const color = held ? 'var(--ink)' : 'var(--go)';
+          const color = id === highlight ? 'var(--ink)' : id === current ? 'var(--here)' : finished?.includes(id) ? '#7b8791' : 'var(--go)';
           return (
-            <g key={id} transform={`translate(${x} ${y}) scale(${held ? 1.6 : 1})`}>
+            <g key={id} transform={`translate(${x} ${y}) scale(${id === above ? 1.6 : 1.25})`}>
               <path d="M-10 11V-3a10 10 0 0120 0V11z" fill="#fff" stroke={color} strokeWidth="2" />
               {no ? (
                 <>

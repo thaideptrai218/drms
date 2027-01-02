@@ -8,7 +8,7 @@ button,input,textarea{font:inherit;color:inherit}a{color:inherit;text-decoration
 svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mut{color:var(--mut)}.s{font-size:15px}.num,b.num{font-family:"Barlow Semi Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}
 .app{max-width:480px;height:100dvh;margin:0 auto;background:var(--ground);display:flex;flex-direction:column;position:relative;overflow:hidden}
-.scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .pad{padding:0 20px}.row{display:flex;align-items:center;gap:12px}.sp{justify-content:space-between}.g{flex:1;min-width:0}
 .head{padding:max(20px,env(safe-area-inset-top)) 20px 14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .head .ib{margin:-6px 0 -6px -12px}
@@ -90,3 +90,20 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .paper{background:#fff;padding:18px 20px;font-size:15px}.paper h1{font-size:22px}.paper table{width:100%;border-collapse:collapse;margin-top:12px}.paper :is(th,td){border:1px solid #7b8791;padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.paper :is(th,td):last-child{width:24%}
 @media print{.noprint{display:none!important}html,body{background:#fff}.app{max-width:none;height:auto;overflow:visible;display:block}.scroll{overflow:visible}.paper{padding:0;font-size:12px}.paper tr{break-inside:avoid}}
 .fld select{width:100%;height:54px;border:1.5px solid #b9c2ca;border-radius:10px;padding:0 14px;font:inherit;font-size:18px;color:inherit;background:#fff}
+/* where a trip or a paper stands */
+.tag{justify-self:start;padding:3px 10px;border-radius:8px;font-size:15px;background:#dfe5e8;color:var(--mut)}.tag.draft{background:var(--warn-t);color:var(--warn-i)}.tag.ready{background:var(--go-t);color:var(--go)}.tag.running{background:var(--done-t);color:var(--done)}
+.res{display:flex;gap:5px;font-weight:600}.res.d{color:var(--done)}.res svg.i{width:18px;height:18px;margin-top:2px;stroke-width:2.5}h3 .res{font-size:18px}
+:is(.tcard,.sheet) .bar{margin:4px 0;background:var(--line)}:is(.tcard,.sheet) .bar::-webkit-progress-bar{background:var(--line)}
+.finder{position:sticky;top:0;z-index:2;display:grid;gap:12px;padding-top:12px;padding-bottom:12px;background:var(--ground)}
+.list>.tr:last-child{border-bottom:0}.tr>.lk{min-width:44px;justify-content:flex-end}
+/* A link inside a sentence keeps the lines together; the padding keeps it easy to hit. */
+.tip .lk{display:inline;min-height:0;padding:11px 0;text-align:left}.tip :not(.row)>button.lk{margin:-11px 0}
+.chips.days{display:grid;grid-template-columns:repeat(3,1fr) auto}.chips.days .chip{padding:6px 4px}.chip.pickday.on{background:var(--go);box-shadow:none;color:#fff;place-items:normal;padding:6px 8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:12px;background:#dfe5e8}.seg button{min-height:44px;border-radius:9px;text-align:center;font-weight:600;font-size:16px}.seg [aria-pressed=true]{background:#fff;color:var(--go);box-shadow:0 1px 3px #15202b33}
+.fld textarea[rows="2"]{min-height:0}
+/* The sheet covers the last 20 pixels of the map. */
+.map:has(~.sheet) svg.m{height:calc(100% - 20px)}.map:has(~.sheet) .note{bottom:26px}
+.map .gm{position:absolute;inset:0}.map:has(~.sheet) .gm{bottom:20px}.map:has(~.sheet) .note.up{bottom:46px}
+.hero .pic.none{height:72px;padding:14px 20px 0 124px;color:var(--mut);font-size:15px}
+.paper th:nth-child(odd),.paper td b.c{white-space:nowrap}.paper th:nth-child(2){width:44%}
+@media(max-width:379px){.fig b{font-size:23px}}
