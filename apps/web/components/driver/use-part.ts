@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-const PARTS = ['xac-nhan', 'khong-giao', 'ca-tuyen', 'sua-thu-tu', 'hang-doi', 've-kho'] as const;
+const PARTS = ['xac-nhan', 'khong-giao', 'ca-tuyen', 'sua-thu-tu', 'hang-doi', 've-kho', 'tinh-lai', 'de-hom-khac', 've-truoc-gio', 'ghe-lai-sau'] as const;
 export type Part = (typeof PARTS)[number] | '';
 
 const listeners = new Set<() => void>();

@@ -1,5 +1,17 @@
-import { applyEvents, countResults, type DriverStop, isSettled, remainingStops, type Results } from '@drms/shared';
-import type { PendingOrder } from './db';
+import {
+  applyEvents,
+  awayFromLeg,
+  countResults,
+  type DeliveryEvent,
+  type DriverStop,
+  FAR_OFF_M,
+  guessReturn,
+  isSettled,
+  MAX_ACCURACY_M,
+  remainingStops,
+  type Results,
+} from '@drms/shared';
+import type { Nudge, PendingOrder } from './db';
 import type { Device } from './device';
 
 /** What the screens show: what the server said, with everything this phone did since on top. */
@@ -28,6 +40,9 @@ export function viewOf({ held, events }: Device) {
     numberOf: (stop: DriverStop) => stops.indexOf(stop) + 1,
     waiting: waiting.length,
     clash: order?.clash ?? false,
+    nudge: held.nudge ?? null,
+    /** Trips saved by an older version of the app do not know these. */
+    ahead: (trip.ahead as typeof trip.ahead | undefined) ?? [],
   };
 }
 export type DriverView = NonNullable<ReturnType<typeof viewOf>>;
@@ -35,7 +50,7 @@ export type DriverView = NonNullable<ReturnType<typeof viewOf>>;
 export const openInvoices = (stop: DriverStop, results: Results) => stop.invoices.filter(({ id }) => !isSettled(results[id]));
 
 /** Stops that were added elsewhere since come last. */
-function inOrder(stops: readonly DriverStop[], order: readonly string[]) {
+export function inOrder(stops: readonly DriverStop[], order: readonly string[]) {
   const place = new Map(order.map((id, i) => [id, i]));
   return [...stops].sort((a, b) => (place.get(a.pointId) ?? Infinity) - (place.get(b.pointId) ?? Infinity) || 0);
 }
@@ -44,4 +59,42 @@ function inOrder(stops: readonly DriverStop[], order: readonly string[]) {
 export function orderWith({ finished, remaining, results }: DriverView, ids: readonly string[], source: PendingOrder['source'] = 'manual'): PendingOrder {
   const placed = remaining.flatMap(({ invoices }) => invoices.map(({ id }) => results[id])).filter((result) => result?.outcome === 'retry_end');
   return { order: [...finished.map(({ pointId }) => pointId), ...ids], placed: placed.map((result) => result!.eventId), source, clash: false };
+}
+
+export const idsOf = (stops: readonly DriverStop[]) => stops.map(({ pointId }) => pointId);
+
+/** Where the driver was last for certain: the customer finished last, or the warehouse. */
+export function lastPlace({ finished, results, trip }: DriverView) {
+  let last = { name: '', location: trip.depot.location, at: '' };
+  for (const { name, location, invoices } of finished) {
+    for (const { id } of invoices) {
+      const result = results[id];
+      // Nobody has to go there to postpone something.
+      if (result && result.outcome !== 'postponed' && result.at > last.at) last = { name, location, at: result.at };
+    }
+  }
+  return last;
+}
+
+/** Minutes until back at the warehouse. Only ever shown as "khoảng". */
+export const minutesHome = (view: DriverView) => guessReturn(lastPlace(view).location, view.remaining, view.trip.depot.location).minutes;
+
+/** These stay until the driver answers, whatever is delivered meanwhile. */
+const LASTING: readonly (Nudge | null)[] = ['added', 'sketch', 'depot'];
+
+/** Whether the rest of the way should be worked out again after these results. Following the order never asks. */
+export function nudgeAfter({ remaining, nudge }: DriverView, events: readonly Pick<DeliveryEvent, 'invoiceId' | 'outcome' | 'gps'>[]): Nudge | null {
+  const first = events[0];
+  const kept = LASTING.includes(nudge) ? nudge : null;
+  const at = remaining.findIndex(({ invoices }) => invoices.some(({ id }) => id === first?.invoiceId));
+  const stop = remaining[at];
+  if (!first || !stop || first.outcome === 'pending') return kept;
+  const rest = remaining.filter((each) => each !== stop);
+  if (rest.length < 2) return kept;
+  if (first.outcome === 'postponed') return 'left';
+  if (at > 0) return 'order';
+  if (first.outcome === 'retry_end') return 'again';
+  const { gps } = first;
+  if (gps && gps.accuracyM <= MAX_ACCURACY_M && awayFromLeg(gps, stop.location, rest[0]!.location) > FAR_OFF_M) return 'away';
+  return kept;
 }

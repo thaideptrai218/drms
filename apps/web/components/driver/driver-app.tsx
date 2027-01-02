@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { keepPhotos, keepScreen } from '@/lib/offline/readiness';
@@ -9,6 +9,10 @@ import { FailedScreen } from './failed-screen';
 import { FinishScreen } from './finish-screen';
 import { OrderScreen } from './order-screen';
 import { OutboxScreen } from './outbox-screen';
+import { LaterSheet } from './replan/later-sheet';
+import { type Prepared, PostponeScreen } from './replan/postpone-screen';
+import { ReplanScreen } from './replan/replan-screen';
+import { ReturnScreen } from './replan/return-screen';
 import { ReadyScreen } from './ready-screen';
 import { StopScreen } from './stop-screen';
 import { type Driving, useDriver } from './use-driver';
@@ -42,6 +46,8 @@ function Running({ driving }: { driving: Driving }) {
   const part = usePart();
   const { view, driver } = driving;
   const { trip } = view;
+  /** What "be back in time" found, until it is decided. */
+  const [prepared, setPrepared] = useState<Prepared | null>(null);
 
   useEffect(() => {
     // A second phone joins a trip that is already on its way. A version that is there stays until the end.
@@ -58,11 +64,15 @@ function Running({ driving }: { driving: Driving }) {
   if (part === 'ca-tuyen') return <WholeRoute driving={driving} />;
   const { current } = view;
   if (!current || part === 've-kho') return <FinishScreen driving={driving} />;
+  if (part === 'tinh-lai') return <ReplanScreen driving={driving} />;
+  if (part === 've-truoc-gio') return <ReturnScreen driving={driving} onChosen={setPrepared} />;
+  if (part === 'de-hom-khac') return <PostponeScreen driving={driving} prepared={prepared} onDone={() => setPrepared(null)} />;
   if (part === 'sua-thu-tu') return <OrderScreen driving={driving} />;
   if (part === 'khong-giao') return <FailedScreen key={current.pointId} driving={driving} stop={current} />;
   return (
     <>
       <StopScreen driving={driving} stop={current} />
+      {part === 'ghe-lai-sau' && <LaterSheet driving={driving} stop={current} />}
       {part === 'xac-nhan' && <ConfirmSheet key={current.pointId} driving={driving} stop={current} />}
     </>
   );

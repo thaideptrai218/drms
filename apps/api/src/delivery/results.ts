@@ -19,8 +19,8 @@ export async function readResults(tx: Tx, tripId: string): Promise<Results> {
   return Object.fromEntries(rows.map((row) => [row.invoiceId, toResult(row)]));
 }
 
-/** How often nobody took these invoices, and why the last time. Counts trips: trying twice on one trip is one failure. */
-export async function countFailures(tx: Tx, invoiceIds: string[]) {
+/** How often nobody took these invoices and why the last time, and how often they were postponed. Counts trips: trying twice on one trip is one failure. */
+export async function countAttempts(tx: Tx, invoiceIds: string[]) {
   const rows = invoiceIds.length
     ? await tx
         .select()
@@ -29,11 +29,15 @@ export async function countFailures(tx: Tx, invoiceIds: string[]) {
         .orderBy(asc(deliveryEvents.seq))
     : [];
   const last = new Map(rows.map((row) => [`${row.invoiceId} ${row.tripId}`, row]));
-  const failures = new Map<string, { times: number; reason: FailReason }>();
-  for (const { invoiceId, reason } of last.values()) {
-    if (reason) failures.set(invoiceId, { times: (failures.get(invoiceId)?.times ?? 0) + 1, reason });
+  const attempts = new Map<string, { failed: { times: number; reason: FailReason } | null; postponed: number }>();
+  for (const { invoiceId, outcome, reason } of last.values()) {
+    const { failed, postponed } = attempts.get(invoiceId) ?? { failed: null, postponed: 0 };
+    attempts.set(invoiceId, {
+      failed: reason ? { times: (failed?.times ?? 0) + 1, reason } : failed,
+      postponed: postponed + (outcome === 'postponed' ? 1 : 0),
+    });
   }
-  return failures;
+  return attempts;
 }
 
 /** Everything that was ever reported about these invoices, oldest first. */

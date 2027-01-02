@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { KmStone } from '@/components/ui/km-stone';
 import { Notice } from '@/components/ui/notice';
-import { openInvoices } from '@/lib/offline/driver-view';
+import { clockIn } from '@/lib/format-route';
+import { minutesHome, openInvoices } from '@/lib/offline/driver-view';
 import { useToast } from '@/lib/toast';
 import { LinkBar } from './link-bar';
+import { NudgeCard } from './replan/nudge-card';
 import { ShopPhoto } from './shop-photo';
 import type { Driving } from './use-driver';
 import { show } from './use-part';
@@ -63,6 +65,7 @@ export function StopScreen({ driving, stop }: { driving: Driving; stop: DriverSt
             </button>
           </div>
           <progress className="bar" style={{ margin: '4px 0 14px' }} max={count.total} value={count.total - count.open} aria-label="Số đơn đã xử lý" />
+          <NudgeCard driving={driving} />
           {trip.date < today && (
             <div style={{ paddingBottom: 14 }}>
               <Notice icon="warn">
@@ -120,8 +123,19 @@ export function StopScreen({ driving, stop }: { driving: Driving; stop: DriverSt
             </div>
           </div>
         </section>
+        <div className="pad row sp" style={{ paddingTop: 10 }}>
+          <button type="button" className="lk num" onClick={() => show('ve-truoc-gio')}>
+            <Icon name="home" />
+            Về kho khoảng {clockIn(minutesHome(view))}
+          </button>
+          {remaining.length > 1 && (
+            <button type="button" className="lk" onClick={() => show('ghe-lai-sau')}>
+              Ghé lại sau
+            </button>
+          )}
+        </div>
         {next.length > 0 && (
-          <div className="pad" style={{ paddingTop: 14, paddingBottom: 16 }}>
+          <div className="pad" style={{ paddingTop: 4, paddingBottom: 16 }}>
             <p className="mut s">Tiếp theo</p>
             {next.map((each) => (
               <div key={each.pointId} className="row" style={{ padding: '8px 0' }}>

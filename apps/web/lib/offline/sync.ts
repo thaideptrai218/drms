@@ -2,13 +2,14 @@ import type { DeliveryEvent, DriverTrip, RecordedVerdict } from '@drms/shared';
 import type { z } from 'zod';
 import type { reorderInputSchema } from '@drms/shared';
 import { ApiCallError, errorMessage } from '../api-client';
-import { forgetTrip, keepTrip, readDevice, refuseEvent, setOrder, settleEvent } from './device';
+import { disputeOrder, forgetTrip, keepTrip, readDevice, refuseEvent, settleEvent, settleOrder } from './device';
 
 export interface SyncApi {
   /** Id of whoever is signed in. */
   me: () => Promise<string>;
   send: (tripId: string, event: DeliveryEvent) => Promise<RecordedVerdict>;
-  reorder: (tripId: string, input: z.input<typeof reorderInputSchema>) => Promise<void>;
+  /** Returns the number of the new route. */
+  reorder: (tripId: string, input: z.input<typeof reorderInputSchema>) => Promise<number>;
   trip: (tripId: string) => Promise<DriverTrip>;
 }
 
@@ -34,11 +35,11 @@ export async function syncDevice(userId: string, api: SyncApi, onProgress: () =>
     const { order, trip } = held;
     if (order && !order.clash) {
       try {
-        await api.reorder(trip.id, { routeNo: trip.routeNo, order: order.order, placed: order.placed, source: order.source });
-        await setOrder(userId, null);
+        const routeNo = await api.reorder(trip.id, { routeNo: trip.routeNo, order: order.order, placed: order.placed, source: order.source });
+        await settleOrder(userId, order, routeNo);
       } catch (error) {
         if (codeOf(error) !== 'VERSION_CONFLICT') throw error;
-        await setOrder(userId, { ...order, clash: true });
+        await disputeOrder(userId);
       }
     }
     const fresh = await api.trip(trip.id);
@@ -47,7 +48,8 @@ export async function syncDevice(userId: string, api: SyncApi, onProgress: () =>
     onProgress();
     if (fresh.status !== 'running') return 'over';
     // Made after the last look, while the trip was being read.
-    return (await readDevice(userId)).events.some(({ state }) => state === 'waiting') ? 'later' : 'done';
+    const now = await readDevice(userId);
+    return now.events.some(({ state }) => state === 'waiting') || (now.held?.order && !now.held.order.clash) ? 'later' : 'done';
   } catch (error) {
     return codeOf(error) === 'AUTH_REQUIRED' ? 'signed-out' : 'later';
   }

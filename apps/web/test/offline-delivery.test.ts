@@ -3,8 +3,8 @@ import type { DeliveryEvent, DriverTrip, Outcome, Results } from '@drms/shared';
 import { applyEvent } from '@drms/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiCallError } from '../lib/api-client';
-import { addEvents, forgetTrip, keepPhoto, keepTrip, readDevice, readPhoto, setOrder } from '../lib/offline/device';
-import { orderWith, viewOf } from '../lib/offline/driver-view';
+import { addEvents, forgetTrip, keepPhoto, keepTrip, readDevice, readPhoto, setNudge, setOrder } from '../lib/offline/device';
+import { nudgeAfter, orderWith, viewOf } from '../lib/offline/driver-view';
 import { type SyncApi, syncDevice } from '../lib/offline/sync';
 
 const TRIP = crypto.randomUUID();
@@ -14,7 +14,7 @@ const stop = (code: string) => ({
   ...{ location: { lat: 20.8, lng: 105.3 }, invoices: [{ id: code, code, note: '' }] },
 });
 const trip = (change: Partial<DriverTrip> = {}): DriverTrip => ({
-  ...{ id: TRIP, name: 'Chuyến A', date: '2027-01-03', status: 'running', version: 1, routeNo: 1, placed: [], results: {} },
+  ...{ id: TRIP, name: 'Chuyến A', date: '2027-01-03', status: 'running', version: 1, routeNo: 1, placed: [], results: {}, ahead: [] },
   ...{ depot: { name: 'Kho', location: { lat: 20.8, lng: 105.3 } }, stops: ['A', 'B', 'C'].map(stop), ...change },
 });
 const event = (invoiceId: string, outcome: Outcome = 'delivered', change: Partial<DeliveryEvent> = {}): DeliveryEvent => ({
@@ -25,7 +25,7 @@ const event = (invoiceId: string, outcome: Outcome = 'delivered', change: Partia
 /** A server behind a network that can fail before or after it did its work. */
 function server() {
   const state = { known: new Map<string, DeliveryEvent>(), results: {} as Results, routeNo: 1, order: ['p-A', 'p-B', 'p-C'], signedIn: me, status: 'running' as DriverTrip['status'] };
-  const net = { on: true, loseAnswers: false, fail: undefined as ApiCallError | undefined };
+  const net = { on: true, loseAnswers: false, fail: undefined as ApiCallError | undefined, during: undefined as (() => Promise<void>) | undefined, loseTrip: false };
   const through = <T>(work: () => T) => {
     if (!net.on) throw new ApiCallError('OFFLINE', '');
     const answer = work();
@@ -43,12 +43,18 @@ function server() {
         if (result) state.results[sent.invoiceId] = result;
         return verdict;
       }),
-    reorder: async (_, { routeNo, order }) =>
-      through(() => {
+    reorder: async (_, { routeNo, order }) => {
+      await net.during?.();
+      return through(() => {
         if (routeNo !== state.routeNo) throw new ApiCallError('VERSION_CONFLICT', '');
         Object.assign(state, { order, routeNo: routeNo + 1 });
-      }),
-    trip: async () => through(() => trip({ status: state.status, routeNo: state.routeNo, results: { ...state.results }, stops: state.order.map((id) => stop(id.slice(2))) })),
+        return state.routeNo;
+      });
+    },
+    trip: async () => {
+      if (net.loseTrip) throw new ApiCallError('OFFLINE', '');
+      return through(() => trip({ status: state.status, routeNo: state.routeNo, results: { ...state.results }, stops: state.order.map((id) => stop(id.slice(2))) }));
+    },
   };
   return { state, net, sync: () => syncDevice(me, api, () => undefined) };
 }
@@ -153,6 +159,69 @@ it('changes the order without a network, and asks when another phone did too', a
   await s.sync();
   expect(await view()).toMatchObject({ clash: true });
   expect(await left()).toEqual(['A', 'B', 'C']);
+});
+
+describe('asking whether to work out the way again', () => {
+  const after = async (...events: DeliveryEvent[]) => nudgeAfter(await view(), events);
+  it('never asks somebody who follows the order', async () => {
+    for (const code of ['A', 'B', 'C']) {
+      expect(await after(event(code, 'delivered', { gps: { lat: 20.8, lng: 105.3, accuracyM: 10 } }))).toBeNull();
+      await addEvents(me, TRIP, [event(code)]);
+    }
+  });
+  it('asks after another order, a stop to try again, a stop left out, or a detour', async () => {
+    expect(await after(event('B'))).toBe('order');
+    expect(await after(event('A', 'retry_end'))).toBe('again');
+    expect(await after(event('A', 'postponed', { reason: null, date: '2027-01-04' }))).toBe('left');
+    const far = { lat: 20.9, lng: 105.3 };
+    expect(await after(event('A', 'delivered', { gps: { ...far, accuracyM: 10 } }))).toBe('away');
+    expect(await after(event('A', 'delivered', { gps: { ...far, accuracyM: 900 } }))).toBeNull();
+    expect(await after(event('A', 'pending', { reason: null }))).toBeNull();
+  });
+  it('asks when the trip grew, until it is answered', async () => {
+    await keepTrip(me, trip({ stops: ['A', 'B', 'C', 'D'].map(stop) }));
+    expect((await view()).nudge).toBe('added');
+    expect(await after(event('A'))).toBe('added');
+    await setNudge(me, null);
+    await keepTrip(me, trip({ stops: ['A', 'B', 'C', 'D'].map(stop) }));
+    expect((await view()).nudge).toBeNull();
+  });
+});
+
+it('postpones stops and keeps the new order without a network, and sends both later', async () => {
+  const s = server();
+  s.net.on = false;
+  const order = orderWith(await view(), ['p-B', 'p-C', 'p-A']);
+  await addEvents(me, TRIP, [event('B', 'postponed', { reason: null, date: '2027-01-04' })], { order, nudge: 'sketch' });
+  expect(await left()).toEqual(['C', 'A']);
+  expect(await view()).toMatchObject({ nudge: 'sketch', count: { open: 2, back: 1 } });
+  s.net.on = true;
+  expect(await s.sync()).toBe('done');
+  expect(s.state.order).toEqual(['p-B', 'p-C', 'p-A']);
+  expect(s.state.results.B).toMatchObject({ outcome: 'postponed', date: '2027-01-04' });
+  expect(await left()).toEqual(['C', 'A']);
+});
+
+it('keeps an order that was changed again while the one before was being sent', async () => {
+  const s = server();
+  const first = orderWith(await view(), ['p-B', 'p-C', 'p-A']);
+  const undone = orderWith(await view(), ['p-A', 'p-B', 'p-C']);
+  await setOrder(me, first);
+  s.net.during = () => setOrder(me, undone);
+  expect(await s.sync()).toBe('later');
+  expect(await left()).toEqual(['A', 'B', 'C']);
+  s.net.during = undefined;
+  expect(await s.sync()).toBe('done');
+  expect(s.state.order).toEqual(['p-A', 'p-B', 'p-C']);
+});
+
+it('keeps an order the server took just before the network was gone', async () => {
+  const s = server();
+  s.net.loseTrip = true;
+  await setOrder(me, orderWith(await view(), ['p-C', 'p-B', 'p-A']));
+  expect(await s.sync()).toBe('later');
+  expect((await readDevice(me)).held).toMatchObject({ order: null, trip: { routeNo: 2 } });
+  expect(await left()).toEqual(['C', 'B', 'A']);
 });
 
 it('forgets the trip when it is over or the person leaves, but never an unsent result', async () => {

@@ -31,6 +31,8 @@ export const deliveryEvents = pgTable(
     outcome: text({ enum: OUTCOMES }).notNull(),
     reason: text({ enum: FAIL_REASONS }),
     date: date({ mode: 'string' }),
+    /** The trip it was postponed to. Not a reference either. */
+    moveTo: uuid(),
     /** Not a reference: a phone may name an event that never arrived, and must still be heard. */
     replaces: uuid(),
     /** What the server made of it; see `RecordedVerdict`. */

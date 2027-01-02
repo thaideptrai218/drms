@@ -8,7 +8,7 @@ export interface PlanStop {
   location: Coordinates;
 }
 
-interface Part {
+export interface Part {
   stops: PlanStop[];
   legs: RouteLeg[];
   sentKm?: number;
@@ -17,7 +17,8 @@ interface Part {
 const places = (stops: readonly PlanStop[]) => stops.map(({ location }) => location);
 
 /** The fastest order between two places. Long lists are cut in half at a stop in the middle. */
-async function fastest(provider: RoutingProvider, start: Coordinates, stops: PlanStop[], end: Coordinates): Promise<Part> {
+export async function fastest(provider: RoutingProvider, start: Coordinates, stops: PlanStop[], end: Coordinates): Promise<Part> {
+  if (stops.length < 2) return { stops, legs: await provider.measure([start, ...places(stops), end]) };
   if (stops.length <= MAX_POINTS) {
     const { sequence, legs } = await provider.order(start, places(stops), end);
     return { stops: sequence.map((i) => stops[i]!), legs };
@@ -31,7 +32,7 @@ async function fastest(provider: RoutingProvider, start: Coordinates, stops: Pla
 }
 
 /** Prices a path of any length. */
-async function measureAll(provider: RoutingProvider, path: Coordinates[]): Promise<RouteLeg[]> {
+export async function measureAll(provider: RoutingProvider, path: Coordinates[]): Promise<RouteLeg[]> {
   const legs: RouteLeg[] = [];
   for (let from = 0; from < path.length - 1; from += MAX_POINTS + 1) legs.push(...(await provider.measure(path.slice(from, from + MAX_POINTS + 2))));
   return legs;
@@ -56,8 +57,8 @@ async function byRegion(provider: RoutingProvider, depot: Coordinates, stops: Pl
   return result;
 }
 
-const minutesOf = ({ legs }: Part) => legs.reduce((total, { minutes }) => total + minutes, 0);
-const kmOf = ({ legs }: Part) => legs.reduce((total, { km }) => total + km, 0);
+export const minutesOf = ({ legs }: Part) => legs.reduce((total, { minutes }) => total + minutes, 0);
+export const kmOf = ({ legs }: Part) => legs.reduce((total, { km }) => total + km, 0);
 
 async function best(provider: RoutingProvider, depot: Coordinates, stops: PlanStop[], { keepFirst, keepLast, compare }: ComputeRouteInput): Promise<Part> {
   const fixed = Math.min(keepFirst, stops.length);

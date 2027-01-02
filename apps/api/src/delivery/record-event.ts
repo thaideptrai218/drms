@@ -5,6 +5,7 @@ import { deliveryEvents, invoices, tripInvoices } from '../db/schema/index.ts';
 import { ApiError } from '../http/api-error.ts';
 import { takeOwnTrip } from '../trips/trip-access.ts';
 import { setStatus } from '../trips/trip-invoices.ts';
+import { bringBack, leaveForLater } from './postpone-stops.ts';
 import { readResults } from './results.ts';
 
 export const statusAfter = (outcome: Outcome) => (outcome === 'delivered' ? 'delivered' : 'in_trip');
@@ -29,10 +30,14 @@ export async function recordEvent(tx: Tx, actor: Actor, tripId: string, event: D
   if (!invoice) throw new ApiError('NOT_FOUND', 'Không còn hóa đơn này.');
 
   const held = await tx.$count(tripInvoices, and(eq(tripInvoices.tripId, tripId), eq(tripInvoices.invoiceId, invoice.id), isNull(tripInvoices.removedAt)));
-  const judged = applyEvent((await readResults(tx, tripId))[invoice.id], event).verdict;
-  const verdict = judged !== 'same' && (trip.status !== 'running' || !held) ? 'late' : judged;
+  const current = (await readResults(tx, tripId))[invoice.id];
+  const judged = applyEvent(current, event).verdict;
+  let fits = trip.status === 'running' && held > 0;
+  // It left this trip when it was postponed, and comes back unless somebody has other plans by now.
+  if (trip.status === 'running' && !held && judged === 'applied' && current?.outcome === 'postponed') fits = await bringBack(tx, actor, tripId, invoice.id);
+  const verdict = judged === 'same' || fits ? judged : 'late';
 
-  const { id, outcome, reason, date, replaces, at, gps, gpsProblem } = event;
+  const { id, outcome, reason, date, moveTo, replaces, at, gps, gpsProblem } = event;
   await tx.insert(deliveryEvents).values({
     id,
     orgId: actor.orgId,
@@ -42,6 +47,7 @@ export async function recordEvent(tx: Tx, actor: Actor, tripId: string, event: D
     outcome,
     reason,
     date,
+    moveTo,
     replaces,
     verdict,
     lat: gps?.lat,
@@ -50,7 +56,10 @@ export async function recordEvent(tx: Tx, actor: Actor, tripId: string, event: D
     gpsProblem,
     deviceAt: new Date(at),
   });
-  if (verdict === 'applied') await setStatus(tx, [invoice.id], statusAfter(outcome));
+  if (verdict === 'applied') {
+    if (outcome === 'postponed') await leaveForLater(tx, actor, tripId, invoice.id, { date: date!, moveTo });
+    else await setStatus(tx, [invoice.id], statusAfter(outcome));
+  }
   if (verdict === 'conflict' || verdict === 'late') await tx.update(invoices).set({ needsReview: true }).where(eq(invoices.id, invoice.id));
   return verdict;
 }

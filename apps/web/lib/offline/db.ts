@@ -17,12 +17,17 @@ export interface PendingOrder {
   clash: boolean;
 }
 
+/** Why working out the rest of the way again is worth a question, which is asked once. */
+export type Nudge = 'first' | 'order' | 'added' | 'again' | 'away' | 'left' | 'sketch' | 'depot';
+
 export interface DeviceTrip {
   userId: string;
   trip: DriverTrip;
   order: PendingOrder | null;
   /** The stop on screen, when it is not simply the next one or when the driver has arrived. */
   focus: { pointId: string; arrived: boolean } | null;
+  /** Missing in trips that were saved by an older version of the app. */
+  nudge?: Nudge | null;
 }
 
 export interface DeviceEvent {

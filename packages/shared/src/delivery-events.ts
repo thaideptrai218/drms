@@ -3,9 +3,9 @@ import { coordinatesSchema } from './coordinates.ts';
 
 /**
  * What happened to one invoice at the door. `pending` takes an earlier result back, `retry_end`
- * means: again at the end of this trip.
+ * means: again at the end of this trip. `postponed` is the driver's own choice and no failure.
  */
-export const OUTCOMES = ['delivered', 'failed', 'retry_end', 'rescheduled', 'pending'] as const;
+export const OUTCOMES = ['delivered', 'failed', 'retry_end', 'rescheduled', 'postponed', 'pending'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 export const FAIL_REASONS = ['absent', 'no_answer', 'other_day', 'refused', 'no_access', 'other'] as const;
@@ -23,12 +23,13 @@ const outcomeFields = z.object({
   outcome: z.enum(OUTCOMES),
   /** Why it was not delivered. */
   reason: z.enum(FAIL_REASONS).nullable(),
-  /** The new day, only for `rescheduled`. */
+  /** The new day, only for `rescheduled` and `postponed`. */
   date: z.iso.date().nullable(),
 });
 type OutcomeFields = z.infer<typeof outcomeFields>;
-const needsReason = ({ outcome, reason }: OutcomeFields) => (outcome === 'delivered' || outcome === 'pending') === (reason === null);
-const needsDate = ({ outcome, date }: OutcomeFields) => (outcome === 'rescheduled') === (date !== null);
+const NO_REASON: readonly Outcome[] = ['delivered', 'postponed', 'pending'];
+const needsReason = ({ outcome, reason }: OutcomeFields) => NO_REASON.includes(outcome) === (reason === null);
+const needsDate = ({ outcome, date }: OutcomeFields) => (outcome === 'rescheduled' || outcome === 'postponed') === (date !== null);
 
 /** Made on the phone, kept there until the server has it, and never changed afterwards. */
 export const deliveryEventSchema = z
@@ -37,6 +38,8 @@ export const deliveryEventSchema = z
     id: z.uuid(),
     invoiceId: z.uuid(),
     ...outcomeFields.shape,
+    /** The trip a postponed invoice should go to. Without one, or when that trip has left, it waits for its day. */
+    moveTo: z.uuid().optional(),
     /** The result this one corrects; null for a first result. */
     replaces: z.uuid().nullable(),
     /** Clock of the phone, which may be wrong; the server adds its own. */
@@ -45,7 +48,8 @@ export const deliveryEventSchema = z
     gpsProblem: z.enum(['denied', 'unavailable']).nullable(),
   })
   .refine(needsReason, { path: ['reason'], message: 'Chọn lý do.' })
-  .refine(needsDate, { path: ['date'], message: 'Chọn ngày hẹn.' });
+  .refine(needsDate, { path: ['date'], message: 'Chọn ngày hẹn.' })
+  .refine(({ outcome, moveTo }) => !moveTo || outcome === 'postponed', { path: ['moveTo'] });
 export type DeliveryEvent = z.infer<typeof deliveryEventSchema>;
 
 /** The result that counts now for one invoice in one trip. */
@@ -97,7 +101,8 @@ export const officeResultSchema = z
     why: z.string().trim().min(1, 'Nhập lý do ghi hộ hoặc sửa.').max(300),
   })
   .refine(needsReason, { path: ['reason'], message: 'Chọn lý do.' })
-  .refine(needsDate, { path: ['date'], message: 'Chọn ngày hẹn.' });
+  .refine(needsDate, { path: ['date'], message: 'Chọn ngày hẹn.' })
+  .refine(({ outcome }) => outcome !== 'postponed', { path: ['outcome'], message: 'Chỉ người giao để hóa đơn sang hôm khác.' });
 export type OfficeResult = z.infer<typeof officeResultSchema>;
 
 /** One line of an invoice's history. */

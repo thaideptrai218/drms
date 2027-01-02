@@ -25,6 +25,19 @@ Nên in **Bản in dự phòng** (cuối màn chuyến) mang theo, phòng khi đ
 - Bấm nhầm: bấm **Hoàn tác**. Muộn hơn thì vào **Cả tuyến**, bấm **Sửa** ở điểm đó.
 - Muốn ghé điểm khác trước: **Cả tuyến**, bấm **Giao trước**.
 
+## Đổi lộ trình giữa đường
+
+Vào **Cả tuyến**:
+
+- **Tính lại từ đây**: xếp lại các điểm còn lại từ chỗ bạn đang đứng. App hiện cả hai cách, bạn chọn mới đổi.
+- **Để hôm khác**: chọn những điểm hôm nay không ghé, rồi chọn chuyến khác hoặc ngày khác. Không tính là giao hỏng.
+- **Về trước giờ**: nhập giờ muốn về, app nói có kịp không và nên để lại điểm nào.
+- **Ghé kho rồi đi tiếp**: về kho lấy thêm hàng, xong thì bấm **Tính lại**.
+
+Khách đóng cửa, bảo lát quay lại: bấm **Ghé lại sau** ở màn đang giao.
+
+Số có chữ "tạm tính" là đo theo đường chim bay, vùng núi có thể sai nhiều. Đổi nhầm thì bấm **Hoàn tác**.
+
 ## Khi mất mạng
 
 Cứ làm như thường. Dải vàng trên cùng cho biết bao nhiêu kết quả còn nằm trên máy. Có mạng thì mở app, app tự gửi. iPhone không gửi khi app đang đóng.

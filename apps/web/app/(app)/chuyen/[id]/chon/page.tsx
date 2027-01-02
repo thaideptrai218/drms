@@ -126,6 +126,7 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
               Chưa giao được {invoice.failed.times} lần, lần cuối: {FAIL_REASON[invoice.failed.reason].toLowerCase()}
             </span>
           )}
+          {invoice.postponed > 0 && <span className="s w ln">Đã hoãn {invoice.postponed} lần</span>}
           {!point.location && <span className="s w ln">Chưa có tọa độ</span>}
         </span>
         <span className="cb">

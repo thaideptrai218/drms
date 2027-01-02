@@ -12,9 +12,9 @@ import { type Driving, messageOf } from './use-driver';
 import { showInstead } from './use-part';
 
 /** Takes results back, as one more result for each. */
-export function takeBack(driving: Driving, events: readonly Pick<DeliveryEvent, 'id' | 'invoiceId'>[]) {
+export function takeBack(driving: Driving, events: readonly Pick<DeliveryEvent, 'id' | 'invoiceId'>[], next?: Parameters<Driving['record']>[2]) {
   const drafts = events.map(({ id, invoiceId }) => ({ invoiceId, outcome: 'pending' as const, reason: null, date: null, replaces: id }));
-  return driving.record(drafts, NO_POSITION);
+  return driving.record(drafts, NO_POSITION, next);
 }
 
 /** The code on the paper is compared before anything counts as delivered. */

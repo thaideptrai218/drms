@@ -3,7 +3,7 @@ import { and, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 import type { Actor, Tx } from '../auth/with-actor.ts';
 import { photoStamp } from '../customers/customers.ts';
 import { customerLocations, customerPhotos, customers, deliveryPoints, invoices, regions } from '../db/schema/index.ts';
-import { countFailures } from '../delivery/results.ts';
+import { countAttempts } from '../delivery/results.ts';
 import { mayPrepare } from './trip-access.ts';
 import { findHolders } from './trip-invoices.ts';
 
@@ -37,7 +37,7 @@ export async function readScanCatalog(tx: Tx, actor: Actor): Promise<ScanCatalog
     )
     .orderBy(desc(invoices.date), desc(invoices.code));
   const holders = await findHolders(tx, rows.filter(({ status }) => status === 'in_trip').map(({ id }) => id));
-  const failed = await countFailures(tx, rows.filter(({ status }) => status === 'waiting').map(({ id }) => id));
+  const attempts = await countAttempts(tx, rows.filter(({ status }) => status === 'waiting').map(({ id }) => id));
   return {
     points: points.map(({ point, customer, regionName, location, photoAt }) => {
       const own = point.key === '';
@@ -59,7 +59,8 @@ export async function readScanCatalog(tx: Tx, actor: Actor): Promise<ScanCatalog
       const held = holders.get(invoice.id);
       return {
         ...invoice,
-        failed: failed.get(invoice.id) ?? null,
+        failed: attempts.get(invoice.id)?.failed ?? null,
+        postponed: attempts.get(invoice.id)?.postponed ?? 0,
         trip: held
           ? { id: held.trip.id, name: held.trip.name, holder: held.holder, status: held.trip.status, canTake: mayPrepare(actor, held.trip) }
           : null,
