@@ -6,6 +6,7 @@ import { migrate as migratePg } from 'drizzle-orm/node-postgres/migrator';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { migrate as migratePglite } from 'drizzle-orm/pglite/migrator';
 import pg from 'pg';
+import { setUpAppRole } from './app-role.ts';
 import * as schema from './schema/index.ts';
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -30,7 +31,7 @@ export function connectPostgres(url: string, onError: (error: Error) => void): D
   // Without a listener, Neon closing an idle connection would crash the process.
   pool.on('error', onError);
   const db = drizzlePg(pool, options);
-  return { db, migrate: () => migratePg(db, { migrationsFolder: 'drizzle' }), close: () => pool.end() };
+  return { db, migrate: () => migratePg(db, { migrationsFolder: 'drizzle' }).then(() => setUpAppRole(db)), close: () => pool.end() };
 }
 
 /** In-process PostgreSQL for development and tests. Without `dataDir` it lives in memory. */
@@ -38,7 +39,7 @@ export function connectLocal(dataDir?: string): DbHandle {
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const client = new PGlite(dataDir);
   const db = drizzlePglite(client, options);
-  return { db, migrate: () => migratePglite(db, { migrationsFolder: 'drizzle' }), close: () => client.close() };
+  return { db, migrate: () => migratePglite(db, { migrationsFolder: 'drizzle' }).then(() => setUpAppRole(db)), close: () => client.close() };
 }
 
 export function connectDb(url: string | undefined, onError: (error: Error) => void): DbHandle {

@@ -46,7 +46,7 @@ bash scripts/restore-backup.sh drms-data.tar.gz.age drms-photos.tar.gz.age
 unset TARGET_URL
 ```
 
-Script so số dòng từng bảng với lúc sao lưu và báo nếu lệch. Muốn dùng database này thật: đổi `DATABASE_URL` trên Render.
+Script so số dòng từng bảng với lúc sao lưu và báo nếu lệch. Muốn dùng database này thật: đổi `DATABASE_URL` trên Render rồi bấm **Manual Deploy**. Lần deploy đó chạy migration và cấp lại quyền cho vai `drms_app`; thiếu bước này mọi màn đều báo lỗi.
 
 ### Hết chỗ
 
