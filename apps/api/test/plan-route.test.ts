@@ -1,10 +1,11 @@
 import { type ComputeRouteInput, type Coordinates, distanceM, sketchOrder } from '@drms/shared';
 import { describe, expect, it } from 'vitest';
 import { type PlanStop, planRoute, UnreachableStopError } from '../src/routing/plan-route.ts';
-import { MAX_POINTS, NoRouteError, type RoutingProvider } from '../src/routing/routing-provider.ts';
+import { NoRouteError, type RoutingProvider } from '../src/routing/routing-provider.ts';
 
 const depot = { lat: 20.82, lng: 105.34 };
 const SEA = { lat: 18, lng: 110 };
+const MAX_POINTS = 25;
 
 /** Roads as straight lines, with the limits of the real service. */
 function straightRoads() {
@@ -16,6 +17,7 @@ function straightRoads() {
     return path.slice(1).map((point, i) => ({ km: distanceM(path[i]!, point) / 1_000, minutes: distanceM(path[i]!, point) / 500, line: '' }));
   };
   const provider: RoutingProvider = {
+    maxPoints: MAX_POINTS,
     order: async (start, points, end) => {
       const sequence = sketchOrder(start, points, end);
       return { sequence, legs: drive([start, ...sequence.map((i) => points[i]!), end]) };

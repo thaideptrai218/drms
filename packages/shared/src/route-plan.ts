@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { type Coordinates, coordinatesSchema } from './coordinates.ts';
 import { distanceM } from './maps-url.ts';
 
-/** More stops than this do not fit in a day, nor in two requests to Google. */
+/** More stops than this do not fit in a day, nor in one request to the road service. */
 export const MAX_STOPS = 30;
 /** Unloading, counting and signing at one customer. */
 export const STOP_MINUTES = 7;
@@ -85,7 +85,7 @@ export type ComputeRouteInput = z.infer<typeof computeRouteInputSchema>;
 export const routeLegSchema = z.object({ km: z.number(), minutes: z.number(), line: z.string() });
 export type RouteLeg = z.infer<typeof routeLegSchema>;
 
-/** Shown on the screen and never stored: Google allows keeping its numbers only for a moment. */
+/** Shown on the screen and never stored. */
 export const computedRouteSchema = z.object({
   order: z.array(z.uuid()),
   legs: z.array(routeLegSchema),
@@ -99,7 +99,7 @@ export type ComputedRoute = z.infer<typeof computedRouteSchema>;
 export const saveRouteInputSchema = z.object({
   version: z.int(),
   order: z.array(z.uuid()).min(1).max(300),
-  /** `manual` when nobody asked Google about this order. */
+  /** `manual` when the road service was not asked about this order. `google` stands for any such service: phones keep sending it. */
   source: z.enum(['google', 'manual']),
 });
 
@@ -114,7 +114,25 @@ export type TripRoute = z.infer<typeof tripRouteSchema>;
 
 export const tripDepotSchema = z.object({ name: z.string(), location: coordinatesSchema.nullable() });
 
-/** Google's compact way of writing a line on the map. */
+/** The compact way in which road services write a line on the map. */
+export function encodeLine(points: readonly Coordinates[]): string {
+  let text = '';
+  const add = (change: number) => {
+    let value = change < 0 ? ~(change << 1) : change << 1;
+    for (; value >= 32; value >>= 5) text += String.fromCharCode(((value & 31) | 32) + 63);
+    text += String.fromCharCode(value + 63);
+  };
+  let [lat, lng] = [0, 0];
+  for (const point of points) {
+    const next = [Math.round(point.lat * 1e5), Math.round(point.lng * 1e5)] as const;
+    add(next[0] - lat);
+    add(next[1] - lng);
+    [lat, lng] = next;
+  }
+  return text;
+}
+
+/** Reads what `encodeLine` writes. */
 export function decodeLine(text: string): Coordinates[] {
   const points: Coordinates[] = [];
   let at = 0;

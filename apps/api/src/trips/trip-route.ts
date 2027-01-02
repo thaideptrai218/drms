@@ -60,14 +60,14 @@ async function readStops(tx: Tx, actor: Actor, trip: Trip, order: readonly strin
 /** Asks the road service. Nothing is saved: the person looks at it first. */
 export async function computeRoute(db: Db, actor: Actor, routing: RoutingProvider | undefined, tripId: string, input: ComputeRouteInput): Promise<ComputedRoute> {
   const { depot, stops } = await withActor(db, actor, async (tx) => readStops(tx, actor, await takeTripToPrepare(tx, actor, tripId), input.order));
-  if (!routing) throw new ApiError('PROVIDER_UNAVAILABLE', 'Chưa cài khóa Google nên chưa xếp đường tự động được. Tự xếp thứ tự rồi vẫn đi được.');
+  if (!routing) throw new ApiError('PROVIDER_UNAVAILABLE', 'Máy chủ chưa có key tính đường nên chưa xếp đường tự động được. Tự xếp thứ tự rồi vẫn đi được.');
   try {
     const places = stops.map(({ pointId, name, region, location }) => ({ id: pointId, name, region, location }));
     return await planRoute(routing, depot.location, places, input);
   } catch (error) {
     if (!(error instanceof UnreachableStopError)) throw error;
     const who = error.stop?.name ?? 'một điểm trong chuyến';
-    throw new ApiError('ROUTE_UNREACHABLE', `Google không tìm được đường tới ${who}. Sửa lại vị trí, hoặc bỏ khỏi chuyến.`);
+    throw new ApiError('ROUTE_UNREACHABLE', `Không tìm được đường tới ${who}. Sửa lại vị trí, hoặc bỏ khỏi chuyến.`);
   }
 }
 

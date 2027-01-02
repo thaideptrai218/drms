@@ -6,3 +6,7 @@ onlyBuiltDependencies:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+overrides:
+  # The map library is one built file. It lists a web server it never loads.
+  '@vietmap/vietmap-gl-js>express': '-'
+  '@vietmap/vietmap-gl-js>lodash': '-'

@@ -58,7 +58,7 @@ export function TapOrderMap({ editor, stops, depot, onBack, onDone }: TapOrderMa
           </div>
         )}
         <Button disabled={!taps.length || editor.busy} onClick={() => void fill()}>
-          {editor.busy ? 'Đang hỏi Google' : left.length ? `Để Google xếp ${left.length} điểm còn lại` : 'Tính đường đi'}
+          {editor.busy ? 'Đang tính đường' : left.length ? `Để app xếp ${left.length} điểm còn lại` : 'Tính đường đi'}
         </Button>
         {editor.problem && taps.length > 0 && (
           <Button variant="text" style={{ minHeight: 44 }} disabled={editor.busy} onClick={bySelf}>

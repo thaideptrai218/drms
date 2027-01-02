@@ -7,15 +7,15 @@ if (!apiOrigin) throw new Error('API_ORIGIN is required on Vercel.');
  * Pages are the same file for everybody, and one of them opens from the phone, so scripts cannot
  * carry a password made for each visit. Inline scripts stay allowed; scripts of other sites do not.
  */
-const google = 'https://*.googleapis.com https://*.gstatic.com';
+const maps = 'https://maps.vietmap.vn';
 const policy = [
   "default-src 'self'",
   // WebAssembly reads the QR codes.
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${google}`,
-  `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
-  `img-src 'self' data: blob: ${google} https://*.google.com https://*.googleusercontent.com`,
-  "font-src 'self' https://fonts.gstatic.com",
-  `connect-src 'self' data: blob: ${google} https://*.google.com`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'`,
+  `style-src 'self' 'unsafe-inline'`,
+  `img-src 'self' data: blob: ${maps}`,
+  "font-src 'self'",
+  `connect-src 'self' data: blob: ${maps}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -27,7 +27,7 @@ const headers = [
   // Development needs eval and a socket of its own.
   ...(process.env.NODE_ENV === 'production' ? [{ key: 'Content-Security-Policy', value: policy }] : []),
   { key: 'X-Content-Type-Options', value: 'nosniff' },
-  // Google checks which site uses the map key, so the site is told, but never the page.
+  // VIETMAP checks which site uses the map key, so the site is told, but never the page.
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=()' },
 ];

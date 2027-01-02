@@ -48,7 +48,7 @@ test('the way changes during the trip, with and without a network', async ({ con
   // No network: an order of the phone's own, and two far stops left for tomorrow.
   await expect(page.getByRole('button', { name: /\d kết quả/ })).toBeHidden({ timeout: 30_000 });
   await context.setOffline(true);
-  // An answer from Google is used again for a minute.
+  // An answer about the roads is used again for a minute.
   await page.clock.setFixedTime(new Date(`${today}T10:05:00+07:00`));
   await button(page, 'Cả tuyến').click();
   await button(page, 'Tính lại từ đây').click();
@@ -72,7 +72,7 @@ test('the way changes during the trip, with and without a network', async ({ con
   const { events, moved } = await onServer('/lac-son');
   expect(events.map(({ outcome, verdict }) => `${outcome} ${verdict}`)).toEqual(['delivered applied', 'postponed applied', 'postponed applied']);
   expect(moved.toSorted()).toEqual(['HD7', 'HD9']);
-  // The order was only a sketch, and now Google can be asked.
+  // The order was only a sketch, and now the road service can be asked.
   await expect(button(page, 'Tính lại')).toBeVisible();
   await button(page, 'Không cần').click();
 

@@ -3,7 +3,7 @@ import { createGoogleRoutes } from '../src/routing/google-routes-provider.ts';
 import { NoRouteError } from '../src/routing/routing-provider.ts';
 
 const at = (n: number) => ({ lat: 20 + n / 10, lng: 105 });
-const leg = (km: number) => ({ distanceMeters: km * 1_000, duration: `${km * 120}s`, polyline: { encodedPolyline: 'abc' } });
+const leg = (km: number) => ({ distanceMeters: km * 1_000, duration: `${km * 120}s` });
 
 function google(...answers: (object | number | 'silent')[]) {
   const send = vi.fn<typeof fetch>(async () => {
@@ -21,7 +21,7 @@ describe('createGoogleRoutes', () => {
     const { provider, send } = google({ routes: [{ optimizedIntermediateWaypointIndex: [1, 0], legs: [leg(1), leg(2), leg(3)] }] });
     const { sequence, legs } = await provider.order(at(0), [at(1), at(2)], at(0));
     expect(sequence).toEqual([1, 0]);
-    expect(legs[1]).toEqual({ km: 2, minutes: 4, line: 'abc' });
+    expect(legs[1]).toEqual({ km: 2, minutes: 4, line: '' });
     const [, options] = send.mock.calls[0]!;
     expect(JSON.parse(String(options!.body))).toEqual({
       origin: { location: { latLng: { latitude: 20, longitude: 105 } } },
@@ -29,7 +29,6 @@ describe('createGoogleRoutes', () => {
       intermediates: [{ location: { latLng: { latitude: 20.1, longitude: 105 } } }, { location: { latLng: { latitude: 20.2, longitude: 105 } } }],
       travelMode: 'DRIVE',
       routingPreference: 'TRAFFIC_UNAWARE',
-      polylineQuality: 'OVERVIEW',
       optimizeWaypointOrder: true,
     });
     expect((options!.headers as Record<string, string>)['x-goog-fieldmask']).not.toContain('*');
@@ -37,7 +36,7 @@ describe('createGoogleRoutes', () => {
 
   it('reads the zeros that Google leaves out', async () => {
     const { provider } = google({ routes: [{ legs: [{}, leg(1)] }] });
-    expect(await provider.measure([at(0), at(0), at(1)])).toEqual([{ km: 0, minutes: 0, line: '' }, { km: 1, minutes: 2, line: 'abc' }]);
+    expect(await provider.measure([at(0), at(0), at(1)])).toEqual([{ km: 0, minutes: 0, line: '' }, { km: 1, minutes: 2, line: '' }]);
   });
 
   it('refuses an order that loses or repeats a stop', async () => {

@@ -2,10 +2,11 @@
 
 ```
 Điện thoại, máy tính ── web (Next.js, Vercel) ── /api/* rewrite ── API (Fastify, Render) ── PostgreSQL (Neon)
-                                                                         └── Google Routes (chỉ gửi tọa độ)
+                                                                         └── VIETMAP Route, TSP (chỉ gửi tọa độ)
+        └── ảnh bản đồ ── VIETMAP
 ```
 
-Trình duyệt chỉ nói chuyện với tên miền web; API đứng sau rewrite để Safari giữ cookie. Triển khai: `docs/deployment.md`.
+Ngoài ảnh bản đồ của VIETMAP, trình duyệt chỉ nói chuyện với tên miền web; API đứng sau rewrite để Safari giữ cookie. Triển khai: `docs/deployment.md`.
 
 ## Nguyên tắc
 
@@ -14,7 +15,7 @@ Trình duyệt chỉ nói chuyện với tên miền web; API đứng sau rewrit
 - **Kết quả giao chỉ thêm, không sửa.** `delivery_events` giữ mọi lần báo. Kết quả của một tờ trong một chuyến là sự kiện `applied` cuối cùng. Sửa sai là thêm một sự kiện có lý do.
 - **Trái nhau thì người quyết.** Kết quả trái với kết quả đã có, hoặc đến khi chuyến đã đóng, được ghi lại và đánh dấu cần đối chiếu, không tự đè.
 - **Chia tờ vào chuyến lần lượt.** Mọi việc quyết định tờ nào ở chuyến nào khóa dòng của tổ chức trước (`takeTurns`), và chỉ mục duy nhất chặn một tờ ở hai chuyến.
-- **Không lưu số của Google.** Chỉ lưu thứ tự điểm. Km, phút và đường vẽ hỏi lại khi cần. Mỗi lần gọi trừ vào trần tháng trước khi gửi.
+- **Không lưu km, phút và đường vẽ.** Chỉ lưu thứ tự điểm. Phần còn lại hỏi lại khi cần. Mỗi lần gọi trừ số giao dịch vào trần tháng trước khi gửi.
 
 ## Khi mất mạng
 

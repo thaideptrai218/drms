@@ -21,8 +21,8 @@
 ## Sửa lộ trình
 
 - Bản đồ và danh sách luôn cùng trên một màn hình; kéo bằng tay cầm bên phải dòng, phần còn lại của dòng vẫn cuộn bình thường.
-- **Nét liền** = đường do Google trả về. **Nét đứt** = nối thẳng, tạm tính; số km ghi "khoảng". **Xám** = đường của bản đang so sánh.
-- Kéo, chạm, hoàn tác không gọi Google. Chỉ gọi khi bấm "Tính lại đường đi", "Gợi ý" hoặc "Để Google xếp".
+- **Nét liền** = đường thật do dịch vụ tính đường trả về. **Nét đứt** = nối thẳng, tạm tính; số km ghi "khoảng". **Xám** = đường của bản đang so sánh.
+- Kéo, chạm, hoàn tác không tốn lượt tính đường. Chỉ gọi khi bấm "Tính lại đường đi", "Gợi ý" hoặc "Để app xếp".
 - Chưa tính lại thì chưa lưu được. Điểm đã giao bị khóa.
 - Luôn có cách không cần kéo: chạm dòng rồi chọn Đầu tiên, Sớm hơn, Muộn hơn, Cuối cùng.
 

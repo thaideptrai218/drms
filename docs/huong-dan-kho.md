@@ -38,6 +38,6 @@ Muốn biết một tờ đã đi đâu: mở tờ đó trong **Hóa đơn**, xe
 
 Bấm **Tải CSV** để mở báo cáo bằng Excel.
 
-**Cài đặt, Lượt tính đường Google** cho biết tháng này đã dùng bao nhiêu. Hết lượt thì vẫn tự xếp thứ tự và đi giao bình thường.
+**Cài đặt, Lượt tính đường** cho biết tháng này đã dùng bao nhiêu. Hết lượt thì vẫn tự xếp thứ tự và đi giao bình thường.
 
 Sự cố khác: xem `docs/runbook.md`.

@@ -92,7 +92,7 @@ export function ReadyScreen({ driving }: { driving: Driving }) {
               </button>
             </Notice>
           )}
-          <Notice icon="truck">Google chỉ tính đường cho ô tô thường. Tự kiểm tra đường cấm tải.</Notice>
+          <Notice icon="truck">Đường tính cho xe tải nhẹ, có thể thiếu biển cấm. Vẫn phải nhìn biển cấm tải trên đường.</Notice>
           <LocationTip />
           {problem && (
             <div role="alert">

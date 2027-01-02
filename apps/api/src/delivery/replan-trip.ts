@@ -5,11 +5,11 @@ import { type Actor, withActor } from '../auth/with-actor.ts';
 import type { Db } from '../db/client.ts';
 import { ApiError } from '../http/api-error.ts';
 import { fastest, kmOf, measureAll, minutesOf, type Part, type PlanStop } from '../routing/plan-route.ts';
-import { MAX_POINTS, NoRouteError, type RoutingProvider } from '../routing/routing-provider.ts';
+import { NoRouteError, type RoutingProvider } from '../routing/routing-provider.ts';
 import { findTrip } from '../trips/trip-access.ts';
 import { latestVersion } from '../trips/trip-route.ts';
 
-/** Requests to Google that finding out how to be back in time may cost. */
+/** Requests to the road service that finding out how to be back in time may cost. */
 const MAX_REQUESTS = 4;
 
 const priced = (part: Part): PricedOrder => ({ order: part.stops.map(({ id }) => id), legs: part.legs, km: kmOf(part), minutes: minutesOf(part) });
@@ -32,16 +32,16 @@ async function readPlaces(db: Db, actor: Actor, tripId: string, order: readonly 
 
 /** Turns what may go wrong with the road service into words for the driver. */
 async function asking<T>(routing: RoutingProvider | undefined, work: (provider: RoutingProvider) => Promise<T>) {
-  if (!routing) throw new ApiError('PROVIDER_UNAVAILABLE', 'Chưa cài khóa Google nên chưa tính theo đường thật được.');
+  if (!routing) throw new ApiError('PROVIDER_UNAVAILABLE', 'Máy chủ chưa có key tính đường nên chưa tính theo đường thật được.');
   try {
     return await work(routing);
   } catch (error) {
     if (!(error instanceof NoRouteError)) throw error;
-    throw new ApiError('ROUTE_UNREACHABLE', 'Google không tìm được đường từ chỗ này. Cứ đi theo thứ tự hiện tại.');
+    throw new ApiError('ROUTE_UNREACHABLE', 'Không tìm được đường từ chỗ này. Cứ đi theo thứ tự hiện tại.');
   }
 }
 
-/** Two requests, or four with more than 25 stops left. */
+/** Two requests, or more when the stops left do not fit in one. */
 export async function replanTrip(db: Db, actor: Actor, routing: RoutingProvider | undefined, tripId: string, input: z.output<typeof replanInputSchema>): Promise<Replan> {
   const { depot, stops } = await readPlaces(db, actor, tripId, input.order);
   const { from, keepFirst } = input;
@@ -61,11 +61,11 @@ export async function replanTrip(db: Db, actor: Actor, routing: RoutingProvider 
 }
 
 /** Requests that `fastest` makes. */
-const costOf = (stops: readonly PlanStop[]) => (stops.length > MAX_POINTS ? 2 : 1);
+const costOf = ({ maxPoints }: RoutingProvider, stops: readonly PlanStop[]) => (stops.length > maxPoints ? 2 : 1);
 
 /**
- * What to leave for another day to be back in time. Straight lines choose the stops and Google
- * checks the choice; what it learns about the roads makes the next choice better.
+ * What to leave for another day to be back in time. Straight lines choose the stops and the road
+ * service checks the choice; what it learns about the roads makes the next choice better.
  */
 export async function planReturn(
   db: Db,
@@ -77,16 +77,16 @@ export async function planReturn(
   const { depot, stops } = await readPlaces(db, actor, tripId, order);
   return asking(routing, async (provider) => {
     let part = await fastest(provider, from, stops, depot);
-    let spent = costOf(stops);
+    let spent = costOf(provider, stops);
     if (withStops(part) <= budget) return { leave: [], minutes: withStops(part), fits: true, next: priced(part) };
     const planned = part.stops;
     let scale = bend(from, part, depot);
     for (;;) {
       const { stay, leave } = chooseToLeave(from, planned, depot, budget, scale);
       const ids = leave.map(({ id }) => id);
-      if (spent + costOf(stay) > MAX_REQUESTS) return { leave: ids, ...guess(from, stay, depot, scale, budget), next: null };
+      if (spent + costOf(provider, stay) > MAX_REQUESTS) return { leave: ids, ...guess(from, stay, depot, scale, budget), next: null };
       part = await fastest(provider, from, stay, depot);
-      spent += costOf(stay);
+      spent += costOf(provider, stay);
       const minutes = withStops(part);
       if (minutes <= budget || !stay.length) return { leave: ids, minutes, fits: minutes <= budget, next: priced(part) };
       // At least a little slower each time, or the same choice would come out again.

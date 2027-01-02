@@ -24,7 +24,9 @@ const envSchema = z
     BETTER_AUTH_SECRET: blankIsMissing(z.string().min(32, 'needs at least 32 characters').default(DEV_SECRET)),
     /** Addresses of the web app, separated by commas, the official one first. */
     WEB_ORIGIN: blankIsMissing(originList.default([DEV_ORIGIN])),
-    /** Limited to the Routes API in Google Cloud. Without it routes are ordered by hand. */
+    /** The services key, not the one for the map. Without any key routes are ordered by hand. */
+    VIETMAP_API_KEY: blankIsMissing(z.string().optional()),
+    /** Limited to the Routes API in Google Cloud. Only used without a VIETMAP key. */
     GOOGLE_MAPS_SERVER_KEY: blankIsMissing(z.string().optional()),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.DATABASE_URL, {

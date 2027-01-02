@@ -77,7 +77,7 @@ export function ReplanScreen({ driving }: { driving: Driving }) {
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={() => showInstead('')}>
         <Icon name="back" />
       </button>
-      <section className="sheet scroll" style={{ borderRadius: 0, paddingTop: 14 }}>
+      <section className="sheet flat scroll" style={{ paddingTop: 14 }}>
         <h1>Tính lại từ đây</h1>
         <p className="mut">{start ? `${start.label}, qua ${remaining.length} điểm, về kho.` : `Còn ${remaining.length} điểm.`}</p>
         <div style={{ display: 'grid', gap: 10, margin: '12px 0' }} aria-live="polite">
@@ -87,7 +87,7 @@ export function ReplanScreen({ driving }: { driving: Driving }) {
             <Notice icon="warn">
               Số tạm tính theo đường chim bay. {answer.why}{' '}
               <button type="button" className="lk" onClick={retry}>
-                Hỏi lại Google
+                Tính lại theo đường thật
               </button>
             </Notice>
           )}

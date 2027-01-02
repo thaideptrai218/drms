@@ -1,6 +1,22 @@
 # So sánh nhà cung cấp tính đường
 
-Đọc trang chính thức ngày 02/01/2027. Chưa chọn: FR-019 (ba mức Nhanh, Cân bằng, Tiết kiệm) và FR-038 (nhà cung cấp thứ hai) chờ chủ dự án.
+Đọc trang chính thức ngày 02/01/2027.
+
+## Đã chọn: VIETMAP
+
+Chủ dự án chốt ngày 02/01/2027, cho cả bản đồ, thứ tự giao và đường đi. Google Routes ở lại làm dự phòng khi không có key VIETMAP. Ba mức Nhanh, Cân bằng, Tiết kiệm (FR-019) vẫn chưa làm.
+
+Đã thử bằng key thật với điểm bịa quanh Hòa Bình:
+
+- TSP v4 xếp được 30 điểm giao trong một lần, đủ điểm, đúng kho đầu cuối. Route v4 đo được 32 điểm.
+- 25 điểm: 158 km. Thứ tự tốt nhất tự tìm được là 162 km.
+- Số phút có vẻ quá cao: 463 phút, trong khi dữ liệu OpenStreetMap cho 171 phút với quãng đường gần như nhau (159 km). Đường nhỏ không tên bị tính khoảng 5 km/giờ. Cần so với chuyến thật.
+- Xe tải và ô tô cho cùng một đường ở các điểm đã thử.
+- Xếp 25 điểm tốn 26 giao dịch, đo lại một thứ tự tốn 6. Trần mặc định trong app là 10.000 mỗi tháng.
+
+Chưa rõ: 60.000 giao dịch tặng có làm mới mỗi tháng không, giới hạn mỗi ngày, số điểm tối đa, có được lưu thứ tự không. Phải hỏi VIETMAP.
+
+Phần dưới là so sánh trước khi chọn.
 
 ## Vì sao cần nhà cung cấp khác
 

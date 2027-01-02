@@ -20,7 +20,7 @@ const RECORDS: { href: string; label: string; icon: IconName }[] = [
   { href: '/cai-dat/xe', label: 'Xe', icon: 'truck' },
   { href: '/cai-dat/khu-vuc', label: 'Khu vực', icon: 'pin' },
   { href: '/cai-dat/lich-giao', label: 'Lịch giao', icon: 'cal' },
-  { href: '/cai-dat/luot-google', label: 'Lượt tính đường Google', icon: 'road' },
+  { href: '/cai-dat/luot-tinh-duong', label: 'Lượt tính đường', icon: 'road' },
 ];
 
 export default function SettingsPage() {

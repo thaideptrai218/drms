@@ -26,13 +26,13 @@ test('the office plans the week and reads a file that is not from KiotViet', asy
   await page.getByLabel('Chọn ngày khác').fill(later);
   await expect(page.locator('.pickday')).toContainText(`${later.slice(8)}/${later.slice(5, 7)}`);
 
-  await page.goto('/cai-dat/luot-google');
-  await page.getByLabel('Dừng ở bao nhiêu lượt').fill('6000');
+  await page.goto('/cai-dat/luot-tinh-duong');
+  await page.getByLabel('Dừng ở bao nhiêu giao dịch').fill('70000');
   await button(page, 'Lưu trần').click();
-  await expect(page.getByText('Tối đa 5000 lượt')).toBeVisible();
-  await page.getByLabel('Dừng ở bao nhiêu lượt').fill('4000');
+  await expect(page.getByText('Tối đa 60000 giao dịch')).toBeVisible();
+  await page.getByLabel('Dừng ở bao nhiêu giao dịch').fill('4000');
   await button(page, 'Lưu trần').click();
-  await expect(page.getByText('trên 4.000 lượt')).toBeVisible();
+  await expect(page.getByText('trên 4.000 giao dịch')).toBeVisible();
 
   const csv = 'Mã KH;Khách;SĐT;Nơi giao\nKHCSV1;Tạp hóa Hoa;0900000009;Chợ Mai Châu\n';
   const choose = () => page.locator('input[type=file]').setInputFiles({ name: 'khach.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });

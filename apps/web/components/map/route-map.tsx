@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { hasGoogleMaps, watchRefusal } from '@/lib/google-maps';
-import { GoogleRouteMap } from './google-route-map';
+import { useState } from 'react';
+import { hasMap } from '@/lib/vietmap';
 import { type RouteMapProps, RouteSketch } from './route-sketch';
+import { VietmapRouteMap } from './vietmap-route-map';
 
 export type { MapStop } from './route-sketch';
 
-/** Google's map where there is one, otherwise a sketch that needs neither network nor key. */
+/** VIETMAP's map where there is one, otherwise a sketch that needs neither network nor key. */
 export function RouteMap(props: RouteMapProps) {
-  const [failed, setFailed] = useState(!hasGoogleMaps);
-  useEffect(() => watchRefusal(() => setFailed(true)), []);
-  return failed ? <RouteSketch {...props} /> : <GoogleRouteMap {...props} onFail={() => setFailed(true)} />;
+  const [failed, setFailed] = useState(!hasMap);
+  return failed ? <RouteSketch {...props} /> : <VietmapRouteMap {...props} onFail={() => setFailed(true)} />;
 }

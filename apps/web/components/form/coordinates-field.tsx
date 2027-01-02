@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { PinPicker } from '@/components/map/pin-picker';
 import { Icon } from '@/components/ui/icon';
 import { currentPosition, POOR_ACCURACY_M } from '@/lib/current-position';
-import { hasGoogleMaps } from '@/lib/google-maps';
+import { hasMap } from '@/lib/vietmap';
 import { Field, FieldError } from './field';
 
 interface CoordinatesFieldProps {
@@ -66,7 +66,7 @@ export function CoordinatesField({ readOnly, acceptLink, onLocated, ...field }: 
           {locating ? 'Đang lấy vị trí' : 'Lấy chỗ đang đứng'}
         </button>
       )}
-      {!readOnly && hasGoogleMaps && (
+      {!readOnly && hasMap && (
         <button type="button" className="b alt" onClick={() => setPicking(true)}>
           <Icon name="tap" />
           Chọn trên bản đồ
