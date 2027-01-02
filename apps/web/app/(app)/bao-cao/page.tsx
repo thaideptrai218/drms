@@ -73,7 +73,7 @@ function DriverFilter({ value, onValue }: { value: string; onValue: (id: string)
   const { data, error } = useResource('/users', usersSchema);
   if (error) return <p className="mut" style={{ marginTop: 10 }}>Chưa tải được danh sách người giao.</p>;
   return (
-    <div className="chips" role="group" aria-label="Người giao" style={{ marginTop: 10 }}>
+    <div className="chips sc" role="group" aria-label="Người giao" style={{ marginTop: 10 }}>
       {[{ id: '', name: 'Mọi người' }, ...(data ?? [])].map(({ id, name }) => (
         <button key={id} type="button" className="chip" aria-pressed={id === value} onClick={() => onValue(id)}>
           {name}
@@ -122,6 +122,7 @@ function Report({ query, today }: { query: string; today: string }) {
           <b style={{ fontSize: 56, color: 'var(--done)' }}>{counts.delivered}</b>
           <span style={{ fontSize: 20 }}> trên {counts.total} đơn đã giao</span>
         </p>
+        <progress className="bar" max={counts.total} value={counts.delivered} aria-label="Phần đã giao" />
         <dl style={{ marginTop: 10 }}>
           {line('Chưa giao', undelivered(counts), true)}
           <div style={{ paddingLeft: 16 }}>{UNDELIVERED.filter(([kind]) => counts[kind]).map(([kind, label]) => line(label, counts[kind]))}</div>

@@ -23,6 +23,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { SearchBox } from '@/components/ui/search-box';
 import { apiCall, errorMessage } from '@/lib/api-client';
 import { useSession } from '@/lib/session';
+import { useListStart } from '@/lib/use-list-start';
 import { usePages } from '@/lib/use-pages';
 import { useRemembered } from '@/lib/use-remembered';
 
@@ -38,6 +39,7 @@ export default function InvoicesPage() {
   const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const query = new URLSearchParams({ search, status, all: String(all) });
   const { data, error, loading, hasMore, loadingMore, more, reload } = usePages(`/invoices?${query}`, invoiceListSchema);
+  const list = useListStart(`${query} ${error ?? message?.text ?? ''}`);
 
   const target = status === 'waiting' ? 'not_needed' : 'waiting';
   const canPick = isStaff && (status === 'waiting' || status === 'not_needed') && Boolean(data?.items.length);
@@ -77,9 +79,9 @@ export default function InvoicesPage() {
           )
         }
       />
-      <div className="pad" style={{ display: 'grid', gap: 12, paddingBottom: 12 }}>
+      <div className="scroll" aria-busy={loading}>
         {!picked && (
-          <div className="row">
+          <div className="pad row">
             <ButtonLink variant="outline" href="/hoa-don/nhap" style={{ padding: '0 10px' }}>
               <Icon name="file" />
               Nhập Excel
@@ -90,67 +92,69 @@ export default function InvoicesPage() {
             </ButtonLink>
           </div>
         )}
-        <SearchBox label="Tìm hóa đơn" placeholder="Mã, tên, số điện thoại" initial={search} onSearch={setSearch} />
-        {!picked && (
-          <Chips
-            label="Trạng thái"
-            value={status}
-            onValue={show}
-            options={invoiceStatusSchema.options.map((value) => ({ value, label: `${INVOICE_STATUS[value]} ${data?.counts[value] ?? ''}` }))}
-          />
-        )}
-      </div>
-      <div className="scroll list" aria-busy={loading}>
-        <div aria-live="polite">
-          {(error || message) && (
-            <div className="pad" style={{ paddingTop: 12, paddingBottom: 12 }}>
-              <Notice icon={!error && message?.ok ? 'ok' : 'warn'}>
-                {error ?? message?.text}{' '}
-                {error && (
-                  <button type="button" className="lk" onClick={reload}>
-                    Thử lại
-                  </button>
-                )}
-              </Notice>
-            </div>
+        <div className="pad finder">
+          <SearchBox label="Tìm hóa đơn" placeholder="Mã, tên, số điện thoại" initial={search} onSearch={setSearch} />
+          {!picked && (
+            <Chips
+              label="Trạng thái"
+              value={status}
+              onValue={show}
+              options={invoiceStatusSchema.options.map((value) => ({ value, label: `${INVOICE_STATUS[value]} ${data?.counts[value] ?? ''}` }))}
+            />
           )}
         </div>
-        {data?.items.map((invoice) =>
-          picked ? (
-            <button key={invoice.id} type="button" role="checkbox" aria-checked={picked.includes(invoice.id)} className="tr" onClick={() => toggle(invoice.id)}>
-              <InvoiceSummary invoice={invoice} today={today} />
-              <span className="cb">
-                <Icon name="ok" />
-              </span>
-            </button>
-          ) : (
-            <Link key={invoice.id} className="tr" href={`/hoa-don/${invoice.id}`}>
-              <InvoiceSummary invoice={invoice} today={today} />
-              <Icon name="next" />
-            </Link>
-          ),
-        )}
-        {data && data.items.length === 0 && !error && (
-          <p className="pad mut" style={{ paddingTop: 20 }}>
-            {search
-              ? `Không có hóa đơn ${INVOICE_STATUS[status].toLowerCase()} nào khớp.`
-              : data.older
-                ? `Không có tờ nào trong ${RECENT_DAYS} ngày qua.`
-                : status === 'waiting'
-                  ? 'Chưa có hóa đơn chờ giao. Nhập file từ KiotViet, hoặc tạo tay.'
-                  : 'Không có hóa đơn nào trong mục này.'}
-          </p>
-        )}
-        {hasMore && (
-          <Button variant="text" onClick={more} disabled={loadingMore}>
-            {loadingMore ? 'Đang tải' : 'Xem thêm'}
-          </Button>
-        )}
-        {data && data.older > 0 && !hasMore && (
-          <Button variant="text" onClick={() => setAll(true)}>
-            Còn {data.older} tờ cũ hơn {RECENT_DAYS} ngày
-          </Button>
-        )}
+        <div ref={list} className="list">
+          <div aria-live="polite">
+            {(error || message) && (
+              <div className="pad" style={{ paddingTop: 12, paddingBottom: 12 }}>
+                <Notice icon={!error && message?.ok ? 'ok' : 'warn'}>
+                  {error ?? message?.text}{' '}
+                  {error && (
+                    <button type="button" className="lk" onClick={reload}>
+                      Thử lại
+                    </button>
+                  )}
+                </Notice>
+              </div>
+            )}
+          </div>
+          {data?.items.map((invoice) =>
+            picked ? (
+              <button key={invoice.id} type="button" role="checkbox" aria-checked={picked.includes(invoice.id)} className="tr" onClick={() => toggle(invoice.id)}>
+                <InvoiceSummary invoice={invoice} today={today} />
+                <span className="cb">
+                  <Icon name="ok" />
+                </span>
+              </button>
+            ) : (
+              <Link key={invoice.id} className="tr" href={`/hoa-don/${invoice.id}`}>
+                <InvoiceSummary invoice={invoice} today={today} />
+                <Icon name="next" />
+              </Link>
+            ),
+          )}
+          {data && data.items.length === 0 && !error && (
+            <p className="pad mut" style={{ paddingTop: 20 }}>
+              {search
+                ? `Không có hóa đơn ${INVOICE_STATUS[status].toLowerCase()} nào khớp.`
+                : data.older
+                  ? `Không có tờ nào trong ${RECENT_DAYS} ngày qua.`
+                  : status === 'waiting'
+                    ? 'Chưa có hóa đơn chờ giao. Nhập file từ KiotViet, hoặc tạo tay.'
+                    : 'Không có hóa đơn nào trong mục này.'}
+            </p>
+          )}
+          {hasMore && (
+            <Button variant="text" onClick={more} disabled={loadingMore}>
+              {loadingMore ? 'Đang tải' : 'Xem thêm'}
+            </Button>
+          )}
+          {data && data.older > 0 && !hasMore && (
+            <Button variant="text" onClick={() => setAll(true)}>
+              Còn {data.older} tờ cũ hơn {RECENT_DAYS} ngày
+            </Button>
+          )}
+        </div>
       </div>
       {picked ? (
         <div className="dock">

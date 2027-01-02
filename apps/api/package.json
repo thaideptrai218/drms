@@ -8,6 +8,7 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "test:server": "tsx test/browser-test-server.ts",
+    "demo": "tsx test/demo-server.ts",
     "build": "esbuild src/server.ts src/db/migrate.ts --bundle --platform=node --target=node24 --format=esm --packages=external --alias:@drms/shared=../../packages/shared/src/index.ts --outdir=dist --entry-names=[name] --sourcemap",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",

@@ -2,12 +2,12 @@
 
 import { type DriverStop, navigationUrl } from '@drms/shared';
 import { useMemo, useState } from 'react';
+import { ResultLine } from '@/components/history/result-line';
 import { RouteMap } from '@/components/map/route-map';
 import { Icon } from '@/components/ui/icon';
 import { KmStone } from '@/components/ui/km-stone';
 import { Notice } from '@/components/ui/notice';
-import { resultText } from '@/lib/format-result';
-import { orderWith } from '@/lib/offline/driver-view';
+import { idsOf, orderWith } from '@/lib/offline/driver-view';
 import { useToast } from '@/lib/toast';
 import { takeBack } from './confirm-sheet';
 import { type Driving, messageOf } from './use-driver';
@@ -21,6 +21,7 @@ export function WholeRoute({ driving }: { driving: Driving }) {
   const [problem, setProblem] = useState('');
   const places = useMemo(() => stops.map(({ pointId: id, name, location }) => ({ id, name, location })), [stops]);
   const order = useMemo(() => places.map(({ id }) => id), [places]);
+  const over = useMemo(() => idsOf(finished), [finished]);
 
   async function attempt(work: () => Promise<unknown>) {
     setProblem('');
@@ -49,7 +50,7 @@ export function WholeRoute({ driving }: { driving: Driving }) {
 
   return (
     <>
-      <RouteMap depot={trip.depot.location} stops={places} order={order} height="min(300px,34dvh)" highlight={current?.pointId} />
+      <RouteMap depot={trip.depot.location} stops={places} order={order} height="min(300px,34dvh)" current={current?.pointId} finished={over} />
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={() => showInstead('')}>
         <Icon name="back" />
       </button>
@@ -139,8 +140,9 @@ export function WholeRoute({ driving }: { driving: Driving }) {
               <h3>{stop.name}</h3>
               {stop.invoices.map(({ id, code }) => (
                 <div key={id} className="row sp">
-                  <span className="s mut num">
-                    {code}. {resultText(results[id]!)}
+                  <span>
+                    <span className="s mut num ln">{code}</span>
+                    <ResultLine result={results[id]!} />
                   </span>
                   <button type="button" className="lk" aria-label={`Sửa kết quả ${code}`} onClick={() => void correct(stop, id, code)}>
                     Sửa

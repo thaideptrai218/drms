@@ -4,11 +4,13 @@ const svg = (width: number, height: number, box: string, body: string) =>
 /** CSS variables do not reach into an image, so the two colours are repeated here. */
 const GO = '#0b4ea2';
 const INK = '#15202b';
+const COLOR = { next: GO, held: INK, current: '#c8102e', finished: '#7b8791' };
+export type StoneTone = keyof typeof COLOR;
 
 /** The kilometre stone of the lists, as a picture for Google's map. Stops without a number get a dot. */
-export function stoneIcon(number: number | undefined, held: boolean): google.maps.Icon {
-  const scale = held ? 1.9 : 1.35;
-  const color = held ? INK : GO;
+export function stoneIcon(number: number | undefined, tone: StoneTone): google.maps.Icon {
+  const scale = tone === 'held' || tone === 'current' ? 1.9 : 1.35;
+  const color = COLOR[tone];
   const [width, height] = [24 * scale, 26 * scale];
   const mark = number
     ? `<path d="M-10-3a10 10 0 0120 0z" fill="${color}"/><text y="8.5" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="11" fill="${INK}">${number}</text>`

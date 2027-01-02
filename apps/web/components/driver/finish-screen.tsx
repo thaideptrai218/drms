@@ -2,13 +2,13 @@
 
 import { navigationUrl } from '@drms/shared';
 import { useState } from 'react';
+import { ResultLine } from '@/components/history/result-line';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { KmStone } from '@/components/ui/km-stone';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { openInvoices } from '@/lib/offline/driver-view';
-import { resultText } from '@/lib/format-result';
 import { LinkBar } from './link-bar';
 import { type Driving, messageOf } from './use-driver';
 import { show, showInstead } from './use-part';
@@ -67,9 +67,8 @@ export function FinishScreen({ driving }: { driving: Driving }) {
                   <KmStone tone="muted">{numberOf(stop)}</KmStone>
                   <span className="g">
                     <h3>{stop.name}</h3>
-                    <span className="s mut num ln">
-                      {code}. {results[id] ? resultText(results[id]) : 'Chưa giao'}
-                    </span>
+                    <span className="s mut num ln">{code}</span>
+                    {results[id] ? <ResultLine result={results[id]} /> : <span className="s w ln">Chưa giao</span>}
                   </span>
                 </div>
               ))}

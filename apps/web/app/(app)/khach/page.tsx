@@ -13,6 +13,7 @@ import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { SearchBox } from '@/components/ui/search-box';
 import { apiSend, errorMessage } from '@/lib/api-client';
+import { useListStart } from '@/lib/use-list-start';
 import { usePages } from '@/lib/use-pages';
 import { useRemembered } from '@/lib/use-remembered';
 
@@ -32,6 +33,7 @@ export default function CustomersPage() {
   const [problem, setProblem] = useState('');
   const query = new URLSearchParams({ search, filter });
   const { data, error, loading, hasMore, loadingMore, more, reload } = usePages(`/customers?${query}`, customerListSchema);
+  const list = useListStart(`${query} ${error || problem}`);
 
   async function retryLinks() {
     setProblem('');
@@ -52,8 +54,8 @@ export default function CustomersPage() {
   return (
     <>
       <ScreenHeader title="Sổ khách" subtitle={data && `${data.total} khách`} />
-      <div className="pad" style={{ display: 'grid', gap: 12, paddingBottom: 12 }}>
-        <div className="row">
+      <div className="scroll" aria-busy={loading}>
+        <div className="pad row">
           <ButtonLink variant="outline" href="/khach/nhap" style={{ padding: '0 10px' }}>
             <Icon name="file" />
             Nhập Excel
@@ -63,64 +65,66 @@ export default function CustomersPage() {
             Thêm khách
           </ButtonLink>
         </div>
-        <SearchBox label="Tìm khách" placeholder="Tên, số điện thoại, địa chỉ" initial={search} onSearch={setSearch} />
-        <Chips label="Lọc khách" value={filter} options={options} onValue={setFilter} />
-      </div>
-      <div className="scroll list" aria-busy={loading}>
-        {(opening > 0 || (data?.waitingLinks ?? 0) > 0) && (
-          <div className="pad" style={{ paddingTop: 12, paddingBottom: 12 }}>
-            {opening ? (
-              <OpenLinks waiting={opening} onDone={reload} />
-            ) : (
-              <div className="tip">
-                <Icon name="pin" />
-                <span>
-                  Còn {data!.waitingLinks} link chưa lấy tọa độ.{' '}
-                  <button type="button" className="lk" onClick={() => setOpening(data!.waitingLinks)}>
-                    Lấy tiếp
-                  </button>
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-        {(error || problem) && (
-          <div className="pad" style={{ paddingTop: 12 }} role="alert">
-            <Notice icon="warn">
-              {error || problem}{' '}
-              <button type="button" className="lk" onClick={reload}>
-                Thử lại
+        <div className="pad finder">
+          <SearchBox label="Tìm khách" placeholder="Tên, số điện thoại, địa chỉ" initial={search} onSearch={setSearch} />
+          <Chips label="Lọc khách" value={filter} options={options} onValue={setFilter} />
+        </div>
+        <div ref={list} className="list">
+          {(opening > 0 || (data?.waitingLinks ?? 0) > 0) && (
+            <div className="pad" style={{ paddingTop: 12, paddingBottom: 12 }}>
+              {opening ? (
+                <OpenLinks waiting={opening} onDone={reload} />
+              ) : (
+                <div className="tip">
+                  <Icon name="pin" />
+                  <span>
+                    Còn {data!.waitingLinks} link chưa lấy tọa độ.{' '}
+                    <button type="button" className="lk" onClick={() => setOpening(data!.waitingLinks)}>
+                      Lấy tiếp
+                    </button>
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+          {(error || problem) && (
+            <div className="pad" style={{ paddingTop: 12 }} role="alert">
+              <Notice icon="warn">
+                {error || problem}{' '}
+                <button type="button" className="lk" onClick={reload}>
+                  Thử lại
+                </button>
+              </Notice>
+            </div>
+          )}
+          {filter === 'check-link' && data && data.total > 0 && (
+            <p className="pad s mut" style={{ paddingTop: 12 }}>
+              Mở từng khách để chọn lại vị trí.{' '}
+              <button type="button" className="lk" onClick={retryLinks}>
+                Mở lại các link hỏng
               </button>
-            </Notice>
-          </div>
-        )}
-        {filter === 'check-link' && data && data.total > 0 && (
-          <p className="pad s mut" style={{ paddingTop: 12 }}>
-            Mở từng khách để chọn lại vị trí.{' '}
-            <button type="button" className="lk" onClick={retryLinks}>
-              Mở lại các link hỏng
-            </button>
-          </p>
-        )}
-        {data?.items.map((customer) => (
-          <Link key={customer.id} className="tr" href={`/khach/${customer.id}`}>
-            <CustomerSummary customer={customer} trailing={<Icon name="next" />} />
-          </Link>
-        ))}
-        {data && data.items.length === 0 && !error && (
-          <p className="pad mut" style={{ paddingTop: 20 }}>
-            {search
-              ? 'Không có khách nào khớp. Thử gõ ít chữ hơn, hoặc gõ số điện thoại.'
-              : filter === 'all'
-                ? 'Chưa có khách nào. Nhập file khách từ KiotViet, hoặc thêm từng khách.'
-                : 'Không có khách nào trong mục này.'}
-          </p>
-        )}
-        {hasMore && (
-          <Button variant="text" onClick={more} disabled={loadingMore}>
-            {loadingMore ? 'Đang tải' : 'Xem thêm'}
-          </Button>
-        )}
+            </p>
+          )}
+          {data?.items.map((customer) => (
+            <Link key={customer.id} className="tr" href={`/khach/${customer.id}`}>
+              <CustomerSummary customer={customer} trailing={<Icon name="next" />} />
+            </Link>
+          ))}
+          {data && data.items.length === 0 && !error && (
+            <p className="pad mut" style={{ paddingTop: 20 }}>
+              {search
+                ? 'Không có khách nào khớp. Thử gõ ít chữ hơn, hoặc gõ số điện thoại.'
+                : filter === 'all'
+                  ? 'Chưa có khách nào. Nhập file khách từ KiotViet, hoặc thêm từng khách.'
+                  : 'Không có khách nào trong mục này.'}
+            </p>
+          )}
+          {hasMore && (
+            <Button variant="text" onClick={more} disabled={loadingMore}>
+              {loadingMore ? 'Đang tải' : 'Xem thêm'}
+            </Button>
+          )}
+        </div>
       </div>
       <TabBar />
     </>

@@ -169,13 +169,17 @@ it('ends a trip: what was not delivered waits again, and the trip still shows it
   await start();
   await send(event('HD1', 'delivered'));
   await send(event('HD3', 'rescheduled'));
+  // Coming back at the end of the way still has to be done.
+  await send(event('HD4', 'retry_end'));
+  expect((await driver('GET', '/trips')).json().open[0]).toMatchObject({ invoices: 4, settled: 2 });
+  expect(await detail()).toMatchObject({ invoices: 4, settled: 2 });
   expect((await complete([])).json().error.code).toBe('VERSION_CONFLICT');
   ok(await complete(['HD2', 'HD4']));
   ok(await complete(['HD2', 'HD4']));
   expect(await Promise.all(['HD1', 'HD2', 'HD3', 'HD4'].map(statusOf))).toEqual(['delivered', 'waiting', 'waiting', 'waiting']);
   expect((await t.invoiceOf('HD3'))!.deliverOn).toBe('2027-01-06');
   const closed = await detail();
-  expect(closed).toMatchObject({ status: 'done', invoices: 4, stops: 3 });
+  expect(closed).toMatchObject({ status: 'done', invoices: 4, settled: null, stops: 3 });
   // Free to go along with the next trip.
   await prepare('Chuyến B', ['HD2', 'HD3']);
   expect((await detail()).items).toHaveLength(4);

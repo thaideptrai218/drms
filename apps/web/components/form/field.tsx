@@ -39,7 +39,7 @@ export function Field({ label, value, onValue, error, hint, rows, type = 'text',
         <label htmlFor={id}>{label}</label>
       </span>
       {rows ? (
-        <textarea {...shared} name={input.name} rows={rows} onChange={(event) => onValue(event.target.value)} />
+        <textarea {...shared} name={input.name} placeholder={input.placeholder} rows={rows} onChange={(event) => onValue(event.target.value)} />
       ) : secret ? (
         <div className="pw">
           {control}

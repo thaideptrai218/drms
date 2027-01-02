@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { formatPlace } from '@/lib/format-place';
 import { useResource } from '@/lib/use-resource';
 
 /** On paper, for when the phone is lost or empty. There is room to write down what happened. */
@@ -48,15 +49,14 @@ export default function PrintTripPage() {
                   <td className="num">{i + 1}</td>
                   <td>
                     <b>{name}</b>
-                    <span className="ln">{[phone && formatPhone(phone), address, region].filter(Boolean).join(', ')}</span>
+                    <span className="ln">{[phone && formatPhone(phone), formatPlace(address, region)].filter(Boolean).join(', ')}</span>
                     {location && <span className="ln num">{formatCoordinates(location)}</span>}
                     {customerNote && <span className="ln">{customerNote}</span>}
                   </td>
                   <td className="num">
                     {items.map(({ id: invoice, code, note }) => (
                       <span key={invoice} className="ln">
-                        {code}
-                        {note && `: ${note}`}
+                        <b className="c">{code}</b> {note}
                       </span>
                     ))}
                   </td>

@@ -22,9 +22,9 @@ export default function ReviewsPage() {
     <>
       <ScreenHeader title="Cần đối chiếu" subtitle="Hỏi người giao hoặc khách rồi chọn kết quả đúng" back="/chuyen" />
       <div className="scroll pad stack">
-        <div className="chips">
+        <div className="seg" role="group" aria-label="Đã xử lý hay chưa">
           {(Object.keys(STATES) as State[]).map((each) => (
-            <button key={each} type="button" className="chip" aria-pressed={state === each} onClick={() => setState(each)}>
+            <button key={each} type="button" aria-pressed={state === each} onClick={() => setState(each)}>
               {STATES[each]}
             </button>
           ))}

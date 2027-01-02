@@ -52,6 +52,13 @@ export default function SettingsPage() {
       <ScreenHeader title="Cài đặt" subtitle={`${me.name}, ${ROLE_LABEL[me.role]}`} back="/chuyen" />
       <div className="scroll pad">
         <div className="stack">
+          <div className="set">
+            <Link href="/bao-cao">
+              <Icon name="list" />
+              <h3 className="g">Báo cáo giao hàng</h3>
+              <Icon name="next" />
+            </Link>
+          </div>
           {me.role !== 'driver' && (
             <div className="set">
               {RECORDS.map(({ href, label, icon }) => (

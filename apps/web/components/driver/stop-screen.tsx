@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { KmStone } from '@/components/ui/km-stone';
 import { Notice } from '@/components/ui/notice';
+import { formatPlace } from '@/lib/format-place';
 import { clockIn } from '@/lib/format-route';
 import { minutesHome, openInvoices } from '@/lib/offline/driver-view';
 import { useToast } from '@/lib/toast';
@@ -58,6 +59,7 @@ export function StopScreen({ driving, stop }: { driving: Driving; stop: DriverSt
             <p className="num g">
               <b style={{ fontSize: 22 }}>{count.delivered}</b>
               <span className="mut"> / {count.total} đơn đã giao</span>
+              {count.back > 0 && <span className="s mut ln">{count.back} đơn không giao hôm nay</span>}
             </p>
             <button type="button" className="lk" onClick={() => show('ca-tuyen')}>
               Cả tuyến
@@ -78,14 +80,11 @@ export function StopScreen({ driving, stop }: { driving: Driving; stop: DriverSt
           )}
         </div>
         <section className="hero">
-          <div className="pic">
+          <div className={stop.photo ? 'pic' : 'pic none'}>
             {stop.photo ? (
               <ShopPhoto key={stop.photo} userId={driver.id} customerId={stop.customerId} photo={stop.photo} />
             ) : (
-              <span className="shot" style={{ height: '100%', borderRadius: 0, justifyContent: 'center', paddingBottom: 40 }}>
-                <Icon name="cam" />
-                <b>Chưa có ảnh cửa hàng</b>
-              </span>
+              'Chưa có ảnh cửa hàng'
             )}
           </div>
           <div className="pad" style={{ paddingBottom: 18 }}>
@@ -109,7 +108,7 @@ export function StopScreen({ driving, stop }: { driving: Driving; stop: DriverSt
               <div>
                 <dt>Địa chỉ</dt>
                 <dd>
-                  {[stop.address, stop.region].filter(Boolean).join(', ') || 'Chưa có'}
+                  {formatPlace(stop.address, stop.region) || 'Chưa có'}
                   <button type="button" className="lk ln" onClick={copy}>
                     Chép tọa độ
                   </button>

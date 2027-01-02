@@ -2,6 +2,7 @@
 
 import { type CustomerListItem, formatPhone } from '@drms/shared';
 import type { ReactNode } from 'react';
+import { formatPlace } from '@/lib/format-place';
 import { CustomerPhoto } from './customer-photo';
 
 /** What one customer looks like in the book and when choosing. */
@@ -12,7 +13,7 @@ export function CustomerSummary({ customer, trailing }: { customer: CustomerList
       <CustomerPhoto customerId={id} photo={photo} />
       <span className="g">
         <b className="ln">{name}</b>
-        <span className="s mut ln">{[address, region].filter(Boolean).join(', ') || 'Chưa có địa chỉ'}</span>
+        <span className="s mut ln">{formatPlace(address, region) || 'Chưa có địa chỉ'}</span>
         {phone && <span className="s mut num ln">{formatPhone(phone)}</span>}
         {linkState === 'conflict' ? (
           <span className="s w ln">Link vị trí khác chỗ đã lưu</span>
