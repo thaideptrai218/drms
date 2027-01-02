@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type ColumnMapping,
   customerListSchema,
   formatDate,
   type ImportItem,
@@ -8,6 +9,7 @@ import {
   importPreviewSchema,
   type ImportSummary,
   importSummarySchema,
+  MissingColumnsError,
   readCustomerTable,
   readInvoiceTable,
   SheetError,
@@ -24,7 +26,9 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { apiCall, apiGet, errorMessage } from '@/lib/api-client';
 import { readExcel } from '@/lib/excel-reader';
 import { countChanges } from '@/lib/import-groups';
+import { readLocal, removeLocal, writeLocal } from '@/lib/local-store';
 import { useResource } from '@/lib/use-resource';
+import { ColumnMatcher } from './column-matcher';
 import { ImportItems } from './import-items';
 
 const summariesSchema = importSummarySchema.array();
@@ -52,15 +56,18 @@ interface Chosen {
   /** Lines in the file; an invoice has one per product. */
   lines: number;
   items: ImportItem[];
+  file: File;
+  /** Columns were matched by a person, now or an earlier time. */
+  mapped: boolean;
 }
 
-async function readFile(file: File, kind: ImportKind): Promise<Omit<Chosen, 'items'>> {
+async function readFile(file: File, kind: ImportKind, mapping: ColumnMapping): Promise<Pick<Chosen, 'rows' | 'lines'>> {
   if (kind === 'customers') {
-    const rows = await readExcel(file, readCustomerTable);
-    return { fileName: file.name, rows, lines: rows.length };
+    const rows = await readExcel(file, (table) => readCustomerTable(table, mapping));
+    return { rows, lines: rows.length };
   }
-  const lines = await readExcel(file, readInvoiceTable);
-  return { fileName: file.name, rows: uniqueInvoiceRows(lines), lines: lines.length };
+  const lines = await readExcel(file, (table) => readInvoiceTable(table, mapping));
+  return { rows: uniqueInvoiceRows(lines), lines: lines.length };
 }
 
 /** Choose a file, see what it would do, answer its questions, then import. */
@@ -71,6 +78,8 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
   const [done, setDone] = useState<{ summary: ImportSummary; waitingLinks: number }>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const [matching, setMatching] = useState<{ file: File; missing: MissingColumnsError; before: ColumnMapping }>();
+  const memory = `cot-${kind}`;
 
   async function attempt(work: () => Promise<void>) {
     setBusy(true);
@@ -88,15 +97,36 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
     const input = event.target;
     const file = input.files?.[0];
     if (!file) return;
-    void attempt(async () => {
-      const read = await readFile(file, kind);
-      const { items } = await apiCall(`/imports/${kind}/preview`, importPreviewSchema, { method: 'POST', body: { rows: read.rows } });
-      setAnswers({});
-      setChosen({ ...read, items });
-    }).finally(() => {
+    void attempt(async () => openFile(file, (await readLocal<ColumnMapping>(memory)) ?? {})).finally(() => {
       input.value = '';
     });
   }
+
+  /** Files of KiotViet need no mapping; for others it is the remembered one, or a person is asked. */
+  async function openFile(file: File, mapping: ColumnMapping) {
+    let read: Pick<Chosen, 'rows' | 'lines'>;
+    let mapped = false;
+    try {
+      read = await readFile(file, kind, {});
+    } catch (missing) {
+      if (!(missing instanceof MissingColumnsError)) throw missing;
+      const matched = await readFile(file, kind, mapping).catch(() => undefined);
+      if (!matched) return setMatching({ file, missing, before: mapping });
+      read = matched;
+      mapped = true;
+    }
+    const { items } = await apiCall(`/imports/${kind}/preview`, importPreviewSchema, { method: 'POST', body: { rows: read.rows } });
+    setAnswers({});
+    setMatching(undefined);
+    setChosen({ ...read, mapped, items, file, fileName: file.name });
+  }
+
+  const matchAgain = (file: File) =>
+    attempt(async () => {
+      await removeLocal(memory);
+      setChosen(undefined);
+      await openFile(file, {});
+    });
 
   const save = ({ fileName, rows }: Chosen) =>
     attempt(async () => {
@@ -114,7 +144,7 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
   );
   const picker = (label: string, className: string) => (
     <label className={`${className} picker`}>
-      <input className="hide" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} onChange={choose} />
+      <input className="hide" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} onChange={choose} />
       <Icon name="file" />
       {label}
     </label>
@@ -149,6 +179,16 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
     );
   }
 
+  if (matching) {
+    const { file, missing, before } = matching;
+    const match = (mapping: ColumnMapping) =>
+      attempt(async () => {
+        await writeLocal(memory, mapping);
+        await openFile(file, mapping);
+      });
+    return <ColumnMatcher key={file.name} fileName={file.name} missing={missing} initial={before} busy={busy} onBack={() => setMatching(undefined)} onDone={match} />;
+  }
+
   if (!chosen) {
     return (
       <>
@@ -160,12 +200,12 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
             <RecentImports kind={kind} />
           </div>
         </div>
-        <div className="dock">{picker(busy ? 'Đang đọc file' : 'Chọn file Excel', 'b go')}</div>
+        <div className="dock">{picker(busy ? 'Đang đọc file' : 'Chọn file Excel hoặc CSV', 'b go')}</div>
       </>
     );
   }
 
-  const { items, lines, fileName } = chosen;
+  const { items, lines, fileName, file, mapped } = chosen;
   const questions = items.filter((item) => item.question);
   const open = questions.filter((item) => answers[item.code] === undefined).length;
   // Keeping the old customer, or the invoice in its trip, changes nothing.
@@ -175,6 +215,14 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
       <ScreenHeader title={title} subtitle={kind === 'customers' ? `${fileName}, ${lines} dòng` : fileName} back={list} />
       <div className="scroll pad">
         <div className="stack">
+          {mapped && (
+            <Notice icon="file">
+              Đọc theo cách ghép cột của bạn.{' '}
+              <button type="button" className="lk" disabled={busy} onClick={() => matchAgain(file)}>
+                Ghép lại
+              </button>
+            </Notice>
+          )}
           {kind === 'invoices' && (
             <p>
               <b>{lines} dòng hàng</b> gộp thành <b>{items.length} hóa đơn</b>

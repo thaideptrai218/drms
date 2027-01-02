@@ -24,8 +24,8 @@ export function readCellDate(value: unknown): string | null {
   if (typeof value === 'number') return value > 20_000 && value < 80_000 ? iso(new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * DAY_MS)) : null;
   if (typeof value !== 'string') return null;
   const match = /^\s*(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(value);
-  if (!match) return null;
-  const text = `${match[3]}-${match[2]!.padStart(2, '0')}-${match[1]!.padStart(2, '0')}`;
+  const text = match ? `${match[3]}-${match[2]!.padStart(2, '0')}-${match[1]!.padStart(2, '0')}` : /^\s*(\d{4}-\d{2}-\d{2})(?!\d)/.exec(value)?.[1];
+  if (!text) return null;
   // Rejects 31/02, which Date would move to March.
   return iso(new Date(`${text}T00:00:00Z`)) === text ? text : null;
 }

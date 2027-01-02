@@ -1,16 +1,19 @@
-import type { DeliveryCounts, DeliveryReport, FailReason, Outcome, ReportQuery, TripStatus } from '@drms/shared';
+import { type DeliveryCounts, type DeliveryReport, FAIL_REASON, type FailReason, type Outcome, type ReportQuery, type TripStatus, writeCsv } from '@drms/shared';
 import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
 import type { Actor, Tx } from '../auth/with-actor.ts';
-import { deliveryEvents, invoices, tripInvoices, trips, users } from '../db/schema/index.ts';
+import { customers, deliveryEvents, invoices, tripInvoices, trips, users } from '../db/schema/index.ts';
 import { isCarried } from '../trips/trip-items.ts';
 
 /** One invoice on one trip, with what came of it there. */
 export interface Attempt {
   trip: { id: string; name: string; date: string; status: TripStatus; driver: { id: string; name: string } };
   invoiceId: string;
+  code: string;
+  customer: string;
   needsReview: boolean;
   outcome: Outcome | null;
   reason: FailReason | null;
+  date: string | null;
 }
 
 const KIND = { delivered: 'delivered', failed: 'failed', retry_end: 'retry', rescheduled: 'rescheduled', postponed: 'postponed', pending: 'open' } as const;
@@ -41,6 +44,7 @@ export async function readAttempts(tx: Tx, actor: Actor, { from, to, driverId }:
       invoiceId: deliveryEvents.invoiceId,
       outcome: deliveryEvents.outcome,
       reason: deliveryEvents.reason,
+      date: deliveryEvents.date,
     })
     .from(deliveryEvents)
     .innerJoin(trips, eq(trips.id, deliveryEvents.tripId))
@@ -48,16 +52,17 @@ export async function readAttempts(tx: Tx, actor: Actor, { from, to, driverId }:
     .orderBy(asc(deliveryEvents.tripId), asc(deliveryEvents.invoiceId), desc(deliveryEvents.seq));
   const results = new Map(events.map((event) => [`${event.tripId} ${event.invoiceId}`, event]));
   const rows = await tx
-    .select({ trip: trips, driver: { id: users.id, name: users.name }, invoiceId: tripInvoices.invoiceId, needsReview: invoices.needsReview })
+    .select({ trip: trips, driver: { id: users.id, name: users.name }, invoiceId: tripInvoices.invoiceId, code: invoices.code, customer: customers.name, needsReview: invoices.needsReview })
     .from(trips)
     .innerJoin(users, eq(users.id, trips.assigneeId))
     .innerJoin(tripInvoices, and(eq(tripInvoices.tripId, trips.id), isCarried))
     .innerJoin(invoices, eq(invoices.id, tripInvoices.invoiceId))
+    .innerJoin(customers, eq(customers.id, invoices.customerId))
     .where(wanted)
     .orderBy(desc(trips.date), desc(trips.startedAt), asc(invoices.code));
-  return rows.map(({ trip: { id, name, date, status }, driver, invoiceId, needsReview }) => {
-    const result = results.get(`${id} ${invoiceId}`);
-    return { trip: { id, name, date, status, driver }, invoiceId, needsReview, outcome: result?.outcome ?? null, reason: result?.reason ?? null };
+  return rows.map(({ trip: { id, name, date, status }, driver, ...invoice }) => {
+    const result = results.get(`${id} ${invoice.invoiceId}`);
+    return { trip: { id, name, date, status, driver }, ...invoice, outcome: result?.outcome ?? null, reason: result?.reason ?? null, date: result?.date ?? null };
   });
 }
 
@@ -78,4 +83,25 @@ export async function readDeliveryReport(tx: Tx, actor: Actor, query: ReportQuer
     needsReview: [...final.values()].filter(({ needsReview }) => needsReview).length,
     trips: [...byTrip.values()].map((each) => ({ ...each[0]!.trip, counts: count(each) })),
   };
+}
+
+const RESULT: Record<keyof Omit<DeliveryCounts, 'total'>, string> = {
+  delivered: 'Đã giao',
+  failed: 'Mang về kho',
+  retry: 'Giao lại cuối tuyến, chưa xong',
+  rescheduled: 'Hẹn ngày khác',
+  postponed: 'Để hôm khác',
+  open: 'Chưa có kết quả',
+};
+
+/** One line per invoice and trip, for a spreadsheet. Without phone numbers and addresses. */
+export async function writeDeliveryCsv(tx: Tx, actor: Actor, query: ReportQuery) {
+  const attempts = await readAttempts(tx, actor, query);
+  return writeCsv([
+    ['Ngày chuyến', 'Chuyến', 'Người giao', 'Mã hóa đơn', 'Khách', 'Kết quả', 'Lý do', 'Ngày hẹn', 'Cần đối chiếu'],
+    ...attempts.map(({ trip, code, customer, outcome, reason, date, needsReview }) => [
+      ...[trip.date, trip.name, trip.driver.name, code, customer, RESULT[KIND[outcome ?? 'pending']]],
+      ...[reason ? FAIL_REASON[reason] : '', date ?? '', needsReview ? 'Có' : ''],
+    ]),
+  ]);
 }

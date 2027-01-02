@@ -10,6 +10,7 @@ Trình duyệt chỉ nói chuyện với tên miền web; API đứng sau rewrit
 ## Nguyên tắc
 
 - **Quyền kiểm ở server.** Mỗi route khai báo `config.access`, thiếu thì server không khởi động. Người dùng được đọc lại từ database ở mỗi lần gọi, nên khóa tài khoản có tác dụng ngay.
+- **Database chặn lần hai (RLS).** `withActor` mở giao dịch, đổi sang vai `drms_app` và ghi tên người dùng vào đó. Không có tên thì không thấy dòng nào. Bảng mới phải có policy, thiếu thì test báo. Quyền của vai được cấp sau mỗi lần migrate (`db/app-role.ts`).
 - **Kết quả giao chỉ thêm, không sửa.** `delivery_events` giữ mọi lần báo. Kết quả của một tờ trong một chuyến là sự kiện `applied` cuối cùng. Sửa sai là thêm một sự kiện có lý do.
 - **Trái nhau thì người quyết.** Kết quả trái với kết quả đã có, hoặc đến khi chuyến đã đóng, được ghi lại và đánh dấu cần đối chiếu, không tự đè.
 - **Chia tờ vào chuyến lần lượt.** Mọi việc quyết định tờ nào ở chuyến nào khóa dòng của tổ chức trước (`takeTurns`), và chỉ mục duy nhất chặn một tờ ở hai chuyến.

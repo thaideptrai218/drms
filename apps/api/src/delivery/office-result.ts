@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { OfficeResult, Review } from '@drms/shared';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, max } from 'drizzle-orm';
 import type { Actor, Tx } from '../auth/with-actor.ts';
 import { takeTurns } from '../db/save-guard.ts';
 import { customers, deliveryEvents, invoices, tripInvoices } from '../db/schema/index.ts';
@@ -70,19 +70,30 @@ export async function recordOfficeResult(tx: Tx, actor: Actor, tripId: string, {
   await writeAudit(tx, actor, { action: 'office-result', entityType: 'invoice', entityId: invoiceId, detail: { tripId, outcome } });
 }
 
-/** Invoices whose results contradict each other, with everything that was said about them. */
-export async function listReviews(tx: Tx, actor: Actor): Promise<Review[]> {
+const SETTLED_SHOWN = 50;
+
+/** Invoices whose results contradict each other, or did, with everything that was said about them. */
+export async function listReviews(tx: Tx, actor: Actor, state: 'open' | 'settled'): Promise<Review[]> {
+  const settled = state === 'settled';
+  const doubted = tx
+    .select({ id: deliveryEvents.invoiceId, last: max(deliveryEvents.seq).as('last') })
+    .from(deliveryEvents)
+    .where(and(eq(deliveryEvents.orgId, actor.orgId), inArray(deliveryEvents.verdict, ['conflict', 'late'])))
+    .groupBy(deliveryEvents.invoiceId)
+    .as('doubted');
   const rows = await tx
     .select({ id: invoices.id, code: invoices.code, customer: customers.name })
     .from(invoices)
     .innerJoin(customers, eq(customers.id, invoices.customerId))
-    .where(and(eq(invoices.orgId, actor.orgId), invoices.needsReview))
-    .orderBy(asc(invoices.code));
+    .innerJoin(doubted, eq(doubted.id, invoices.id))
+    .where(and(eq(invoices.orgId, actor.orgId), eq(invoices.needsReview, !settled)))
+    .orderBy(settled ? desc(doubted.last) : asc(invoices.code))
+    .limit(settled ? SETTLED_SHOWN : 1_000);
   const history = await readHistory(tx, rows.map(({ id }) => id));
   return rows.flatMap(({ id, code, customer }) => {
     const all = history.get(id) ?? [];
     // The trip of the newest one that did not fit is the one to decide about.
     const open = all.findLast(({ verdict }) => verdict === 'conflict' || verdict === 'late');
-    return open ? [{ invoiceId: id, code, customer, trip: open.trip, events: all.filter(({ trip }) => trip.id === open.trip.id) }] : [];
+    return open ? [{ invoiceId: id, code, customer, settled, trip: open.trip, events: all.filter(({ trip }) => trip.id === open.trip.id) }] : [];
   });
 }

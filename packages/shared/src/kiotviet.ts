@@ -58,6 +58,30 @@ export type InvoiceRow = z.infer<typeof invoiceRowSchema>;
 
 export class SheetError extends Error {}
 
+/** By field: the name of the column to read it from, or null when the file has no such column. */
+export type ColumnMapping = Readonly<Record<string, string | null>>;
+
+export interface SheetField {
+  key: string;
+  /** What KiotViet calls it. */
+  label: string;
+  need: 'always' | 'answer' | 'optional';
+}
+
+/** The file has other column names; a person can say which is which. */
+export class MissingColumnsError extends SheetError {
+  constructor(
+    message: string,
+    readonly headers: string[],
+    readonly fields: SheetField[],
+  ) {
+    super(message);
+  }
+}
+
+/** Without these there is nothing to import. Other required columns may be missing when a person says so. */
+const ALWAYS = ['code', 'name', 'date', 'customerCode'];
+
 const text = (value: unknown) => (value === null || value === undefined ? '' : value instanceof Date ? '' : String(value)).trim().slice(0, 2_000);
 
 /** Finds columns by name, since KiotViet lets people reorder and hide them. */
@@ -65,11 +89,22 @@ function readTable<Key extends string>(
   table: readonly (readonly unknown[])[],
   columns: Record<Key, string>,
   required: readonly NoInfer<Key>[],
+  mapping: ColumnMapping,
 ) {
   const header = (table[0] ?? []).map((name) => normalizeName(text(name)));
-  const at = (key: Key) => header.indexOf(normalizeName(columns[key]));
-  const missing = required.filter((key) => at(key) < 0).map((key) => `"${columns[key]}"`);
-  if (missing.length) throw new SheetError(`File thiếu cột ${missing.join(', ')}. Xuất lại từ KiotViet và giữ nguyên các cột.`);
+  const at = (key: Key) => {
+    const own = header.indexOf(normalizeName(columns[key]));
+    const named = mapping[key];
+    return own < 0 && named ? header.indexOf(normalizeName(named)) : own;
+  };
+  const allowed = (key: Key) => mapping[key] === null && !ALWAYS.includes(key);
+  const missing = required.filter((key) => at(key) < 0 && !allowed(key)).map((key) => `"${columns[key]}"`);
+  if (missing.length) {
+    const headers = [...new Set((table[0] ?? []).map(text).filter(Boolean))];
+    const need = (key: Key) => (!required.includes(key) ? 'optional' : ALWAYS.includes(key) ? 'always' : 'answer');
+    const fields = (Object.keys(columns) as Key[]).map((key) => ({ key, label: columns[key], need: need(key) }) as const);
+    throw new MissingColumnsError(`File thiếu cột ${missing.join(', ')}.`, headers, fields);
+  }
   const body = table.slice(1);
   if (body.length > MAX_IMPORT_ROWS) {
     throw new SheetError(`File có ${body.length} dòng, tối đa ${MAX_IMPORT_ROWS}. Xuất ít ngày hơn rồi nhập từng file.`);
@@ -84,16 +119,16 @@ function readTable<Key extends string>(
 const has = (table: readonly (readonly unknown[])[], column: string) =>
   (table[0] ?? []).some((name) => normalizeName(text(name)) === normalizeName(column));
 
-export function readCustomerTable(table: readonly (readonly unknown[])[]): CustomerRow[] {
+export function readCustomerTable(table: readonly (readonly unknown[])[], mapping: ColumnMapping = {}): CustomerRow[] {
   if (has(table, INVOICE_COLUMNS.code)) throw new SheetError('Đây là file hóa đơn. Mở tab Hóa đơn rồi chọn Nhập Excel.');
-  return readTable(table, CUSTOMER_COLUMNS, REQUIRED.customers).map(({ line, texts }) => ({ row: line, ...texts }));
+  return readTable(table, CUSTOMER_COLUMNS, REQUIRED.customers, mapping).map(({ line, texts }) => ({ row: line, ...texts }));
 }
 
-export function readInvoiceTable(table: readonly (readonly unknown[])[]): InvoiceRow[] {
+export function readInvoiceTable(table: readonly (readonly unknown[])[], mapping: ColumnMapping = {}): InvoiceRow[] {
   if (!has(table, INVOICE_COLUMNS.code) && has(table, CUSTOMER_COLUMNS.region)) {
     throw new SheetError('Đây là file khách. Mở tab Khách rồi chọn Nhập Excel.');
   }
-  return readTable(table, INVOICE_COLUMNS, REQUIRED.invoices).map(({ line, texts, value }) => ({
+  return readTable(table, INVOICE_COLUMNS, REQUIRED.invoices, mapping).map(({ line, texts, value }) => ({
     row: line,
     ...texts,
     date: readCellDate(value('date')) ?? '',

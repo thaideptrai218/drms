@@ -36,7 +36,7 @@ Xây DRMS từ số 0 theo [SRS](../../docs/requirements/drms-mvp-requirements.m
 | 7 | [Pilot trip and backup](./phase-07-pilot-trip-and-backup.md) | Code xong (02/01/2027), chờ khóa sao lưu và chuyến thử thật |
 | 8 | [Mid-trip route changes](./phase-08-mid-trip-route-changes.md) | Code xong (02/01/2027), chờ duyệt màn hình và chạy thử thật |
 | 9 | [Report and go-live](./phase-09-report-and-go-live.md) | Code xong (02/01/2027), chờ chuyến thật |
-| 10 | [Remaining MUST items](./phase-10-remaining-must-items.md) | Pending |
+| 10 | [Remaining MUST items](./phase-10-remaining-must-items.md) | Xong bước 1-3 (02/01/2027), bước 4-5 chờ chủ dự án |
 
 ## Dependencies
 

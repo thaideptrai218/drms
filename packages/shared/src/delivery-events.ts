@@ -125,10 +125,13 @@ export const reviewSchema = z.object({
   invoiceId: z.uuid(),
   code: z.string(),
   customer: z.string(),
+  /** An admin has decided. */
+  settled: z.boolean(),
   /** The trip the results are about. */
   trip: z.object({ id: z.uuid(), name: z.string() }),
   events: z.array(eventHistorySchema),
 });
 export type Review = z.infer<typeof reviewSchema>;
 export const reviewsSchema = z.array(reviewSchema);
+export const reviewQuerySchema = z.object({ state: z.enum(['open', 'settled']).default('open') });
 export const historySchema = z.array(eventHistorySchema);

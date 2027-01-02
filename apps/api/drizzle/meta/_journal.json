@@ -57,6 +57,20 @@
       "when": 1798842622959,
       "tag": "0007_postponed",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798843858386,
+      "tag": "0008_row_level_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798863183740,
+      "tag": "0009_calendar_and_routing_cap",
+      "breakpoints": true
     }
   ]
 }

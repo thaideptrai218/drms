@@ -9,6 +9,7 @@ import { loggerOptions } from './http/logger-options.ts';
 import { createLinkOpener, type OpenMapsLink } from './links/open-maps-link.ts';
 import type { RoutingProvider } from './routing/routing-provider.ts';
 import { authRoutes } from './routes/auth.ts';
+import { calendarRoutes } from './routes/calendar.ts';
 import { customerRoutes } from './routes/customers.ts';
 import { deliveryRoutes } from './routes/delivery.ts';
 import { healthRoutes } from './routes/health.ts';
@@ -16,6 +17,7 @@ import { importRoutes } from './routes/imports.ts';
 import { invoiceRoutes } from './routes/invoices.ts';
 import { regionRoutes } from './routes/regions.ts';
 import { reportRoutes } from './routes/reports.ts';
+import { routingUsageRoutes } from './routes/routing-usage.ts';
 import { tripRoutes } from './routes/trips.ts';
 import { userRoutes } from './routes/users.ts';
 import { vehicleRoutes } from './routes/vehicles.ts';
@@ -56,6 +58,8 @@ export async function buildApp({ db, logLevel, logStream, openLink = createLinkO
     tripRoutes(db, openLink, routing),
     deliveryRoutes(db, routing),
     reportRoutes(db),
+    calendarRoutes(db),
+    routingUsageRoutes(db, Boolean(routing)),
   ];
   for (const plugin of routes) await app.register(plugin, { prefix: '/api' });
   return app;

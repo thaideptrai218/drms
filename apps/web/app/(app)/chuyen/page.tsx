@@ -3,6 +3,7 @@
 import { reviewsSchema, TRIP_STATUS, tripListSchema, type TripSummary, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { TabBar } from '@/components/tab-bar';
+import { UsageNotice } from '@/components/trips/usage-notice';
 import { ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
@@ -38,6 +39,7 @@ export default function TripsPage() {
           </Notice>
         )}
         {me.role !== 'driver' && <ReviewsLink />}
+        {me.role !== 'driver' && <UsageNotice />}
         {data?.open.map(card)}
         {data && !data.open.length && <p className="mut">Chưa có chuyến nào đang soạn. Bấm Tạo chuyến để bắt đầu.</p>}
         {data && data.closed.length > 0 && (

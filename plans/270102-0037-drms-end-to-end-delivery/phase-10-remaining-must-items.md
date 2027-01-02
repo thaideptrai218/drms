@@ -1,7 +1,7 @@
 ---
 phase: 10
 title: "Remaining MUST items"
-status: pending
+status: in-progress
 priority: P2
 dependencies: [9]
 ---
@@ -42,6 +42,20 @@ Hoàn tất các mục MUST đã hẹn đợt 2, ưu tiên theo những gì ch�
 ## Success Criteria
 - [ ] AC-14, AC-20 đạt; chạy lại toàn bộ AC-01 đến AC-20
 - [ ] Mọi FR MUST có ít nhất một test, hoặc có ghi nhận chủ dự án đồng ý lùi
+
+## Kết quả (02/01/2027)
+
+Bước 1 đến 3 đã code và có test:
+- Đối chiếu: lọc theo đã xử lý hay chưa, trái nhau hay gửi muộn. Giữ ở `/doi-chieu`, không tạo thêm `cai-dat/xung-dot`.
+- RLS trên mọi bảng, mặc định từ chối. API đổi sang vai `drms_app` trong từng giao dịch, nên không cần chuỗi kết nối mới. Database tự chặn: đọc dữ liệu tổ chức khác, tài xế sửa chuyến người khác, ghi kết quả thay người khác, sửa hoặc xóa lịch sử. **Không** chặn tài xế đọc tên chuyến của người khác, vì app cần hiện "tờ này đang ở chuyến của ai"; phần đó vẫn do API lo. Đăng nhập và đếm lượt Google chạy bằng quyền chủ database.
+- Lịch giao: thứ trong tuần theo khu vực, ngày nghỉ, ngày giao thêm. Chỉ gợi ý, không chặn.
+- Nhập CSV, ghép cột và nhớ cách ghép trên máy đó.
+- Cảnh báo 50, 80, 95% và trần lượt Google. Không đặt được quá 5.000 là mức miễn phí, nên chưa có đường nào phát sinh tiền. Màn ở `cai-dat/luot-google`.
+- Xuất CSV báo cáo, chặn công thức, không có số điện thoại và địa chỉ.
+
+Bước 4: có [bảng so sánh](./reports/routing-provider-comparison.md), **chờ chủ dự án chọn**. Chưa viết adapter thứ hai và bộ xếp ba mức.
+
+Chưa làm: đếm số lượt mở bản đồ (FR-039); AC-14 phần nhà cung cấp B; AC-20 và lượt chạy lại toàn bộ AC cần chuyến thật.
 
 ## Risk Assessment
 FR-019 và FR-038 có thể không làm được với chi phí 0 đồng. Khi tới bước 4, chủ dự án chọn: trả phí, tự host, hoặc bỏ hai mục này.

@@ -69,6 +69,12 @@ const ROUTES: [string, readonly Role[]][] = [
   ['POST /trips/:id/drive/return', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/complete', ['admin', 'warehouse', 'driver']],
   ['GET /reports/delivery', ['admin', 'warehouse', 'driver']],
+  ['GET /reports/delivery.csv', ['admin', 'warehouse', 'driver']],
+  ['GET /calendar', ['admin', 'warehouse', 'driver']],
+  ['POST /calendar', ['admin']],
+  ['DELETE /calendar/:id', ['admin']],
+  ['GET /routing/usage', ['admin', 'warehouse']],
+  ['PUT /routing/cap', ['admin']],
   ['GET /reviews', ['admin', 'warehouse']],
   ['GET /invoices/:id/history', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/results', ['admin']],
@@ -77,7 +83,7 @@ const ROUTES: [string, readonly Role[]][] = [
   ['POST /scan/open-link', ['admin', 'warehouse', 'driver']],
 ];
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
-const addressOf = (path: string) => path.replace(/:\w+/g, ID).replace(/^\/imports$/, '/imports?kind=invoices').replace(/^\/reports\/delivery$/, '/reports/delivery?from=2027-01-01&to=2027-01-02');
+const addressOf = (path: string) => path.replace(/:\w+/g, ID).replace(/^\/imports$/, '/imports?kind=invoices').replace(/^\/reports\/.+$/, '$&?from=2027-01-01&to=2027-01-02');
 /** What an allowed person gets for an unknown id or an empty body, when it is not 200 (GET) or 400. */
 const ANSWER: Record<string, number> = {
   'GET /customers/:id': 404,
@@ -89,6 +95,7 @@ const ANSWER: Record<string, number> = {
   'GET /invoices/:id/history': 404,
   'GET /imports/:id/items': 404,
   'POST /imports/:id/undo': 404,
+  'DELETE /calendar/:id': 404,
   'GET /trips/:id': 404,
   'GET /trips/:id/drive': 404,
   'POST /trips/:id/seen': 404,
