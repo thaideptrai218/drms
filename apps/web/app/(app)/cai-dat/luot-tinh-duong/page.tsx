@@ -13,10 +13,10 @@ import { useResource } from '@/lib/use-resource';
 
 const count = new Intl.NumberFormat('vi-VN');
 
-/** How much of Google's free allowance is used this month, and where the app stops asking. */
+/** How much of the free allowance of the road service is used this month, and where the app stops asking. */
 export default function RoutingUsagePage() {
   const { data, error, retry, refresh } = useResource('/routing/usage', routingUsageSchema);
-  if (!data) return <LoadState title="Lượt tính đường Google" back="/cai-dat" error={error} retry={retry} />;
+  if (!data) return <LoadState title="Lượt tính đường" back="/cai-dat" error={error} retry={retry} />;
   return <UsageForm key={data.cap} usage={data} refresh={refresh} />;
 }
 
@@ -38,26 +38,26 @@ function UsageForm({ usage, refresh }: { usage: RoutingUsage; refresh: () => voi
   const [year, month] = usage.month.split('-');
   const share = usage.cap ? Math.min(usage.requests / usage.cap, 1) : 1;
   return (
-    <FormScreen title="Lượt tính đường Google" back="/cai-dat" submitLabel="Lưu trần" form={form} readOnly={me.role !== 'admin'}>
-      {!usage.ready && <Notice icon="warn">Máy chủ chưa có key Google nên chưa tính đường được. Tự xếp thứ tự thì vẫn dùng bình thường.</Notice>}
+    <FormScreen title="Lượt tính đường" back="/cai-dat" submitLabel="Lưu trần" form={form} readOnly={me.role !== 'admin'}>
+      {!usage.ready && <Notice icon="warn">Máy chủ chưa có key VIETMAP nên chưa tính đường được. Tự xếp thứ tự thì vẫn dùng bình thường.</Notice>}
       <section>
         <p className="num" style={{ lineHeight: 1.1 }}>
-          <b style={{ fontSize: 44 }}>{count.format(usage.requests)}</b> trên {count.format(usage.cap)} lượt
+          <b style={{ fontSize: 44 }}>{count.format(usage.requests)}</b> trên {count.format(usage.cap)} giao dịch
         </p>
         <div aria-hidden style={{ height: 10, borderRadius: 5, background: '#fff', overflow: 'hidden', margin: '12px 0' }}>
           <div style={{ width: `${share * 100}%`, height: '100%', background: level >= 80 ? 'var(--warn-i)' : 'var(--go)' }} />
         </div>
         <p className="s mut">
-          Tháng {Number(month)}/{year}. Google tính lại từ đầu vào ngày 1 tháng sau, giờ California.
+          Tháng {Number(month)}/{year}. Xếp tự động tốn khoảng 1 giao dịch cho mỗi khách. Tính lại một thứ tự có sẵn tốn ít hơn 4 đến 5 lần.
         </p>
       </section>
-      {level === 100 && <Notice icon="warn">Đã chạm trần. App không hỏi Google nữa cho tới tháng sau hoặc khi nâng trần.</Notice>}
-      {level > 0 && level < 100 && <Notice icon="warn">Đã dùng từ {level}% số lượt của tháng trở lên.</Notice>}
+      {level === 100 && <Notice icon="warn">Đã chạm trần. App không tính đường nữa cho tới tháng sau hoặc khi nâng trần.</Notice>}
+      {level > 0 && level < 100 && <Notice icon="warn">Đã dùng từ {level}% số giao dịch của tháng trở lên.</Notice>}
       <Field
         {...text('cap')}
-        label="Dừng ở bao nhiêu lượt mỗi tháng"
+        label="Dừng ở bao nhiêu giao dịch mỗi tháng"
         inputMode="numeric"
-        hint={`Google miễn phí ${count.format(FREE_REQUESTS)} lượt mỗi tháng. App không cho đặt cao hơn nên không phát sinh tiền.`}
+        hint={`VIETMAP tặng ${count.format(FREE_REQUESTS)} giao dịch, nên app không cho đặt cao hơn. Xem số còn lại trong trang quản lý của VIETMAP. Xem bản đồ tính riêng, không có trong số này.`}
       />
     </FormScreen>
   );

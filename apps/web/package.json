@@ -15,6 +15,7 @@
     "@drms/shared": "workspace:*",
     "@fontsource/barlow": "^6.0.3",
     "@fontsource/barlow-semi-condensed": "^6.0.0",
+    "@vietmap/vietmap-gl-js": "6.0.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -24,7 +25,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
-    "@types/google.maps": "3.67.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "^19.0.0",
     "fake-indexeddb": "6.2.9",

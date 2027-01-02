@@ -1,5 +1,5 @@
 import { type ComputedRoute, type ComputeRouteInput, type Coordinates, distanceM, type RouteLeg, sketchOrder } from '@drms/shared';
-import { MAX_POINTS, NoRouteError, type RoutingProvider } from './routing-provider.ts';
+import { NoRouteError, type RoutingProvider } from './routing-provider.ts';
 
 export interface PlanStop {
   id: string;
@@ -19,7 +19,7 @@ const places = (stops: readonly PlanStop[]) => stops.map(({ location }) => locat
 /** The fastest order between two places. Long lists are cut in half at a stop in the middle. */
 export async function fastest(provider: RoutingProvider, start: Coordinates, stops: PlanStop[], end: Coordinates): Promise<Part> {
   if (stops.length < 2) return { stops, legs: await provider.measure([start, ...places(stops), end]) };
-  if (stops.length <= MAX_POINTS) {
+  if (stops.length <= provider.maxPoints) {
     const { sequence, legs } = await provider.order(start, places(stops), end);
     return { stops: sequence.map((i) => stops[i]!), legs };
   }
@@ -34,7 +34,7 @@ export async function fastest(provider: RoutingProvider, start: Coordinates, sto
 /** Prices a path of any length. */
 export async function measureAll(provider: RoutingProvider, path: Coordinates[]): Promise<RouteLeg[]> {
   const legs: RouteLeg[] = [];
-  for (let from = 0; from < path.length - 1; from += MAX_POINTS + 1) legs.push(...(await provider.measure(path.slice(from, from + MAX_POINTS + 2))));
+  for (let from = 0; from < path.length - 1; from += provider.maxPoints + 1) legs.push(...(await provider.measure(path.slice(from, from + provider.maxPoints + 2))));
   return legs;
 }
 

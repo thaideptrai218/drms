@@ -9,12 +9,12 @@ export const WORTH_MINUTES = 5;
 export const MAX_ACCURACY_M = 500;
 /** Further than this from the way to the next stop, the plan no longer fits. */
 export const FAR_OFF_M = 5_000;
-/** Google is asked at most this often about one trip. */
+/** The road service is asked at most this often about one trip. */
 export const REPLAN_PAUSE_MS = 60_000;
 
 const ids = z.array(z.uuid()).max(300);
 
-/** Shown on the screen and never stored, like every figure of Google's. */
+/** Shown on the screen and never stored, like every figure of the road service. */
 export const pricedOrderSchema = z.object({ order: z.array(z.uuid()), legs: z.array(routeLegSchema), km: z.number(), minutes: z.number() });
 export type PricedOrder = z.infer<typeof pricedOrderSchema>;
 
@@ -48,7 +48,7 @@ export const returnPlanSchema = z.object({
   minutes: z.number(),
   /** False when even going home at once takes too long. */
   fits: z.boolean(),
-  /** Google's figures for what stays; null when it is a guess. */
+  /** The road service's figures for what stays; null when it is a guess. */
   next: pricedOrderSchema.nullable(),
 });
 export type ReturnPlan = z.infer<typeof returnPlanSchema>;
@@ -75,7 +75,7 @@ export function sketchFrom<T extends Place>(from: Coordinates, stops: readonly T
 
 /**
  * Leaves out the stop that costs the most time, again and again, until the rest fits. `scale` says
- * how much slower the roads were than the guess the last time Google was asked.
+ * how much slower the roads were than the guess the last time the road service was asked.
  */
 export function chooseToLeave<T extends Place>(from: Coordinates, stops: readonly T[], depot: Coordinates, budget: number, scale = 1) {
   let stay = [...stops];

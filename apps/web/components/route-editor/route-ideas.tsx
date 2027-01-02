@@ -17,9 +17,9 @@ interface RouteIdeasProps {
   onUse: () => void;
 }
 
-type Choice = 'mine' | 'google' | 'reverse' | 'regions' | 'sketch';
+type Choice = 'mine' | 'fastest' | 'reverse' | 'regions' | 'sketch';
 
-/** Other ways to drive the same stops. Google is asked when one is tapped, not before. */
+/** Other ways to drive the same stops. The road service is asked when one is tapped, not before. */
 export function RouteIdeas({ editor, stops, depot, onBack, onUse }: RouteIdeasProps) {
   const { order } = editor;
   const [choice, setChoice] = useState<Choice>('mine');
@@ -27,14 +27,14 @@ export function RouteIdeas({ editor, stops, depot, onBack, onUse }: RouteIdeasPr
   /** Answers by choice; those of the other setting of `keep` are kept too. */
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const regions = new Set(stops.map(({ region }) => region)).size;
-  const slot = (each: Choice) => (each === 'google' ? `google ${keep}` : each);
+  const slot = (each: Choice) => (each === 'fastest' ? `fastest ${keep}` : each);
   const local: Partial<Record<Choice, string[]>> = { mine: order, reverse: order.toReversed(), sketch: editor.sketch(order) };
   const orderOf = (each: Choice) => local[each] ?? answers[slot(each)];
   const mine = editor.figures(order);
 
   async function pick(next: Choice, kept = keep) {
     setChoice(next);
-    const key = next === 'google' ? `google ${kept}` : next;
+    const key = next === 'fastest' ? `fastest ${kept}` : next;
     if (local[next] || answers[key]) return;
     const answer = await editor.ask(
       next === 'regions' ? { way: 'regions', order } : { order, keepFirst: kept ? 1 : 0, keepLast: kept },
@@ -46,12 +46,12 @@ export function RouteIdeas({ editor, stops, depot, onBack, onUse }: RouteIdeasPr
 
   const options: { id: Choice; title: string; about: string }[] = [
     { id: 'mine', title: 'Bản của bạn', about: 'Đang sửa' },
-    { id: 'google', title: 'Google gợi ý', about: 'Nhanh nhất theo đường thật' },
+    { id: 'fastest', title: 'App gợi ý', about: 'Nhanh nhất theo đường thật' },
     ...(regions > 1 && !keep ? [{ id: 'regions' as const, title: 'Đi hết từng khu', about: 'Xong khu này mới sang khu khác' }] : []),
     ...(!keep
       ? [
           { id: 'reverse' as const, title: 'Đi ngược chiều', about: 'Khách cuối thành khách đầu' },
-          { id: 'sketch' as const, title: 'Xếp tạm', about: 'Theo đường chim bay, không cần Google' },
+          { id: 'sketch' as const, title: 'Xếp tạm', about: 'Theo đường chim bay, không cần mạng' },
         ]
       : []),
   ];
@@ -71,7 +71,7 @@ export function RouteIdeas({ editor, stops, depot, onBack, onUse }: RouteIdeasPr
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={onBack}>
         <Icon name="back" />
       </button>
-      <section className="sheet scroll" style={{ borderRadius: 0, paddingTop: 14 }}>
+      <section className="sheet flat scroll" style={{ paddingTop: 14 }}>
         <div className="row sp">
           <h2>Chọn lộ trình</h2>
           {choice !== 'mine' && (
@@ -122,7 +122,7 @@ export function RouteIdeas({ editor, stops, depot, onBack, onUse }: RouteIdeasPr
             onClick={() => {
               const next = !keep;
               setKeep(next);
-              if (choice === 'google') void pick('google', next);
+              if (choice === 'fastest') void pick('fastest', next);
               else if (next) setChoice('mine');
             }}
           >

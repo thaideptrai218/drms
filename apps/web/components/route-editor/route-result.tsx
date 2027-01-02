@@ -44,7 +44,7 @@ export function RouteResult({ editor, stops, depot, depotName, vndPerKm, saved, 
       </ButtonLink>
       <section className="sheet scroll" style={{ marginTop: -20, position: 'relative' }}>
         {busy ? (
-          <h2 role="status">Đang hỏi Google đường ngắn nhất</h2>
+          <h2 role="status">Đang tìm đường nhanh nhất</h2>
         ) : (
           <div className="fig num" role="status">
             {figure(exact ? formatKm(km) : `~${Math.round(km)} km`, exact ? 'quãng đường' : 'ước chừng')}

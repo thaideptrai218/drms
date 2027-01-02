@@ -40,7 +40,7 @@ export const tripVersions = pgTable(
       .notNull()
       .references(() => trips.id),
     no: integer().notNull(),
-    /** `manual` when nobody asked Google about this order. */
+    /** `manual` when the road service was not asked about this order, `google` when one was, whichever it is. */
     source: text({ enum: ['google', 'manual'] }).notNull(),
     snapshot: jsonb().$type<TripSnapshot>().notNull(),
     createdBy: uuid()
@@ -51,7 +51,7 @@ export const tripVersions = pgTable(
   (t) => [unique('trip_versions_no_unique').on(t.tripId, t.no), check('trip_versions_source_check', sql`${t.source} in ('google', 'manual')`)],
 );
 
-/** Requests sent to Google, by month of its own calendar, for all organizations: they share one free allowance. */
+/** Transactions spent on the road service, by month, for all organizations: they share one free allowance. */
 export const routingUsage = pgTable('routing_usage', {
   /** Like 2027-01. */
   month: text().primaryKey(),

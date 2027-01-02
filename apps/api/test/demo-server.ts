@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { createUser } from '../src/auth/user-accounts.ts';
 import { customerLocations, users } from '../src/db/schema/index.ts';
 import type { RoutingProvider } from '../src/routing/routing-provider.ts';
+import { createVietmapRoutes } from '../src/routing/vietmap-routes-provider.ts';
 import { DEMO_INVOICES, DEMO_REGIONS, DEMO_SHOPS } from './demo-data.ts';
 import { createImportKit, customer, invoice } from './import-kit.ts';
 import { PASSWORD } from './test-app.ts';
@@ -13,19 +14,23 @@ import { PASSWORD } from './test-app.ts';
  * screens by hand. Names and phone numbers are invented. Everything is gone when the process ends.
  * Every account has the password of the tests: admin, kho, tuan, lan.
  */
-/** Stands in for Google: roads a third longer than a straight line, at 35 km an hour. */
+/** Stands in for the road service: roads a third longer than a straight line, at 35 km an hour. */
 const drive = (path: Coordinates[]) =>
   path.slice(1).map((point, i) => {
     const km = (distanceM(path[i]!, point) / 1_000) * 1.35;
     return { km, minutes: (km / 35) * 60, line: '' };
   });
-const routing: RoutingProvider = {
+const pretend: RoutingProvider = {
+  maxPoints: 25,
   order: async (start, points, end) => {
     const sequence = sketchOrder(start, points, end);
     return { sequence, legs: drive([start, ...sequence.map((i) => points[i]!), end]) };
   },
   measure: async (path) => drive(path),
 };
+/** With a VIETMAP key in the environment the roads are real. The shops are invented all the same. */
+const key = process.env.VIETMAP_API_KEY;
+const routing = key ? createVietmapRoutes({ key, spend: async () => undefined }) : pretend;
 const t = await createImportKit(routing, process.env.WEB_ORIGIN ?? 'http://localhost:3100');
 const today = vietnamDate(new Date());
 

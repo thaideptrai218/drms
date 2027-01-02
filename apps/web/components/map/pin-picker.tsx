@@ -1,10 +1,11 @@
 'use client';
 
+import '@vietmap/vietmap-gl-js/dist/vietmap-gl.css';
 import type { Coordinates } from '@drms/shared';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { borrowMap, watchRefusal } from '@/lib/google-maps';
+import { type OpenMap, openMap, readStyle } from '@/lib/vietmap';
 
 interface PinPickerProps {
   /** Where to open. Without it the whole delivery area is shown. */
@@ -14,45 +15,48 @@ interface PinPickerProps {
 }
 
 /** Hòa Bình city, where the company delivers. */
-const AREA = { center: { lat: 20.8172, lng: 105.3376 }, zoom: 11 };
+const AREA = { center: { lat: 20.8172, lng: 105.3376 }, zoom: 10 };
 const PROBLEM = 'Chưa mở được bản đồ. Kiểm tra mạng rồi thử lại, hoặc dán link Google Maps.';
 
 /** The map moves under a pin that stays in the middle: easier with a thumb than dragging the pin itself. */
 export function PinPicker({ start, onPick, onClose }: PinPickerProps) {
   const box = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [map, setMap] = useState<OpenMap['map'] | null>(null);
   const [satellite, setSatellite] = useState(false);
   const [failed, setFailed] = useState(false);
-  const view = useEffectEvent(() => (start ? { center: start, zoom: 17 } : AREA));
+  const view = useEffectEvent(() => (start ? { center: start, zoom: 16 } : AREA));
   const close = useEffectEvent(onClose);
 
   useEffect(() => {
     let gone = false;
-    let release: (() => void) | undefined;
-    borrowMap(box.current!, view()).then(
-      (borrowed) => {
-        if (gone) return borrowed.release();
-        release = borrowed.release;
-        setMap(borrowed.map);
-      },
+    const opening = openMap(box.current!, view());
+    opening.then(
+      (opened) => !gone && setMap(opened.map),
       () => !gone && setFailed(true),
     );
-    const forget = watchRefusal(() => setFailed(true));
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
     return () => {
       gone = true;
-      forget();
       window.removeEventListener('keydown', onKey);
-      release?.();
+      opening.then((opened) => opened.map.remove(), () => undefined);
     };
   }, []);
+
+  async function look() {
+    const next = satellite ? 'roads' : 'satellite';
+    const style = await readStyle(next).catch(() => undefined);
+    // The other look is a help, not a need: without it the map stays as it is.
+    if (!style) return;
+    map?.setStyle(style);
+    setSatellite(!satellite);
+  }
 
   function pick() {
     const center = map?.getCenter();
     if (!center) return;
     // Six decimals are about 10 cm.
-    onPick({ lat: Number(center.lat().toFixed(6)), lng: Number(center.lng().toFixed(6)) });
+    onPick({ lat: Number(center.lat.toFixed(6)), lng: Number(center.lng.toFixed(6)) });
   }
 
   return (
@@ -79,10 +83,7 @@ export function PinPicker({ start, onPick, onClose }: PinPickerProps) {
           style={{ right: 12 }}
           aria-pressed={satellite}
           disabled={!map}
-          onClick={() => {
-            map?.setMapTypeId(satellite ? 'roadmap' : 'hybrid');
-            setSatellite(!satellite);
-          }}
+          onClick={() => void look()}
         >
           {satellite ? 'Bản đồ' : 'Vệ tinh'}
         </button>

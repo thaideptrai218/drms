@@ -61,15 +61,15 @@ Báo "more than 400 MB": vào Actions, Backup, xóa các bản ảnh cũ, hoặc
 | Điện thoại hỏng hoặc mất giữa chuyến | Đăng nhập máy khác, mở chuyến là đi tiếp. Kết quả máy cũ chưa gửi thì mất: hỏi người giao, rồi quản trị mở chuyến, bấm bút cạnh hóa đơn để ghi hộ kèm lý do |
 | "Hóa đơn cần đối chiếu" ở danh sách chuyến | Hai kết quả trái nhau hoặc gửi về muộn. Hỏi người giao, quản trị chọn kết quả đúng |
 | Nhân viên nghỉ việc, mất máy | Cài đặt, Tài khoản: khóa tài khoản. Mọi máy bị đăng xuất |
-| Google báo hết lượt hoặc từ chối | Vẫn xếp tay và đi được. Xem key và billing trong Google Cloud |
+| Hết lượt tính đường hoặc bị từ chối | Vẫn xếp tay và đi được. Xem key và số giao dịch còn lại trong trang quản lý của VIETMAP |
 | Bản mới bị lỗi | Mục "Quay lại bản trước" trong deployment.md |
 
 ## Trước chuyến thử đầu tiên
 
 - [ ] Sao lưu chạy được, đã khôi phục thử một lần
 - [ ] Nhập tọa độ kho, xe, mức tiêu hao, giá nhiên liệu trong Cài đặt
-- [ ] Chủ dự án đồng ý việc tên, số điện thoại, địa chỉ khách nằm ở Neon, Render, Vercel (nước ngoài), và tọa độ gửi cho Google
+- [ ] Chủ dự án đồng ý việc tên, số điện thoại, địa chỉ khách nằm ở Neon, Render, Vercel (nước ngoài), và tọa độ gửi cho VIETMAP
 - [ ] In bản dự phòng của chuyến, mang theo
 - [ ] Vẫn ghi theo cách cũ song song
 
-Ghi lại sau chuyến: điểm sai vị trí, đường xe không vào được, số lượt Google đã dùng, số phút dừng thật mỗi điểm.
+Ghi lại sau chuyến: điểm sai vị trí, đường xe không vào được, số giao dịch VIETMAP đã dùng, số phút chạy thật so với app, số phút dừng thật mỗi điểm.

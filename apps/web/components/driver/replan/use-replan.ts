@@ -71,7 +71,7 @@ async function once<T>(key: string, ask: () => Promise<T>): Promise<T> {
   recent.set(key, { at: Date.now(), answer });
   return answer;
 }
-const NOT_SENT = 'Chưa có mạng nên chưa hỏi Google được.';
+const NOT_SENT = 'Chưa có mạng nên chưa tính theo đường thật được.';
 
 /** Everything on this phone goes to the server first, so that both talk about the same stops. */
 async function online<T>(driving: Driving, work: () => Promise<T>, instead: (why: string) => T): Promise<T> {

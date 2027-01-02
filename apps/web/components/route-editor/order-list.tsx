@@ -24,7 +24,7 @@ interface OrderListProps {
   onSave: () => void;
 }
 
-/** Drag a row by its grip, or tap it and use the buttons. Nothing here asks Google by itself. */
+/** Drag a row by its grip, or tap it and use the buttons. Nothing here asks the road service by itself. */
 export function OrderList({ editor, stops, depot, saved, saving, onBack, onTapMap, onIdeas, onSave }: OrderListProps) {
   const { order, busy, problem } = editor;
   const list = useRef<HTMLDivElement>(null);
@@ -161,7 +161,7 @@ function Strip({ editor, view, dropAt }: { editor: RouteEditorState; view: reado
   const now = editor.figures(view);
   const diff = Math.round(now.km - editor.figures(editor.lastPriced).km);
   const change = diff > 0 ? `dài thêm khoảng ${diff} km` : diff < 0 ? `ngắn hơn khoảng ${-diff} km` : 'gần như không đổi';
-  if (editor.busy) return <b>Đang hỏi Google</b>;
+  if (editor.busy) return <b>Đang tính đường</b>;
   if (dropAt) {
     return (
       <>

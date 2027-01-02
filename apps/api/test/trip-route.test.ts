@@ -21,6 +21,7 @@ const drive = (path: Coordinates[]) => {
 };
 /** Turns every order around, so that its work is easy to recognize. */
 const routing: RoutingProvider = {
+  maxPoints: 25,
   order: async (start, points, end) => ({ sequence: points.map((_, i) => points.length - 1 - i), legs: drive([start, ...[...points].reverse(), end]) }),
   measure: async (path) => drive(path),
 };
@@ -150,7 +151,16 @@ it('lets exactly as many requests through as are left this month', async () => {
   expect((await t.db.select().from(routingUsage))[0]!.requests).toBe(100);
 });
 
-it('changes months when Google does', () => {
-  expect(quotaMonth(new Date('2027-02-01T07:59:00Z'))).toBe('2027-01');
-  expect(quotaMonth(new Date('2027-02-01T08:01:00Z'))).toBe('2027-02');
+it('never goes over with a dear request, nor over what the service itself gives', async () => {
+  await t.db.insert(routingUsage).values({ month: quotaMonth(new Date()), requests: 90 });
+  await t.db.insert(routingSettings).values({ monthlyCap: 100 });
+  await expect(spendRequest(t.db, 11)).rejects.toMatchObject({ code: 'PROVIDER_QUOTA' });
+  await expect(spendRequest(t.db, 1, 90)).rejects.toMatchObject({ code: 'PROVIDER_QUOTA' });
+  await spendRequest(t.db, 10);
+  expect((await t.db.select().from(routingUsage))[0]!.requests).toBe(100);
+});
+
+it('changes months at midnight in Vietnam', () => {
+  expect(quotaMonth(new Date('2027-01-31T16:59:00Z'))).toBe('2027-01');
+  expect(quotaMonth(new Date('2027-01-31T17:01:00Z'))).toBe('2027-02');
 });

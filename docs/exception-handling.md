@@ -28,7 +28,7 @@ Quy tắc chung:
 | F5 | Một điểm bị để lại nhiều lần | Hiện "đã hoãn 2 lần" khi chọn hóa đơn | 8 |
 | F6 | **Phải về trước một giờ nhất định** | Nhập giờ muốn về. Nếu không kịp, app đề nghị bỏ những điểm tốn nhiều thời gian nhất, đến khi kịp; người lái bỏ tích được | 8 |
 | F7 | Một khách lẻ nằm quá xa, biết trước khi đi | Khi xếp đường, đánh dấu "điểm xa" kèm thời gian tốn thêm ước lượng, để quyết định bỏ ngay từ kho | 5 |
-| F8 | Muốn xong hẳn khu này mới sang khu kia, trong khi Google xếp xen kẽ | Gợi ý thêm "Đi hết từng khu": chọn khu đi trước, xếp trong từng khu, nối lại | 5 |
+| F8 | Muốn xong hẳn khu này mới sang khu kia, trong khi app xếp xen kẽ | Gợi ý thêm "Đi hết từng khu": chọn khu đi trước, xếp trong từng khu, nối lại | 5 |
 | F9 | Ghé khách khác thứ tự vì tiện đường | Ghi kết quả ở bất kỳ điểm nào; sau đó hỏi một lần "Tính lại từ đây?" | 6, 8 |
 | F10 | Có khách phải giao trước, phần còn lại sao cũng được | Giữ điểm đó đầu tiên, xếp phần còn lại từ đó | 5, 8 |
 | F11 | Khách nghỉ trưa, bảo lát quay lại | "Ghé lại sau": đưa xuống sau vài điểm hoặc cuối tuyến, rồi tính lại | 8 |
@@ -36,13 +36,13 @@ Quy tắc chung:
 | F13 | Kho gọi thêm đơn khi đang chạy | Thêm vào chuyến, tính lại từ đây; báo tốn thêm bao nhiêu trước khi nhận | 8 |
 | F14 | Phải vòng về kho lấy thêm hàng | "Ghé kho rồi đi tiếp": kho thành một điểm giữa đường | 8 |
 | F15 | Đường bị cấm, sạt lở | Google Maps tự tìm đường vòng cho từng chặng. Không vào được cả khu thì chọn nhiều điểm và để hôm khác như F2. App không ép Google tránh một đoạn đường cụ thể | 8 |
-| F16 | **Vùng núi mất sóng, không gọi được Google** | Xếp tạm trên máy theo đường chim bay, nét đứt, ghi "tạm tính". Để điểm lại hôm khác vẫn làm được nhưng không có số phút, km. Có sóng thì đề nghị tính lại | 8 |
+| F16 | **Vùng núi mất sóng, không tính đường được** | Xếp tạm trên máy theo đường chim bay, nét đứt, ghi "tạm tính". Để điểm lại hôm khác vẫn làm được nhưng không có số phút, km. Có sóng thì đề nghị tính lại | 8 |
 | F17 | GPS tắt, sai, hoặc đứng trong nhà | Dùng điểm vừa giao; sai số trên 500 m thì hỏi lại | 8 |
 | F18 | Không xuất phát từ kho | Đang đi thì tính từ chỗ đang đứng. Chuyến luôn kết thúc ở kho (chủ dự án chốt) | 8 |
 | F19 | Đi qua đêm, sáng mai chạy tiếp | Chuyến vẫn mở; sáng hôm sau "Tính lại từ đây" | 8 |
-| F20 | Bấm tính lại liên tục | Tối đa 2 lượt Google mỗi lần, 4 nếu còn trên 25 điểm; "Về trước giờ" tối đa 4. Cách nhau ít nhất 1 phút; vị trí và điểm không đổi thì dùng kết quả đang hiện | 8 |
+| F20 | Bấm tính lại liên tục | Tối đa 2 lần hỏi đường mỗi lần bấm, 4 nếu còn trên 30 điểm; "Về trước giờ" tối đa 4. Cách nhau ít nhất 1 phút; vị trí và điểm không đổi thì dùng kết quả đang hiện | 8 |
 | F21 | Tính lại khi còn kết quả chưa gửi | Gửi trước, rồi mới tính. Điểm đã giao trên máy không bao giờ bị xếp lại | 8 |
-| F22 | Đổi xong thấy không ổn | Hoàn tác về thứ tự trước, không tốn lượt Google | 8 |
+| F22 | Đổi xong thấy không ổn | Hoàn tác về thứ tự trước, không tốn lượt tính đường | 8 |
 
 ## A. Nhập hóa đơn và khách
 
@@ -88,7 +88,7 @@ Quy tắc chung:
 | C6 | Tọa độ đảo, ngoài Việt Nam, hoặc cách kho quá xa | Cảnh báo, đề nghị đổi lại; không tự sửa | 3, 5 |
 | C7 | Trên 30 điểm | Không xếp đường, gợi ý tách chuyến theo khu vực | 5 |
 | C8 | Thêm bớt hóa đơn sau khi đã xếp đường | Ghi "Đường đi đã cũ", bắt xếp lại trước khi đi | 5 |
-| C9 | Google lỗi, hết lượt, không có đường tới một điểm | Nêu điểm lỗi; cho tự xếp tay và vẫn đi được, ghi rõ "chưa tính đường" | 5 |
+| C9 | Dịch vụ tính đường lỗi, hết lượt, không có đường tới một điểm | Nêu điểm lỗi; cho tự xếp tay và vẫn đi được, ghi rõ "chưa tính đường" | 5 |
 | C10 | Kho gọi thêm đơn khi đang đi | Chỉ người giữ chuyến thêm, khi có mạng, nằm cuối phần chưa giao, rồi xếp lại nếu muốn | 6 |
 | C11 | Một người có hai chuyến trong ngày | Soạn bao nhiêu cũng được, chỉ một chuyến đang đi | 4, 6 |
 
@@ -116,7 +116,7 @@ Quy tắc chung:
 | # | Tình huống | Xử lý | Phase |
 |---|---|---|---|
 | E1 | Server free đang ngủ | Gọi dậy khi mở app, ghi "khoảng 1 phút". Phần đi giao đọc từ máy trước | 1, 6 |
-| E2 | Gần hết lượt Google trong tháng | Chặn cứng trước mức tính tiền; vẫn xếp tay được | 5 |
+| E2 | Gần hết lượt tính đường trong tháng | Chặn cứng trước mức tính tiền; vẫn xếp tay được | 5 |
 | E3 | Hai người sửa cùng một chuyến hoặc một khách | Người lưu sau được báo đã có bản mới, không ghi đè | 3, 4 |
 | E4 | Nhân viên nghỉ việc khi còn chuyến | Khóa tài khoản thì liệt kê chuyến đang mở để Kho, Admin xử lý | 2 |
 | E5 | Ảnh cửa hàng quá lớn, mờ, nhầm khách | Nén trên máy còn khoảng 80 KB, bỏ vị trí gắn trong ảnh, thay hoặc xóa được | 3 |

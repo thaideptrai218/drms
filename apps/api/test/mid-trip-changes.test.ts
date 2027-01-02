@@ -20,6 +20,7 @@ const drive = (path: Coordinates[]) => {
   return path.slice(1).map((point, i) => ({ km: distanceM(path[i]!, point) / 1_000, minutes: distanceM(path[i]!, point) / 500, line: '' }));
 };
 const routing: RoutingProvider = {
+  maxPoints: 25,
   order: async (start, places, end) => {
     const sequence = sketchOrder(start, places, end);
     return { sequence, legs: drive([start, ...sequence.map((i) => places[i]!), end]) };

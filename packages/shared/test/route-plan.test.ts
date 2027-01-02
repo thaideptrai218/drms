@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeLine, extraMinutes, FAR_MINUTES, guessKm, moveStop, sketchOrder } from '../src/route-plan.ts';
+import { decodeLine, encodeLine, extraMinutes, FAR_MINUTES, guessKm, moveStop, sketchOrder } from '../src/route-plan.ts';
 
 const depot = { lat: 20.8, lng: 105.3 };
 const east = (n: number) => ({ lat: 20.8, lng: 105.3 + n / 100 });
@@ -28,8 +28,10 @@ it('moves a stop without losing any', () => {
   expect(moveStop(['a', 'b', 'c', 'd'], 0, 3)).toEqual(['b', 'c', 'd', 'a']);
 });
 
-it('reads the line format of Google', () => {
-  expect(decodeLine('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual([
+it('reads and writes the compact line format', () => {
+  const line = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+  expect(encodeLine(decodeLine(line))).toBe(line);
+  expect(decodeLine(line)).toEqual([
     { lat: 38.5, lng: -120.2 },
     { lat: 40.7, lng: -120.95 },
     { lat: 43.252, lng: -126.453 },

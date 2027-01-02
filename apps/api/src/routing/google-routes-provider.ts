@@ -5,7 +5,7 @@ import { NoRouteError, type RoutingProvider } from './routing-provider.ts';
 
 const ENDPOINT = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 /** Asking for more fields than needed can move a request to a dearer price. */
-const LEG_FIELDS = ['routes.legs.distanceMeters', 'routes.legs.duration', 'routes.legs.polyline.encodedPolyline'];
+const LEG_FIELDS = ['routes.legs.distanceMeters', 'routes.legs.duration'];
 const ORDER_FIELD = 'routes.optimizedIntermediateWaypointIndex';
 const TIMEOUT_MS = 12_000;
 
@@ -25,7 +25,6 @@ const answerSchema = z.object({
               .string()
               .regex(/^\d+(\.\d+)?s$/)
               .default('0s'),
-            polyline: z.object({ encodedPolyline: z.string().default('') }).default({ encodedPolyline: '' }),
           }),
         ),
       }),
@@ -75,22 +74,23 @@ export function createGoogleRoutes({ key, spend, onProblem, fetch: send = fetch 
       intermediates: points.map(waypoint),
       travelMode: 'DRIVE',
       routingPreference: 'TRAFFIC_UNAWARE',
-      polylineQuality: 'OVERVIEW',
       ...(optimize && { optimizeWaypointOrder: true }),
     };
     const answer = answerSchema.safeParse(await request(body, optimize ? [ORDER_FIELD, ...LEG_FIELDS] : LEG_FIELDS));
     const route = answer.data?.routes[0];
     if (answer.success && !route) throw new NoRouteError();
     if (!route || route.legs.length !== points.length + 1) throw new ApiError('PROVIDER_UNAVAILABLE', DOWN);
-    const legs = route.legs.map(({ distanceMeters, duration, polyline }) => ({
+    const legs = route.legs.map(({ distanceMeters, duration }) => ({
       km: distanceMeters / 1_000,
       minutes: Number.parseFloat(duration) / 60,
-      line: polyline.encodedPolyline,
+      // Google does not allow drawing its roads on the map of somebody else.
+      line: '',
     }));
     return { sequence: route.optimizedIntermediateWaypointIndex, legs };
   }
 
   return {
+    maxPoints: 25,
     async order(start, points, end) {
       // Nothing to choose, and Google answers an order of a single point in its own way.
       const choice = points.length > 1;

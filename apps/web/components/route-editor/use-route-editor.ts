@@ -42,11 +42,11 @@ export function stopsOf({ items }: TripDetail): RouteStop[] {
 }
 
 const keyOf = (order: readonly string[]) => order.join();
-/** Google is no help right now, but people can still decide themselves. */
+/** The road service is no help right now, but people can still decide themselves. */
 const isAway = (error: unknown) => error instanceof ApiCallError && ['OFFLINE', 'PROVIDER_UNAVAILABLE', 'PROVIDER_QUOTA', 'INTERNAL'].includes(error.code);
 
 /**
- * The order being worked on. Google is asked only through `ask`; everything else, dragging
+ * The order being worked on. The road service is asked only through `ask`; everything else, dragging
  * included, uses guesses, and an order that was priced once keeps its price.
  */
 export function useRouteEditor(trip: TripDetail, depot: Coordinates, stops: readonly RouteStop[]) {
@@ -80,7 +80,7 @@ export function useRouteEditor(trip: TripDetail, depot: Coordinates, stops: read
     setProblem('');
   }
 
-  /** Returns what Google says, or null after telling why not. `away` is called when nobody answers. */
+  /** Returns what the road service says, or null after telling why not. `away` is called when nobody answers. */
   async function ask({ way = 'best', keepFirst = 0, keepLast = false, compare = false, ...question }: Question, away?: () => string): Promise<ComputedRoute | null> {
     if (asking.current) return null;
     asking.current = true;
@@ -104,7 +104,7 @@ export function useRouteEditor(trip: TripDetail, depot: Coordinates, stops: read
   /** Orders stops by straight lines: no network, no allowance, and good enough to leave with. */
   const sketch = (ids: readonly string[], from = depot) => sketchOrder(from, ids.map((id) => places.get(id)!), depot).map((i) => ids[i]!);
 
-  /** Google's roads for an order that was priced, for its map. Same array as long as the price is the same. */
+  /** The roads for an order that was priced, for the map. Same array as long as the price is the same. */
   const linesOf = useMemo(() => {
     const lines = new Map(Object.entries(prices).map(([key, { legs }]) => [key, legs.map(({ line }) => line)]));
     return (ids: readonly string[]) => lines.get(keyOf(ids)) ?? null;

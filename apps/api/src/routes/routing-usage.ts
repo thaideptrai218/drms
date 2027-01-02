@@ -7,7 +7,7 @@ import { routingSettings } from '../db/schema/index.ts';
 import { writeAudit } from '../db/write-audit.ts';
 import { readUsage } from '../routing/routing-quota.ts';
 
-/** How much of the free allowance of Google is used, and where the app stops. */
+/** How much of the free allowance of the road service is used, and where the app stops. */
 export const routingUsageRoutes =
   (db: Db, ready: boolean): FastifyPluginAsyncZod =>
   async (app) => {

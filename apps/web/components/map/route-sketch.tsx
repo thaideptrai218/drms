@@ -28,7 +28,7 @@ export interface RouteMapProps {
   /** False while stops are still being chosen. */
   closed?: boolean;
   onTap?: (id: string) => void;
-  /** Google's drawing of every leg of `order`, when it was asked. Only its own map may show it. */
+  /** The roads of every leg of `order`, when the road service was asked. Blank ones may not be shown. */
   lines?: readonly string[] | null;
 }
 
@@ -36,7 +36,8 @@ const W = 390;
 const H = 330;
 /** Free of stops: the back button is at the top, the words about the sketch at the bottom. */
 const EDGE = { x: 28, top: 62, bottom: 56 };
-const TAP_RADIUS = 30;
+/** How far from a stop a finger may land. */
+export const TAP_RADIUS = 30;
 
 /**
  * A sketch of the stops in their true places, joined by straight lines. It needs no network and no

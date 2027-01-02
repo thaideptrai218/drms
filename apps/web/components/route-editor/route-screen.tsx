@@ -11,7 +11,7 @@ import { RouteResult } from './route-result';
 import { TapOrderMap } from './tap-order-map';
 import { stopsOf, useRouteEditor } from './use-route-editor';
 
-/** In the address when the person asked for a new route, so that reloading does not ask Google again. */
+/** In the address when the person asked for a new route, so that reloading does not pay for it again. */
 export const ASK = 'tinh';
 
 interface RouteScreenProps {
