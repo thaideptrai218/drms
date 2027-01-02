@@ -29,7 +29,7 @@
 ## Danh sách và trạng thái
 
 - Trạng thái chuyến là nhãn màu (`.tag`), kết quả giao là chữ màu kèm biểu tượng (`.res`). Chuyến đang đi luôn có thanh tiến độ.
-- Ở danh sách dài, nút nhập và tạo cuộn theo trang, ô tìm dính trên cùng (`.finder`). Bộ lọc là nút bên phải ô tìm, mở bảng trượt từ dưới lên (`components/ui/filter.tsx`), chỉ đổi khi bấm Áp dụng. Đang lọc thì nút tô xanh và có nhãn bấm để bỏ. Không đặt hàng lọc ngang dưới ô tìm.
+- Ở danh sách dài, nút nhập và tạo cuộn theo trang, ô tìm dính trên cùng (`.finder`). Bộ lọc là nút bên phải ô tìm, mở bảng trượt từ dưới lên (`components/ui/filter.tsx`), chỉ đổi khi bấm Áp dụng. Đang lọc thì nút tô xanh và có nhãn bấm để bỏ. Màn không có ô tìm thì đặt nút lọc ở góc phải tiêu đề. Không đặt hàng lọc ngang.
 - Link nằm trong câu thông báo thì nằm cùng dòng với chữ. Ghi chú dùng ô nhiều dòng.
 - Màn tài xế: thiếu ảnh thì ô ảnh thu nhỏ, để địa chỉ và điểm tiếp theo thấy được ngay.
 - Kiểm tra ở khổ 360 px với dữ liệu mẫu: `pnpm --filter @drms/api demo`, rồi chạy web với `API_ORIGIN=http://127.0.0.1:4100` ở cổng 3100. Tài khoản `admin`, `kho`, `tuan`, `lan`, mật khẩu như trong bài test (`test-app.ts`).

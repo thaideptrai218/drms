@@ -1,15 +1,26 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Button } from './button';
 import { Chips } from './chips';
 import { Icon } from './icon';
+import { Notice } from './notice';
 
 type Values = Record<string, string>;
 
-export type FilterGroups<V extends Values> = {
-  [Key in keyof V]: { label: string; options: readonly { value: V[Key]; label: string; count?: number }[] };
-};
+interface FilterGroup<T extends string> {
+  label: string;
+  options: readonly { value: T; label: string; count?: number }[];
+  /** For values that are not among the options. */
+  custom?: {
+    input: (value: T, onValue: (value: T) => void) => ReactNode;
+    describe: (value: T) => string;
+    /** Says why a value cannot be applied. */
+    problem: (value: T) => string | undefined;
+  };
+}
+
+export type FilterGroups<V extends Values> = { [Key in keyof V]: FilterGroup<V[Key]> };
 
 interface FilterProps<V extends Values> {
   groups: FilterGroups<V>;
@@ -44,7 +55,7 @@ export function AppliedFilters<V extends Values>(props: FilterProps<V>) {
   return (
     <div className="chips" role="group" aria-label="Đang lọc">
       {changed.map((key) => {
-        const label = groups[key].options.find(({ value }) => value === values[key])?.label ?? values[key];
+        const label = groups[key].options.find(({ value }) => value === values[key])?.label ?? groups[key].custom?.describe(values[key]) ?? values[key];
         return (
           <button key={key} type="button" className="chip applied" aria-label={`Bỏ lọc ${label}`} onClick={() => onApply({ ...values, [key]: defaults[key] })}>
             {label}
@@ -65,6 +76,8 @@ function FilterSheet<V extends Values>({ groups, values, defaults, onApply, onCl
     if (!sheet.current!.open) sheet.current!.showModal();
   }, []);
   const close = () => sheet.current!.close();
+  const keys = Object.keys(groups) as (keyof V & string)[];
+  const problemOf = (key: keyof V & string) => groups[key].custom?.problem(draft[key]);
   return (
     // The parts cover the whole sheet, so a tap on the dialog itself is a tap beside it.
     <dialog ref={sheet} className="fsheet" aria-label="Bộ lọc" onClose={onClose} onClick={(event) => event.target === sheet.current && close()}>
@@ -75,7 +88,7 @@ function FilterSheet<V extends Values>({ groups, values, defaults, onApply, onCl
         </button>
       </div>
       <div className="fbody">
-        {(Object.keys(groups) as (keyof V & string)[]).map((key) => (
+        {keys.map((key) => (
           <section key={key}>
             <h3>{groups[key].label}</h3>
             <Chips
@@ -84,6 +97,12 @@ function FilterSheet<V extends Values>({ groups, values, defaults, onApply, onCl
               onValue={(value) => setDraft({ ...draft, [key]: value })}
               options={groups[key].options.map(({ value, label, count }) => ({ value, label: count === undefined ? label : `${label} ${count}` }))}
             />
+            {groups[key].custom?.input(draft[key], (value) => setDraft({ ...draft, [key]: value }))}
+            {problemOf(key) && (
+              <div role="alert" style={{ marginTop: 12 }}>
+                <Notice icon="warn">{problemOf(key)}</Notice>
+              </div>
+            )}
           </section>
         ))}
       </div>
@@ -92,6 +111,7 @@ function FilterSheet<V extends Values>({ groups, values, defaults, onApply, onCl
           Đặt lại
         </Button>
         <Button
+          disabled={keys.some(problemOf)}
           onClick={() => {
             onApply(draft);
             close();
