@@ -1,0 +1,65 @@
+name: Backup
+on:
+  schedule:
+    # Every night at 02:17 in Vietnam; photos on Sunday at 02:47.
+    - cron: '17 19 * * *'
+    - cron: '47 19 * * 6'
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: What to back up
+        type: choice
+        options: [data, photos]
+permissions:
+  contents: read
+  actions: read
+concurrency: backup
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          # Lives for one run and is reachable only from it.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      KIND: ${{ inputs.kind || (github.event.schedule == '47 19 * * 6' && 'photos' || 'data') }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the setup
+        env:
+          SOURCE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          PUBLIC_OK: ${{ vars.BACKUP_IN_PUBLIC_REPO }}
+        run: |
+          fail() { echo "::error::$1 See docs/runbook.md."; exit 1; }
+          [ -n "$SOURCE_URL" ] || fail 'There is NO backup: the secret BACKUP_DATABASE_URL is missing.'
+          [ -n "$AGE_RECIPIENT" ] || fail 'There is NO backup: the variable BACKUP_AGE_RECIPIENT is missing.'
+          # Anybody with a GitHub account can download the files of a public repository.
+          private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)
+          [ "$private" = true ] || [ "$PUBLIC_OK" = yes ] || fail 'There is NO backup: this repository is public.'
+      - uses: actions/checkout@v4
+      - run: scripts/install-backup-tools.sh
+      - name: Make the backup
+        env:
+          SOURCE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          SCRATCH_URL: postgres://postgres@127.0.0.1:5432/postgres
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: bash scripts/make-backup.sh "$KIND" "drms-$KIND.tar.gz.age"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drms-${{ env.KIND }}-${{ github.run_id }}
+          path: drms-${{ env.KIND }}.tar.gz.age
+          compression-level: 0
+          if-no-files-found: error
+          # Two weekly copies of the photos, thirty daily ones of everything else.
+          retention-days: ${{ env.KIND == 'photos' && 14 || 30 }}
+      - name: Check the space left
+        run: |
+          used=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .size_in_bytes' | awk '{ sum += $1 } END { print int(sum / 1000000) }')
+          echo "Backups use $used MB"
+          [ "$used" -le 400 ] || { echo '::error::Backups use more than 400 MB of the free 500 MB. See docs/runbook.md.'; exit 1; }
