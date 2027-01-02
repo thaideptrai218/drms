@@ -189,7 +189,7 @@ function Scanning({ trip, catalog, refresh, changePoint }: ScanningProps) {
               </label>
               <button type="button" className="lk" onClick={() => setPart('paste')}>
                 <Icon name="link" />
-                Dán link
+                Dán vị trí
               </button>
               <Link className="lk" href={`/chuyen/${trip.id}/chon`}>
                 <Icon name="list" />

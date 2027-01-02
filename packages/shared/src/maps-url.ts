@@ -1,4 +1,4 @@
-import { type Coordinates, coordinatesSchema, parseCoordinates } from './coordinates.ts';
+import { type Coordinates, parseCoordinates, splitCoordinates } from './coordinates.ts';
 
 export type MapsUrl =
   | { kind: 'coordinates'; location: Coordinates }
@@ -20,17 +20,7 @@ export const isMapsUrl = (url: URL) =>
   !url.username &&
   (isShort(url) || (GOOGLE_MAPS_HOST.test(url.hostname) && (url.hostname.startsWith('maps.') || /^\/maps(?:\/|$)/.test(url.pathname))));
 
-/** Reads 20°49'28.6"N 105°21'06.4"E, the name Google gives to a dropped pin. */
-function parseDegrees(text: string): Coordinates | null {
-  const part = String.raw`(\d{1,3})°(\d{1,2})'(\d{1,2}(?:\.\d+)?)"`;
-  const match = new RegExp(`^${part}([NS])[\\s,]*${part}([EW])$`).exec(text.trim());
-  if (!match) return null;
-  const value = (at: number, negative: string) =>
-    (Number(match[at]) + Number(match[at + 1]) / 60 + Number(match[at + 2]) / 3600) * (match[at + 3] === negative ? -1 : 1);
-  return coordinatesSchema.safeParse({ lat: value(1, 'S'), lng: value(5, 'W') }).data ?? null;
-}
-
-const readPair = (text: string) => parseCoordinates(text.replace(/^loc:/, '')) ?? parseDegrees(text);
+const readPair = (text: string) => parseCoordinates(text.replace(/^loc:/, ''));
 
 function decode(text: string) {
   try {
@@ -73,7 +63,13 @@ export function normalizeMapsLink(link: string) {
   }
 }
 
-/** Splits a free text note into the first Google Maps link and the words around it. */
+/** Six decimals are about 10 cm. */
+const linkTo = ({ lat, lng }: Coordinates) => `https://www.google.com/maps?q=${Number(lat.toFixed(6))},${Number(lng.toFixed(6))}`;
+
+/**
+ * Splits a free text note into the first Google Maps link and the words around it. Coordinates written
+ * out are as good as a link, and become one, so that everything after this knows a single form.
+ */
 export function splitMapsLink(note: string): { link: string | null; text: string } {
   let link: string | null = null;
   const text = note.replace(/https?:\/\/[^\s<>"]+/gi, (found) => {
@@ -82,7 +78,9 @@ export function splitMapsLink(note: string): { link: string | null; text: string
     link ??= url;
     return ' ';
   });
-  return { link, text: text.replace(/[ \t]+/g, ' ').trim() };
+  if (link) return { link, text: text.replace(/[ \t]+/g, ' ').trim() };
+  const written = splitCoordinates(note);
+  return { link: written.location && linkTo(written.location), text: written.text.replace(/[ \t]+/g, ' ').trim() };
 }
 
 const EARTH_RADIUS_M = 6_371_000;

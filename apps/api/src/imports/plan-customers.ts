@@ -118,7 +118,7 @@ export function planCustomers(rows: readonly CustomerRow[], known: readonly Know
     }
     const newLink = mapsLink && mapsLink !== existing.seen?.mapsLink && mapsLink !== existing.mapsLink ? mapsLink : undefined;
     if (!mapsLink && !existing.mapsLink) warnings.push('no-link');
-    const changes = [...(Object.keys(LABEL) as (keyof typeof LABEL)[]).filter((key) => key in fields).map((key) => LABEL[key]), ...(newLink ? ['link vị trí'] : [])];
+    const changes = [...(Object.keys(LABEL) as (keyof typeof LABEL)[]).filter((key) => key in fields).map((key) => LABEL[key]), ...(newLink ? ['vị trí'] : [])];
     if (!changes.length) return { item: { ...item, outcome: 'unchanged', warnings }, seen };
     return {
       item: { ...item, outcome: 'updated', warnings, detail: `Cập nhật ${changes.join(', ')}.` },

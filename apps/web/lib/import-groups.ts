@@ -17,7 +17,7 @@ const WARNING: Record<ImportWarning, { title: (n: number, thing: string) => stri
   'phone-odd': { title: (n) => `${n} số điện thoại lạ`, hint: 'Ô có hai số thì chỉ lấy số đầu. Kiểm tra lại trước khi gọi.' },
   'phone-fixed': { title: (n) => `${n} số điện thoại thiếu số 0`, hint: 'Đã thêm số 0 ở đầu.' },
   'region-unknown': { title: (n, thing) => `${n} ${thing} có khu vực chưa nhận ra`, hint: 'Vẫn nhập. Thêm tên này vào Cài đặt, Khu vực thì tự gắn lại.' },
-  'no-link': { title: (n) => `${n} khách không có link vị trí`, hint: 'Vẫn nhập. Thêm tọa độ sau trong Sổ khách.' },
+  'no-link': { title: (n) => `${n} khách không có vị trí trong Ghi chú`, hint: 'Vẫn nhập. Ghi chú trong KiotViet nhận link Google Maps hoặc tọa độ dạng 20.8245, 105.3391. Cũng có thể thêm sau trong Sổ khách.' },
   'new-customer': { title: (n) => `${n} khách mới, tạo luôn từ hóa đơn`, hint: 'Lấy tên, số điện thoại, địa chỉ, khu vực' },
 };
 

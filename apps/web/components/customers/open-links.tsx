@@ -48,7 +48,7 @@ export function OpenLinks({ waiting, onDone }: OpenLinksProps) {
       <div className="tip" role="alert">
         <Icon name="warn" />
         <span>
-          {problem} Còn {remaining} link.{' '}
+          {problem} Còn {remaining} vị trí.{' '}
           <button
             type="button"
             className="lk"
@@ -67,8 +67,8 @@ export function OpenLinks({ waiting, onDone }: OpenLinksProps) {
     <div className={remaining ? 'tip' : 'tip ok'} role="status">
       <Icon name={remaining ? 'wait' : 'ok'} />
       <span className="g">
-        {remaining ? `Đang lấy tọa độ ${done}/${waiting}. Giữ màn hình này mở.` : `Đã mở xong ${waiting} link vị trí.`}
-        {!remaining && failed > 0 && ` ${failed} link cần xem lại trong Sổ khách.`}
+        {remaining ? `Đang lấy tọa độ ${done}/${waiting}. Giữ màn hình này mở.` : `Đã xem xong ${waiting} vị trí.`}
+        {!remaining && failed > 0 && ` ${failed} vị trí cần xem lại trong Sổ khách.`}
         {remaining > 0 && <progress className="bar" max={waiting} value={done} aria-label="Đang lấy tọa độ" />}
       </span>
     </div>
