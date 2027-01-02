@@ -4,7 +4,9 @@ import {
   type CustomerInput,
   type NewCustomerInput,
   distanceM,
+  fullAddress,
   PAGE_SIZE,
+  wholeAddress,
 } from '@drms/shared';
 import { and, asc, between, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Actor, Tx } from '../auth/with-actor.ts';
@@ -22,6 +24,8 @@ import { matches, searchKey } from '../db/search.ts';
 import { explainDuplicates } from '../db/unique-violation.ts';
 import { changedFields, writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
+import { fullArea } from '../places/vietnam-places.ts';
+import { findRegions } from './find-region.ts';
 
 /** Changes with the photo, so a browser may keep the picture for as long as it likes. */
 export const photoStamp = (at: Date | null) => (at ? String(at.getTime()) : null);
@@ -55,6 +59,7 @@ export async function listCustomers(
       name: customers.name,
       phone: customers.phone,
       address: customers.address,
+      ward: customers.ward,
       regionName: regions.name,
       regionText: customers.regionText,
       locationId: customerLocations.id,
@@ -79,8 +84,9 @@ export async function listCustomers(
     .groupBy(deliveryPoints.linkState);
   const linkCount = (...states: string[]) => links.filter(({ state }) => states.includes(state)).reduce((sum, { n }) => sum + n, 0);
   return {
-    items: rows.map(({ total: _total, photoAt, locationId, regionName, regionText, code, ...row }) => ({
+    items: rows.map(({ total: _total, photoAt, locationId, regionName, regionText, code, ward, ...row }) => ({
       ...row,
+      address: fullAddress(row.address, ward),
       code: code ?? '',
       region: regionName ?? regionText,
       hasLocation: locationId !== null,
@@ -122,7 +128,8 @@ export async function readCustomer(tx: Tx, actor: Actor, id: string): Promise<Cu
     name: customer.name,
     phone: customer.phone,
     address: customer.address,
-    regionId: customer.regionId,
+    ward: customer.ward,
+    area: customer.regionText,
     region: row.regionName ?? customer.regionText,
     note: customer.note,
     photo: photoStamp(row.photoAt),
@@ -133,7 +140,7 @@ export async function readCustomer(tx: Tx, actor: Actor, id: string): Promise<Cu
       isDefault: point.key === '',
       name: point.key === '' ? customer.name : point.name,
       phone: point.key === '' ? customer.phone : point.phone,
-      address: point.key === '' ? customer.address : point.address,
+      address: point.key === '' ? fullAddress(customer.address, customer.ward) : point.address,
       location: location && { lat: location.lat, lng: location.lng },
       fromDepotM: location && depotAt ? distanceM(location, depotAt) : null,
       mapsLink: point.mapsLink,
@@ -181,11 +188,17 @@ export async function saveCustomer(
   input: CustomerInput,
   newId?: string,
 ) {
-  if (input.regionId) {
-    const known = await tx.$count(regions, and(eq(regions.orgId, actor.orgId), eq(regions.id, input.regionId)));
-    if (!known) throw new ApiError('VALIDATION_FAILED', 'Khu vực này không còn. Chọn lại khu vực.');
-  }
-  const fields = { ...input, code: input.code || null, searchKey: searchKey(input) };
+  const { area: typed, ...rest } = input;
+  const area = fullArea(typed);
+  // Before the customer is locked, because an import takes its turn first too.
+  const regionId = (await findRegions(tx, actor.orgId, [{ area, ward: input.ward }]))({ area, ward: input.ward });
+  const fields = {
+    ...rest,
+    regionText: area,
+    regionId,
+    code: input.code || null,
+    searchKey: searchKey({ ...input, address: wholeAddress({ ...input, area }) }),
+  };
   const duplicate = { customers_code_unique: 'Mã khách này đã có người dùng. Tìm trong sổ khách theo mã.' };
   if (!target) {
     const [row] = await explainDuplicates(duplicate, () => tx.insert(customers).values({ ...fields, id: newId, orgId: actor.orgId }).returning());
@@ -195,6 +208,8 @@ export async function saveCustomer(
   }
   const before = await lockCustomer(tx, actor, target.id);
   const version = nextVersion(before, target.version);
+  // Customers from before had a region chosen by hand and nothing to find it from.
+  if (!fields.regionId && !before.regionText && !before.ward) fields.regionId = before.regionId;
   await explainDuplicates(duplicate, () => tx.update(customers).set({ ...fields, version }).where(eq(customers.id, target.id)));
   const { searchKey: _searchKey, ...visible } = fields;
   await writeAudit(tx, actor, {

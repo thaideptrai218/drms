@@ -1,4 +1,4 @@
-import type { TripInvoice } from '@drms/shared';
+import { fullAddress, type TripInvoice } from '@drms/shared';
 import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import type { Tx } from '../auth/with-actor.ts';
 import { photoStamp } from '../customers/customers.ts';
@@ -40,7 +40,7 @@ export async function readItems(tx: Tx, tripId: string): Promise<TripInvoice[]> 
       pointId: point.id,
       name: own ? customer.name : point.name || customer.name,
       phone: own ? customer.phone : point.phone,
-      address: own ? customer.address : point.address,
+      address: own ? fullAddress(customer.address, customer.ward) : point.address,
       region: regionName ?? customer.regionText,
       photo: photoStamp(photoAt),
       location: location && { lat: location.lat, lng: location.lng },

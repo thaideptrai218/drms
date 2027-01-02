@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { CustomerRow, ImportItem, ImportKind, ImportOutcome, ImportSummary, InvoiceRow } from '@drms/shared';
+import { type CustomerRow, type ImportItem, type ImportKind, type ImportOutcome, type ImportSummary, type InvoiceRow, wholeAddress } from '@drms/shared';
 import { and, desc, eq, inArray, isNull, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Actor, Tx } from '../auth/with-actor.ts';
-import { regionFinder } from '../customers/find-region.ts';
+import { findRegions } from '../customers/find-region.ts';
 import { takeTurns } from '../db/save-guard.ts';
 import { customerLocations, customerPhotos, customers, deliveryPoints, imports, invoices, users } from '../db/schema/index.ts';
 import { inChunks, searchKey } from '../db/search.ts';
@@ -22,6 +22,7 @@ const loadCustomers = (tx: Tx, orgId: string) =>
       name: customers.name,
       phone: customers.phone,
       address: customers.address,
+      ward: customers.ward,
       regionId: customers.regionId,
       regionText: customers.regionText,
       note: customers.note,
@@ -63,7 +64,7 @@ async function loadInvoices(tx: Tx, actor: Actor) {
 
 /** What a customer file would do. Writes nothing. */
 export const previewCustomers = async (tx: Tx, actor: Actor, rows: readonly CustomerRow[]) =>
-  planCustomers(rows, await loadCustomers(tx, actor.orgId), await regionFinder(tx, actor.orgId));
+  planCustomers(rows, await loadCustomers(tx, actor.orgId));
 
 /** What an invoice file would do. Writes nothing. */
 export const previewInvoices = async (tx: Tx, actor: Actor, rows: readonly InvoiceRow[], answers?: Record<string, boolean>) =>
@@ -72,7 +73,6 @@ export const previewInvoices = async (tx: Tx, actor: Actor, rows: readonly Invoi
     {
       invoices: await loadInvoices(tx, actor),
       customers: await loadCustomers(tx, actor.orgId),
-      findRegion: await regionFinder(tx, actor.orgId),
     },
     answers,
   );
@@ -81,9 +81,14 @@ interface NewCustomer extends CustomerFields {
   mapsLink: string;
 }
 
+const placeOf = ({ regionText, ward }: Pick<CustomerFields, 'regionText' | 'ward'>) => ({ area: regionText, ward });
+const keyOf = (fields: Omit<CustomerFields, 'note' | 'code'> & { code: string | null }) =>
+  searchKey({ ...fields, address: wholeAddress({ ...fields, area: fields.regionText }) });
+
 async function insertCustomers(tx: Tx, orgId: string, importId: string, list: readonly NewCustomer[]) {
+  const regionOf = await findRegions(tx, orgId, list.map(placeOf));
   const rows = list.map(({ mapsLink, ...fields }) => ({
-    customer: { ...fields, id: randomUUID(), orgId, importId, searchKey: searchKey(fields), seen: mergeSeen(null, { ...fields, mapsLink }) },
+    customer: { ...fields, regionId: regionOf(placeOf(fields)), id: randomUUID(), orgId, importId, searchKey: keyOf(fields), seen: mergeSeen(null, { ...fields, mapsLink }) },
     mapsLink,
   }));
   await inChunks(rows, (chunk) => tx.insert(customers).values(chunk.map(({ customer }) => customer)));
@@ -130,15 +135,21 @@ export async function importCustomers(tx: Tx, actor: Actor, fileName: string, ro
   await record(tx, actor, importId, 'customers', fileName, entries.map(({ item }) => item), created.length);
   await explainDuplicates(taken, () => insertCustomers(tx, actor.orgId, importId, created));
 
+  const moved = entries.flatMap(({ update }) =>
+    update && (update.fields.regionText !== undefined || update.fields.ward !== undefined) ? [placeOf({ ...known.get(update.id)!, ...update.fields })] : [],
+  );
+  const regionOf = await findRegions(tx, actor.orgId, moved);
   const changed = entries.flatMap(({ update, seen }) => {
     if (!seen) return [];
     const before = known.get(seen.id)!;
     if (!update && sameSeen(before.seen, seen.values)) return [];
-    const { name, phone, address, regionId, regionText, note, code } = { ...before, ...update?.fields };
+    const { name, phone, address, ward, regionText, note, code } = { ...before, ...update?.fields };
+    const moves = regionText !== before.regionText || ward !== before.ward;
     return [
       {
-        ...{ id: seen.id, name, phone, address, note, seen: seen.values, region_id: regionId, region_text: regionText },
-        search_key: searchKey({ name, phone, address, code }),
+        ...{ id: seen.id, name, phone, address, ward, note, seen: seen.values, region_text: regionText },
+        region_id: moves ? regionOf(placeOf({ regionText, ward })) : before.regionId,
+        search_key: keyOf({ name, phone, address, ward, regionText, code }),
         step: update ? 1 : 0,
       },
     ];
@@ -147,9 +158,9 @@ export async function importCustomers(tx: Tx, actor: Actor, fileName: string, ro
   await inChunks(changed, (chunk) =>
     tx.execute(sql`
       update customers c
-      set name = v.name, phone = v.phone, address = v.address, note = v.note, seen = v.seen, region_id = v.region_id,
+      set name = v.name, phone = v.phone, address = v.address, ward = v.ward, note = v.note, seen = v.seen, region_id = v.region_id,
         region_text = v.region_text, search_key = v.search_key, version = c.version + v.step, updated_at = now()
-      from jsonb_to_recordset(${JSON.stringify(chunk)}::jsonb) as v(id uuid, name text, phone text, address text, note text,
+      from jsonb_to_recordset(${JSON.stringify(chunk)}::jsonb) as v(id uuid, name text, phone text, address text, ward text, note text,
         seen jsonb, region_id uuid, region_text text, search_key text, step int)
       where c.id = v.id`),
   );

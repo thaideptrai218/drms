@@ -10,8 +10,11 @@ export const customerInputSchema = z.object({
   code: optional('mã', 50).toUpperCase(),
   name: z.string().trim().min(1, 'Nhập tên khách.').max(200, 'Phần tên dài tối đa 200 ký tự.'),
   phone: optional('điện thoại', 50).transform((text) => readPhone(text).phone),
+  /** House number, street, hamlet. */
   address: optional('địa chỉ', 500),
-  regionId: z.uuid().nullable(),
+  ward: optional('phường, xã', 100),
+  /** The province, with the former district where KiotViet still says so: "Hòa Bình - Huyện Tân Lạc". */
+  area: optional('tỉnh, thành phố', 200),
   note: optional('ghi chú', 1_000),
 });
 export type CustomerInput = z.infer<typeof customerInputSchema>;
@@ -88,6 +91,7 @@ export const INVOICE_STATUS: Record<InvoiceStatus, string> = {
 export const customerDetailSchema = customerInputSchema.extend({
   id: z.uuid(),
   phone: z.string(),
+  /** Found from the area and the ward. */
   region: z.string(),
   photo: z.string().nullable(),
   active: z.boolean(),

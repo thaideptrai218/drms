@@ -1,4 +1,4 @@
-import { addDays, type ScanCatalog, vietnamDate } from '@drms/shared';
+import { addDays, fullAddress, type ScanCatalog, vietnamDate } from '@drms/shared';
 import { and, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 import type { Actor, Tx } from '../auth/with-actor.ts';
 import { photoStamp } from '../customers/customers.ts';
@@ -47,7 +47,7 @@ export async function readScanCatalog(tx: Tx, actor: Actor): Promise<ScanCatalog
         isDefault: own,
         name: own ? customer.name : point.name || customer.name,
         phone: own ? customer.phone : point.phone,
-        address: own ? customer.address : point.address,
+        address: own ? fullAddress(customer.address, customer.ward) : point.address,
         region: regionName ?? customer.regionText,
         photo: photoStamp(photoAt),
         link: point.mapsLink,

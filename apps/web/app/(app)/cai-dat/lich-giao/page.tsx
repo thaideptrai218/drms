@@ -56,7 +56,7 @@ export default function CalendarPage() {
 const Weekly = ({ regions }: { regions: Region[] }) => (
   <section style={{ display: 'grid', gap: 10 }}>
     <h2>Hằng tuần</h2>
-    {!regions.length && <p className="mut">Chưa có khu vực nào. Thêm ở Cài đặt, Khu vực.</p>}
+    {!regions.length && <p className="mut">Chưa có khu vực nào. Khu vực tự có khi khách có địa chỉ.</p>}
     <div className="set">
       {regions.map(({ id, name, weekdays }) => (
         <Link key={id} href={`/cai-dat/khu-vuc/${id}`}>

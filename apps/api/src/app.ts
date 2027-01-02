@@ -15,6 +15,7 @@ import { deliveryRoutes } from './routes/delivery.ts';
 import { healthRoutes } from './routes/health.ts';
 import { importRoutes } from './routes/imports.ts';
 import { invoiceRoutes } from './routes/invoices.ts';
+import { placeRoutes } from './routes/places.ts';
 import { regionRoutes } from './routes/regions.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { routingUsageRoutes } from './routes/routing-usage.ts';
@@ -52,6 +53,7 @@ export async function buildApp({ db, logLevel, logStream, openLink = createLinkO
     warehouseRoutes(db),
     vehicleRoutes(db),
     regionRoutes(db),
+    placeRoutes,
     customerRoutes(db, openLink),
     invoiceRoutes(db),
     importRoutes(db),

@@ -78,6 +78,13 @@
       "when": 1798880402567,
       "tag": "0010_imported_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798882892146,
+      "tag": "0011_customer_ward",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ export * from './master-data.ts';
 export * from './normalize-name.ts';
 export * from './roles.ts';
 export * from './version.ts';
+export * from './places.ts';
 export * from './customers.ts';
 export * from './imports.ts';
 export * from './invoices.ts';

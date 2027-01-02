@@ -25,6 +25,8 @@ export interface SeenCustomer {
   phone: string;
   address: string;
   regionText: string;
+  /** Missing in what was seen before wards were kept. */
+  ward?: string;
   note: string;
   mapsLink: string;
 }
@@ -53,10 +55,13 @@ export const customers = pgTable(
     code: text(),
     name: text().notNull(),
     phone: text().notNull(),
+    /** House number, street, hamlet; older ones may also name the ward. */
     address: text().notNull(),
-    regionId: uuid().references(() => regions.id),
-    /** As written in KiotViet, so that a spelling taught later still finds its region. */
+    ward: text().notNull().default(''),
+    /** Province and former district, as KiotViet writes them. */
     regionText: text().notNull().default(''),
+    /** Found from the two above. */
+    regionId: uuid().references(() => regions.id),
     note: text().notNull(),
     /** `searchKey()` of the visible fields. */
     searchKey: text().notNull(),

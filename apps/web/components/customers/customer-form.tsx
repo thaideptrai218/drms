@@ -7,7 +7,6 @@ import {
   type LocationInput,
   parseCoordinates,
   parseMapsUrl,
-  regionSchema,
   splitCoordinates,
 } from '@drms/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,10 +20,9 @@ import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { apiCall, apiGet, apiSend, errorMessage } from '@/lib/api-client';
 import { useForm } from '@/lib/use-form';
-import { useResource } from '@/lib/use-resource';
 import { PhotoButton } from './customer-photo';
+import { PlaceFields } from './place-fields';
 
-const regionsSchema = regionSchema.array();
 const createdSchema = z.object({ id: z.uuid() });
 const formSchema = customerInputSchema.extend({ location: z.string() }).refine(({ location }) => !location.trim() || readLocation(location, ''), {
   path: ['location'],
@@ -52,7 +50,6 @@ interface CustomerFormProps {
 }
 
 export function CustomerForm({ customer, back, onBack, onSaved, scanned }: CustomerFormProps) {
-  const regions = useResource('/regions', regionsSchema);
   const fromPhone = useRef('');
   /** Chosen once, so that saving again after a lost answer does not add the customer twice. */
   const newId = useRef('');
@@ -61,12 +58,13 @@ export function CustomerForm({ customer, back, onBack, onSaved, scanned }: Custo
   /** The customer is saved, but its location or photo is not. */
   const [partly, setPartly] = useState<{ id: string; message: string }>();
 
-  const { values, set, text, form } = useForm({
+  const { values, text, form } = useForm({
     initial: {
       name: customer?.name ?? '',
       phone: customer?.phone ?? '',
       address: customer?.address ?? '',
-      regionId: customer?.regionId ?? null,
+      ward: customer?.ward ?? '',
+      area: customer?.area ?? '',
       note: customer?.note ?? '',
       code: customer?.code ?? '',
       location: scanned ?? '',
@@ -109,25 +107,12 @@ export function CustomerForm({ customer, back, onBack, onSaved, scanned }: Custo
     );
   }
 
-  const choices = (regions.data ?? []).filter((region) => region.active || region.id === values.regionId);
   return (
     <FormScreen title={customer ? 'Sửa khách' : 'Thêm khách'} back={back} onBack={onBack} submitLabel="Lưu khách" form={form}>
       <Field {...text('name')} label="Tên khách" autoComplete="off" />
       <Field {...text('phone')} label="Điện thoại" type="tel" inputMode="tel" autoComplete="off" />
-      <Field {...text('address')} label="Địa chỉ" autoComplete="off" />
-      {choices.length > 0 && (
-        <fieldset>
-          <legend className="s mut" style={{ marginBottom: 6, padding: 0 }}>Khu vực</legend>
-          <div className="chips">
-            {choices.map(({ id, name }) => (
-              <button key={id} type="button" className="chip" aria-pressed={values.regionId === id} onClick={() => set('regionId', values.regionId === id ? null : id)}>
-                {name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      {regions.error && <FieldError>Chưa tải được khu vực. {regions.error}</FieldError>}
+      <Field {...text('address')} label="Số nhà, đường, thôn xóm" autoComplete="off" />
+      <PlaceFields area={text('area')} ward={text('ward')} />
       <Field {...text('note')} rows={2} label="Ghi chú cho người giao (không bắt buộc)" placeholder="Ví dụ: cổng sau, gọi trước khi đến" />
       {!customer && (
         <>
