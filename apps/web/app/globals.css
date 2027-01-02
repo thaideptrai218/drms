@@ -82,3 +82,7 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .road li.sel{background:var(--go-t);margin:0 -8px 0 -20px;padding:0 8px 12px 20px}.road li.sel::before{left:32px}.sel .km{--c:var(--ink)}.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-left:46px;padding-right:8px}.acts button{min-height:46px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1.5px #b9c2ca;text-align:center;font-size:15px;font-weight:600;line-height:1.1}.acts button:disabled{color:#9aa5ad;cursor:not-allowed}
 .fig{display:flex;justify-content:space-between;gap:12px}.fig b{display:block;font-size:26px;line-height:1.15;white-space:nowrap}.lg{width:22px;height:4px;border-radius:2px;background:#7b8791;display:inline-block}
 @media(max-height:640px){.edl .rr{height:60px}.road li.rw{min-height:60px}}
+/* on the road */
+.hero{background:var(--card)}.hero .pic{width:100%;height:168px;overflow:hidden;background:#dfe5e8}.hero .pic img{width:100%;height:100%;object-fit:cover;display:block}.hero .km.big{margin-top:-44px;position:relative;z-index:1}
+/* Two rows of buttons: a message must not cover the one that is needed next. */
+.app:has(.dock>:nth-child(2)) .toast{bottom:172px}

@@ -16,3 +16,5 @@ export * from './vietnam-time.ts';
 export * from './trips.ts';
 export * from './scan-catalog.ts';
 export * from './route-plan.ts';
+export * from './delivery-events.ts';
+export * from './driver-trip.ts';

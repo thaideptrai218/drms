@@ -8,7 +8,8 @@
     "start": "next start",
     "build": "next build",
     "typecheck": "next typegen && tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@drms/shared": "workspace:*",
@@ -22,9 +23,11 @@
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/google.maps": "3.67.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "^19.0.0",
+    "fake-indexeddb": "6.2.9",
     "fflate": "0.8.4",
     "vitest": "5.1.2"
   }

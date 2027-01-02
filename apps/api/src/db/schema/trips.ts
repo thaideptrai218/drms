@@ -28,6 +28,8 @@ export const trips = pgTable(
     status: text({ enum: ['draft', 'ready', 'running', 'done', 'cancelled'] })
       .notNull()
       .default('draft'),
+    startedAt: timestamp({ withTimezone: true }),
+    finishedAt: timestamp({ withTimezone: true }),
     version: integer().notNull().default(1),
     createdBy: uuid()
       .notNull()
@@ -41,6 +43,9 @@ export const trips = pgTable(
   (t) => [
     index().on(t.orgId, t.status, t.date),
     index().on(t.assigneeId),
+    // One person, and one vehicle, is on one trip at a time.
+    uniqueIndex('trips_one_running_per_person').on(t.assigneeId).where(sql`${t.status} = 'running'`),
+    uniqueIndex('trips_one_running_per_vehicle').on(t.vehicleId).where(sql`${t.status} = 'running'`),
     check('trips_status_check', sql`${t.status} in ('draft', 'ready', 'running', 'done', 'cancelled')`),
   ],
 );
@@ -70,6 +75,8 @@ export const tripInvoices = pgTable(
     movedTo: uuid().references(() => trips.id),
     /** Somebody else took it out and the holder has not been told yet. */
     unseen: boolean().notNull().default(false),
+    /** Came back to the warehouse when the trip ended. It still belongs to what that trip carried. */
+    returned: boolean().notNull().default(false),
   },
   (t) => [
     // The last word on two people taking the same paper at once.

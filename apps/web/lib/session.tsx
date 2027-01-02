@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { ApiCallError, apiGet, errorMessage } from './api-client';
+import { rememberDriver } from './offline/device';
 import { waitForServer } from './wait-for-server';
 
 const meSchema = z.object({ id: z.uuid(), username: z.string(), name: z.string(), role: roleSchema });
@@ -27,7 +28,7 @@ export function useSession() {
 }
 
 /** Asks who is signed in; when the API is asleep, waits for it and asks again. */
-async function loadMe(signal: AbortSignal, onSlow: () => void): Promise<Me> {
+export async function loadMe(signal: AbortSignal, onSlow: () => void): Promise<Me> {
   const slow = setTimeout(onSlow, 3_000);
   try {
     return await apiGet('/auth/me', meSchema, signal);
@@ -55,7 +56,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!abort.signal.aborted) setState(next);
     };
     loadMe(abort.signal, () => show({ slow: true })).then(
-      (me) => show({ me }),
+      (me) => {
+        // The driving screen trusts this name while there is no network, so it must follow who signs in.
+        void rememberDriver(me).catch(() => undefined);
+        show({ me });
+      },
       (error: unknown) => {
         if (abort.signal.aborted) return;
         if (error instanceof ApiCallError && error.code === 'AUTH_REQUIRED') leave();

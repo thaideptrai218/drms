@@ -43,6 +43,13 @@
       "when": 1798839278410,
       "tag": "0005_trip_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798840982071,
+      "tag": "0006_delivery",
+      "breakpoints": true
     }
   ]
 }

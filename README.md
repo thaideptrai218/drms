@@ -22,6 +22,7 @@ Web ở http://localhost:3000, API ở http://127.0.0.1:4000. Khi không có `DA
 | Lệnh | Việc |
 |---|---|
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | Kiểm tra, giống CI |
+| `pnpm --filter @drms/web test:browser` | Đi một chuyến mất mạng trong Chrome thật, trên bản production và database trống trong bộ nhớ |
 | `pnpm --filter @drms/api db:generate` | Tạo migration sau khi sửa schema |
 | `pnpm --filter @drms/api db:migrate` | Chạy migration lên `DATABASE_URL` |
 | `pnpm --filter @drms/api admin:create` | Tạo quản trị đầu tiên, hỏi mật khẩu khi chạy |
@@ -31,6 +32,7 @@ Web ở http://localhost:3000, API ở http://127.0.0.1:4000. Khi không có `DA
 - `apps/web`: Next.js. Gọi API qua `/api/*` cùng tên miền (rewrite) để Safari giữ cookie đăng nhập.
 - `apps/api`: Fastify, Drizzle, PostgreSQL.
 - Mỗi route API phải khai báo `config.access` (ai được gọi); thiếu thì server không khởi động.
+- `/tai-xe` là một trang riêng, chạy được khi mất mạng: `apps/web/lib/offline` lưu trên máy, `apps/web/public/sw.js` mở trang. Đổi cấu trúc IndexedDB thì phải giữ kết quả chưa gửi.
 - `packages/shared`: schema và quy tắc dùng chung cho web và API.
 - `docs`: yêu cầu, thiết kế, wireframe. `plans`: kế hoạch từng bước.
 

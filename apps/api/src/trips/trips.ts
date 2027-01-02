@@ -6,9 +6,9 @@ import { nextVersion } from '../db/save-guard.ts';
 import { invoices, regions, tripInvoices, trips, users, vehicles } from '../db/schema/index.ts';
 import { changedFields, writeAudit } from '../db/write-audit.ts';
 import { ApiError } from '../http/api-error.ts';
-import { findTrip, mayPrepare, takeTripToPrepare } from './trip-access.ts';
+import { findTrip, mayFill, mayPrepare, takeTripToPrepare } from './trip-access.ts';
 import { releaseInvoices } from './trip-invoices.ts';
-import { readDepot, readItems } from './trip-items.ts';
+import { isCarried, readDepot, readItems } from './trip-items.ts';
 import { readRoute } from './trip-route.ts';
 
 const CLOSED_SHOWN = 20;
@@ -26,7 +26,7 @@ const selectSummaries = (tx: Tx, where: SQL | undefined) =>
     })
     .from(trips)
     .innerJoin(users, eq(users.id, trips.assigneeId))
-    .leftJoin(tripInvoices, and(eq(tripInvoices.tripId, trips.id), isNull(tripInvoices.removedAt)))
+    .leftJoin(tripInvoices, and(eq(tripInvoices.tripId, trips.id), isCarried))
     .leftJoin(invoices, eq(invoices.id, tripInvoices.invoiceId))
     .where(where)
     .groupBy(trips.id, users.id)
@@ -75,6 +75,7 @@ export async function readTrip(tx: Tx, actor: Actor, id: string): Promise<TripDe
     depot: await readDepot(tx, actor.orgId),
     route,
     canEdit: mayPrepare(actor, trip),
+    canAdd: mayFill(actor, trip),
     takenOut,
     version: trip.version,
   };

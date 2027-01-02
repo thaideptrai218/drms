@@ -15,6 +15,8 @@ export interface StopSnapshot {
   region: string;
   photo: string | null;
   location: Coordinates;
+  /** Missing in versions from before trips could be driven. */
+  note?: string;
   invoices: { id: string; code: string; note: string }[];
 }
 
@@ -22,6 +24,8 @@ export interface TripSnapshot {
   depot: { name: string; location: Coordinates };
   /** In the order they are driven. */
   stops: StopSnapshot[];
+  /** See `placed` of a driver's trip. */
+  placed?: string[];
 }
 
 /** Every order somebody decided on. Rows are never changed; a new decision adds one. */

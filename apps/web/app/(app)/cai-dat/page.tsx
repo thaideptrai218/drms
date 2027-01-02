@@ -9,6 +9,8 @@ import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { apiSend, errorMessage } from '@/lib/api-client';
 import { removeLocal } from '@/lib/local-store';
+import { readDevice, signOutDriver } from '@/lib/offline/device';
+import { dropScreen } from '@/lib/offline/readiness';
 import { catalogKey } from '@/lib/scan-catalog';
 import { useSession } from '@/lib/session';
 
@@ -23,13 +25,20 @@ export default function SettingsPage() {
   const router = useRouter();
   const { me } = useSession();
   const [error, setError] = useState('');
+  /** Results nobody but this phone has. */
+  const [unsent, setUnsent] = useState(0);
 
   async function signOut() {
     setError('');
     try {
+      const { events } = await readDevice(me.id).catch(() => ({ events: [] }));
+      const waiting = events.filter(({ state }) => state === 'waiting').length;
+      if (waiting && !unsent) return setUnsent(waiting);
       await apiSend('POST', '/auth/sign-out');
       // Names and addresses must not stay on a shared phone. Work not sent yet does.
       await removeLocal(catalogKey(me.id));
+      await signOutDriver(me.id).catch(() => undefined);
+      await dropScreen();
       router.replace('/dang-nhap');
     } catch (failure) {
       setError(errorMessage(failure));
@@ -63,6 +72,17 @@ export default function SettingsPage() {
               <h3 className="g">Đăng xuất</h3>
             </button>
           </div>
+          {unsent > 0 && (
+            <Notice icon="warn">
+              Còn {unsent} kết quả giao hàng chưa gửi, chỉ có trên máy này. Mở chuyến đang đi để gửi trước.{' '}
+              <a className="lk" href="/tai-xe">
+                Mở chuyến
+              </a>{' '}
+              <button type="button" className="lk" onClick={signOut}>
+                Vẫn đăng xuất, đăng nhập lại trên máy này để gửi sau
+              </button>
+            </Notice>
+          )}
           <div aria-live="polite">{error && <Notice icon="warn">{error}</Notice>}</div>
         </div>
       </div>

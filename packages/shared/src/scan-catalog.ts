@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type Coordinates, coordinatesSchema, parseCoordinates } from './coordinates.ts';
 import { invoiceStatusSchema } from './customers.ts';
+import { FAIL_REASONS } from './delivery-events.ts';
 import { distanceM, normalizeMapsLink, parseMapsUrl } from './maps-url.ts';
 import { tripStatusSchema } from './trips.ts';
 import { versionedSchema } from './version.ts';
@@ -30,6 +31,10 @@ export const catalogInvoiceSchema = z.object({
   pointId: z.uuid(),
   /** Who has it now; only the name is told to people who may not open the trip. */
   trip: z.object({ id: z.uuid(), name: z.string(), holder: z.string(), status: tripStatusSchema, canTake: z.boolean() }).nullable(),
+  /** The day the customer asked for instead. */
+  deliverOn: z.iso.date().nullable().default(null),
+  /** Earlier attempts that failed. */
+  failed: z.object({ times: z.int(), reason: z.enum(FAIL_REASONS) }).nullable().default(null),
 });
 export type CatalogInvoice = z.infer<typeof catalogInvoiceSchema>;
 

@@ -12,9 +12,9 @@ export const PASSWORD = 'mat-khau-thu';
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** The real app on an in-memory database, with one organization and one person per role. */
-export async function createTestApp({ openLink, routing }: { openLink?: OpenMapsLink; routing?: RoutingProvider } = {}) {
+export async function createTestApp({ openLink, routing, origin = TEST_ORIGIN }: { openLink?: OpenMapsLink; routing?: RoutingProvider; origin?: string } = {}) {
   const handle = await createTestDb();
-  const app = await buildApp({ db: handle.db, logLevel: 'silent', openLink, routing, ...TEST_AUTH });
+  const app = await buildApp({ db: handle.db, logLevel: 'silent', openLink, routing, ...TEST_AUTH, webOrigins: [origin] });
   const [org] = await handle.db.insert(organizations).values({ name: 'Kho thử' }).returning();
   const author = { id: null, orgId: org!.id };
 
@@ -25,7 +25,7 @@ export async function createTestApp({ openLink, routing }: { openLink?: OpenMaps
     app.inject({
       method: 'POST',
       url: '/api/auth/sign-in',
-      headers: { origin: TEST_ORIGIN },
+      headers: { origin },
       payload: { username, password },
     });
 
@@ -38,7 +38,7 @@ export async function createTestApp({ openLink, routing }: { openLink?: OpenMaps
     };
     keep(await signIn(username, password));
     return async (method: Method, path: string, payload?: InjectOptions['payload'], extra: Record<string, string> = {}) => {
-      const headers = { ...extra, origin: TEST_ORIGIN, cookie: [...jar].map((pair) => pair.join('=')).join('; ') };
+      const headers = { ...extra, origin, cookie: [...jar].map((pair) => pair.join('=')).join('; ') };
       return keep(await app.inject({ method, url: `/api${path}`, headers, ...(payload && { payload }) }));
     };
   }

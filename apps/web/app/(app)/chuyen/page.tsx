@@ -1,6 +1,6 @@
 'use client';
 
-import { TRIP_STATUS, tripListSchema, type TripSummary, vietnamDate } from '@drms/shared';
+import { reviewsSchema, TRIP_STATUS, tripListSchema, type TripSummary, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { TabBar } from '@/components/tab-bar';
 import { ButtonLink } from '@/components/ui/button';
@@ -37,6 +37,7 @@ export default function TripsPage() {
             </button>
           </Notice>
         )}
+        {me.role !== 'driver' && <ReviewsLink />}
         {data?.open.map(card)}
         {data && !data.open.length && <p className="mut">Chưa có chuyến nào đang soạn. Bấm Tạo chuyến để bắt đầu.</p>}
         {data && data.closed.length > 0 && <h2 style={{ marginTop: 14 }}>Đã xong</h2>}
@@ -53,13 +54,26 @@ export default function TripsPage() {
   );
 }
 
+const ReviewsLink = () => {
+  const { data } = useResource('/reviews', reviewsSchema);
+  if (!data?.length) return null;
+  return (
+    <Link className="warnbar" style={{ borderRadius: 12 }} href="/doi-chieu">
+      <Icon name="warn" />
+      <span className="g">{data.length} hóa đơn cần đối chiếu</span>
+      <Icon name="next" />
+    </Link>
+  );
+};
+
 const COLOR = { draft: 'var(--warn-i)', ready: 'var(--go)', running: 'var(--done)', done: 'var(--mut)', cancelled: 'var(--mut)' };
 
 function TripCard({ trip, mine, today }: { trip: TripSummary; mine: boolean; today: string }) {
   const { id, name, status, invoices, stops, assignee, date } = trip;
   const late = date < today && (status === 'draft' || status === 'ready');
+  const Card = mine && status === 'running' ? 'a' : Link;
   return (
-    <Link className="tcard" href={`/chuyen/${id}`}>
+    <Card className="tcard" href={Card === 'a' ? '/tai-xe' : `/chuyen/${id}`}>
       <span className="g">
         <h2>{name}</h2>
         {status !== 'cancelled' && (
@@ -69,9 +83,10 @@ function TripCard({ trip, mine, today }: { trip: TripSummary; mine: boolean; tod
         )}
         {!mine && <span className="mut">{assignee.name}</span>}
         <b style={{ color: COLOR[status] }}>{status === 'draft' && !invoices ? 'Chưa có hóa đơn' : TRIP_STATUS[status]}</b>
+        {status === 'running' && date < today && <b className="w">Chuyến cũ chưa kết thúc.</b>}
         {late && <b className="w">Quá ngày giao. Đổi ngày hoặc hủy chuyến.</b>}
       </span>
       <Icon name="next" />
-    </Link>
+    </Card>
   );
 }

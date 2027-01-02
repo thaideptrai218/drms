@@ -6,7 +6,7 @@ const point = (id: string, change: Partial<CatalogPoint> = {}): CatalogPoint => 
   ...{ link: null, location: null, version: 1, ...change },
 });
 const invoice = (code: string, change: Partial<CatalogInvoice> = {}): CatalogInvoice => ({
-  ...{ id: code, code, status: 'waiting', date: '2027-01-02', pointId: 'a', trip: null, ...change },
+  ...{ id: code, code, status: 'waiting', date: '2027-01-02', pointId: 'a', trip: null, deliverOn: null, failed: null, ...change },
 });
 const catalog = (points: CatalogPoint[], invoices: CatalogInvoice[] = []): ScanCatalog => ({ points, invoices });
 

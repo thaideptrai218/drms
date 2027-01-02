@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Driver offline delivery"
-status: pending
+status: in-progress
 priority: P1
 dependencies: [5]
 ---
@@ -61,6 +61,18 @@ ack, duplicate -> xóa khỏi hàng đợi;  conflict -> giữ, báo kho;  401 -
 - [ ] Giả lập đầy bộ nhớ: màn hình báo chưa lưu, không báo thành công
 - [ ] Hai máy báo kết quả trái nhau: không mất kết quả nào, tờ vào "Cần đối chiếu"
 - [ ] Lặp lại các bài trên bằng iPhone và Android thật, app đã thêm vào màn hình chính
+
+## Kết quả (02/01/2027)
+
+Ba tiêu chí giữa (Playwright, đầy bộ nhớ, hai máy trái nhau) đã có test tự động và đạt. Test trình duyệt (`pnpm --filter @drms/web test:browser`) đi hết một chuyến 5 đơn trên bản production: mất mạng, đóng app, mở lại, giao 3 đơn, mỗi kết quả gửi 2 lần, server có đúng 3.
+
+Khác với kế hoạch:
+- Service worker viết tay, không dùng Serwist. Chỉ giữ một trang, và trang tự quyết lúc nào lấy bản mới, nên app không đổi bản giữa chuyến.
+- Dữ liệu trên máy xóa ngay khi kết thúc chuyến, không chờ 24 giờ: lúc đó server đã có đủ.
+- "Thêm hóa đơn" khi đang đi mở màn chọn hóa đơn sẵn có rồi quay lại, không nằm trong `/tai-xe`. Việc này luôn cần mạng, và trạng thái chuyến đã lưu trên máy.
+- Màn chọn kết quả đúng của Admin dùng luôn để ghi hộ và sửa chuyến đã đóng (D4, D7).
+
+Chưa làm được ở đây: thử trên iPhone và Android thật, app đã thêm vào màn hình chính (AC-08, AC-11 trên Safari).
 
 ## Risk Assessment
 Phase rủi ro nhất. iOS không đồng bộ nền khi app đóng, nên luôn hiện rõ số kết quả chưa gửi.

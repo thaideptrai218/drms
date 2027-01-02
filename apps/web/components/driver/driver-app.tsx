@@ -1,0 +1,69 @@
+'use client';
+
+import { useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { keepPhotos, keepScreen } from '@/lib/offline/readiness';
+import { ConfirmSheet } from './confirm-sheet';
+import { FailedScreen } from './failed-screen';
+import { FinishScreen } from './finish-screen';
+import { OrderScreen } from './order-screen';
+import { OutboxScreen } from './outbox-screen';
+import { ReadyScreen } from './ready-screen';
+import { StopScreen } from './stop-screen';
+import { type Driving, useDriver } from './use-driver';
+import { usePart } from './use-part';
+import { WholeRoute } from './whole-route';
+
+/** Everything between leaving the warehouse and coming back. One page, so that it opens without a network. */
+export function DriverApp() {
+  const state = useDriver();
+  const { view, driver, problem, slow } = state;
+  if (!view || !driver) {
+    return (
+      <>
+        <div className="scroll pad" style={{ paddingTop: 24 }} aria-live="polite" aria-busy={!problem}>
+          {slow && !problem && <Notice icon="wait">Đang khởi động máy chủ, khoảng 1 phút.</Notice>}
+          {problem && <Notice icon="warn">{problem}</Notice>}
+        </div>
+        {problem && (
+          <div className="dock">
+            <Button onClick={state.retry}>Thử lại</Button>
+          </div>
+        )}
+      </>
+    );
+  }
+  const driving: Driving = { ...state, view, driver };
+  return view.trip.status === 'running' ? <Running driving={driving} /> : <ReadyScreen driving={driving} />;
+}
+
+function Running({ driving }: { driving: Driving }) {
+  const part = usePart();
+  const { view, driver } = driving;
+  const { trip } = view;
+
+  useEffect(() => {
+    // A second phone joins a trip that is already on its way. A version that is there stays until the end.
+    if (process.env.NODE_ENV !== 'production' || !navigator.serviceWorker || !window.caches) return;
+    void caches.has('tai-xe').then(async (kept) => {
+      if (!kept) await keepScreen();
+      await keepPhotos(driver.id, trip);
+    }).catch(() => undefined);
+    // Once per trip is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [driver.id, trip.id]);
+
+  if (part === 'hang-doi') return <OutboxScreen driving={driving} />;
+  if (part === 'ca-tuyen') return <WholeRoute driving={driving} />;
+  const { current } = view;
+  if (!current || part === 've-kho') return <FinishScreen driving={driving} />;
+  if (part === 'sua-thu-tu') return <OrderScreen driving={driving} />;
+  if (part === 'khong-giao') return <FailedScreen key={current.pointId} driving={driving} stop={current} />;
+  return (
+    <>
+      <StopScreen driving={driving} stop={current} />
+      {part === 'xac-nhan' && <ConfirmSheet key={current.pointId} driving={driving} stop={current} />}
+    </>
+  );
+}
