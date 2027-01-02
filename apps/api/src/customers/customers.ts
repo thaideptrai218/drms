@@ -228,10 +228,29 @@ export async function archiveCustomer(tx: Tx, actor: Actor, target: { id: string
   await writeAudit(tx, actor, { action: active ? 'restore' : 'archive', entityType: 'customer', entityId: target.id });
 }
 
+/** Customers with these codes that have no photo yet. */
+export const listMissingPhotos = (tx: Tx, actor: Actor, codes: string[]) =>
+  tx
+    .select({ id: customers.id, code: sql<string>`${customers.code}` })
+    .from(customers)
+    .leftJoin(customerPhotos, eq(customerPhotos.customerId, customers.id))
+    .where(and(eq(customers.orgId, actor.orgId), eq(customers.active, true), inArray(customers.code, codes), isNull(customerPhotos.customerId)));
+
+/** Keeps a picture copied from KiotViet, unless there is a photo already. */
+export async function saveImportedPhoto(tx: Tx, actor: Actor, id: string, jpeg: Uint8Array) {
+  await lockCustomer(tx, actor, id);
+  const saved = await tx
+    .insert(customerPhotos)
+    .values({ customerId: id, jpeg, imported: true, updatedBy: actor.id })
+    .onConflictDoNothing()
+    .returning({ id: customerPhotos.customerId });
+  if (saved.length) await writeAudit(tx, actor, { action: 'set-photo', entityType: 'customer', entityId: id, detail: { imported: true } });
+}
+
 export async function savePhoto(tx: Tx, actor: Actor, id: string, jpeg: Uint8Array | null) {
   await lockCustomer(tx, actor, id);
   if (jpeg) {
-    const fields = { jpeg, updatedBy: actor.id, updatedAt: new Date() };
+    const fields = { jpeg, imported: false, updatedBy: actor.id, updatedAt: new Date() };
     await tx
       .insert(customerPhotos)
       .values({ customerId: id, ...fields })

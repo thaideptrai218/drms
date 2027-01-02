@@ -1,0 +1,1 @@
+ALTER TABLE "customer_photos" ADD COLUMN "imported" boolean DEFAULT false NOT NULL;

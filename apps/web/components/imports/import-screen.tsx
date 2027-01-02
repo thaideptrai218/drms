@@ -2,6 +2,7 @@
 
 import {
   type ColumnMapping,
+  type CustomerFileRow,
   customerListSchema,
   formatDate,
   type ImportItem,
@@ -10,6 +11,9 @@ import {
   type ImportSummary,
   importSummarySchema,
   MissingColumnsError,
+  missingPhotosSchema,
+  type PhotoLink,
+  photoLinksOf,
   readCustomerTable,
   readInvoiceTable,
   SheetError,
@@ -29,6 +33,7 @@ import { countChanges } from '@/lib/import-groups';
 import { readLocal, removeLocal, writeLocal } from '@/lib/local-store';
 import { useResource } from '@/lib/use-resource';
 import { ColumnMatcher } from './column-matcher';
+import { CopyPhotos, type PhotoToCopy } from './copy-photos';
 import { ImportItems } from './import-items';
 
 const summariesSchema = importSummarySchema.array();
@@ -56,18 +61,31 @@ interface Chosen {
   /** Lines in the file; an invoice has one per product. */
   lines: number;
   items: ImportItem[];
+  /** Pictures at KiotViet, by customer code. */
+  photoLinks: Map<string, PhotoLink>;
+  /** Of those, the ones of customers already in the app without a photo. */
+  photos: PhotoToCopy[];
   file: File;
   /** Columns were matched by a person, now or an earlier time. */
   mapped: boolean;
 }
 
-async function readFile(file: File, kind: ImportKind, mapping: ColumnMapping): Promise<Pick<Chosen, 'rows' | 'lines'>> {
+type FileRead = Pick<Chosen, 'rows' | 'lines' | 'photoLinks'>;
+
+async function readFile(file: File, kind: ImportKind, mapping: ColumnMapping): Promise<FileRead> {
   if (kind === 'customers') {
-    const rows = await readExcel(file, (table) => readCustomerTable(table, mapping));
-    return { rows, lines: rows.length };
+    const read: CustomerFileRow[] = await readExcel(file, (table) => readCustomerTable(table, mapping));
+    return { rows: read.map(({ photo: _photo, ...row }) => row), lines: read.length, photoLinks: photoLinksOf(read) };
   }
   const lines = await readExcel(file, (table) => readInvoiceTable(table, mapping));
-  return { rows: uniqueInvoiceRows(lines), lines: lines.length };
+  return { rows: uniqueInvoiceRows(lines), lines: lines.length, photoLinks: new Map() };
+}
+
+/** The pictures worth copying now: of customers that are in the app and have no photo. */
+async function findPhotos(links: Map<string, PhotoLink>): Promise<PhotoToCopy[]> {
+  if (!links.size) return [];
+  const missing = await apiCall('/customers/photos/missing', missingPhotosSchema, { method: 'POST', body: { codes: [...links.keys()] } });
+  return missing.map(({ id, code }) => ({ customerId: id, ...links.get(code)! }));
 }
 
 /** Choose a file, see what it would do, answer its questions, then import. */
@@ -75,7 +93,7 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
   const { title, thing, list, listLabel, howTo } = KIND[kind];
   const [chosen, setChosen] = useState<Chosen>();
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
-  const [done, setDone] = useState<{ summary: ImportSummary; waitingLinks: number }>();
+  const [done, setDone] = useState<{ summary?: ImportSummary; waitingLinks: number; photos: PhotoToCopy[] | null }>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [matching, setMatching] = useState<{ file: File; missing: MissingColumnsError; before: ColumnMapping }>();
@@ -104,7 +122,7 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
 
   /** Files of KiotViet need no mapping; for others it is the remembered one, or a person is asked. */
   async function openFile(file: File, mapping: ColumnMapping) {
-    let read: Pick<Chosen, 'rows' | 'lines'>;
+    let read: FileRead;
     let mapped = false;
     try {
       read = await readFile(file, kind, {});
@@ -116,9 +134,10 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
       mapped = true;
     }
     const { items } = await apiCall(`/imports/${kind}/preview`, importPreviewSchema, { method: 'POST', body: { rows: read.rows } });
+    const photos = await findPhotos(read.photoLinks);
     setAnswers({});
     setMatching(undefined);
-    setChosen({ ...read, mapped, items, file, fileName: file.name });
+    setChosen({ ...read, mapped, items, photos, file, fileName: file.name });
   }
 
   const matchAgain = (file: File) =>
@@ -128,13 +147,14 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
       await openFile(file, {});
     });
 
-  const save = ({ fileName, rows }: Chosen) =>
+  const save = ({ fileName, rows, photoLinks }: Chosen) =>
     attempt(async () => {
       const summary = await apiCall(`/imports/${kind}`, importSummarySchema, { method: 'POST', body: { fileName, rows, answers } });
       // The import is safe by now; not knowing the number of links only hides the progress bar.
       const waitingLinks =
         kind === 'customers' ? await apiGet('/customers?search=', customerListSchema).then((page) => page.waitingLinks, () => 0) : 0;
-      setDone({ summary, waitingLinks });
+      const photos = await findPhotos(photoLinks).catch(() => null);
+      setDone({ summary, waitingLinks, photos });
     });
 
   const failure = problem && (
@@ -151,19 +171,24 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
   );
 
   if (done) {
-    const { summary, waitingLinks } = done;
+    const { summary, waitingLinks, photos } = done;
     return (
       <>
-        <ScreenHeader title={title} subtitle={summary.fileName} back={list} />
+        <ScreenHeader title={title} subtitle={summary?.fileName ?? chosen?.fileName} back={list} />
         <div className="scroll pad">
           <div className="stack">
-            <div role="status">
-              <Notice icon="ok">Đã nhập xong. {summaryText(summary)}.</Notice>
-            </div>
+            {summary && (
+              <div role="status">
+                <Notice icon="ok">Đã nhập xong. {summaryText(summary)}.</Notice>
+              </div>
+            )}
             {waitingLinks > 0 && <OpenLinks waiting={waitingLinks} />}
-            <Link className="lk" href={`${list}/nhap/${summary.id}`}>
-              Xem chi tiết hoặc hoàn tác
-            </Link>
+            {photos ? photos.length > 0 && <CopyPhotos photos={photos} /> : <Notice icon="warn">Chưa chép được ảnh. Chọn lại file này để chép.</Notice>}
+            {summary && (
+              <Link className="lk" href={`${list}/nhap/${summary.id}`}>
+                Xem chi tiết hoặc hoàn tác
+              </Link>
+            )}
             {kind === 'invoices' && (
               <Link className="lk" href="/khach/nhap">
                 <Icon name="shop" />
@@ -205,11 +230,13 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
     );
   }
 
-  const { items, lines, fileName, file, mapped } = chosen;
+  const { items, lines, fileName, file, mapped, photoLinks, photos } = chosen;
   const questions = items.filter((item) => item.question);
   const open = questions.filter((item) => answers[item.code] === undefined).length;
   // Keeping the old customer, or the invoice in its trip, changes nothing.
   const changes = countChanges(items.filter((item) => !(item.outcome !== 'new' && answers[item.code] === false)));
+  const pictures = photos.length + items.filter(({ outcome, code }) => outcome === 'new' && photoLinks.has(code)).length;
+  const onlyPictures = changes === 0 && photos.length > 0;
   return (
     <>
       <ScreenHeader title={title} subtitle={kind === 'customers' ? `${fileName}, ${lines} dòng` : fileName} back={list} />
@@ -252,14 +279,18 @@ export function ImportScreen({ kind }: { kind: ImportKind }) {
               ))}
             </section>
           )}
+          {pictures > 0 && <Notice icon="cam">Sẽ chép ảnh của {pictures} khách từ KiotViet về app. Khách đã có ảnh thì giữ ảnh đang có.</Notice>}
           <ImportItems items={items} kind={kind} />
           {picker(busy ? 'Chờ một chút' : 'Chọn file khác', 'lk')}
         </div>
       </div>
       <div className="dock">
         {failure}
-        <Button onClick={() => save(chosen)} disabled={busy || open > 0 || changes === 0}>
-          {busy ? 'Đang xử lý' : open ? `Còn ${open} câu chưa trả lời` : changes ? `Nhập ${changes} ${thing}` : 'Không có gì mới để nhập'}
+        <Button
+          onClick={() => (onlyPictures ? setDone({ waitingLinks: 0, photos }) : save(chosen))}
+          disabled={busy || open > 0 || (changes === 0 && !onlyPictures)}
+        >
+          {busy ? 'Đang xử lý' : open ? `Còn ${open} câu chưa trả lời` : changes ? `Nhập ${changes} ${thing}` : onlyPictures ? `Chép ${photos.length} ảnh` : 'Không có gì mới để nhập'}
         </Button>
       </div>
     </>

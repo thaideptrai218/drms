@@ -5,6 +5,8 @@ import {
   customerListSchema,
   locationInputSchema,
   MAX_PHOTO_BYTES,
+  missingPhotosInputSchema,
+  missingPhotosSchema,
   newCustomerInputSchema,
   resolveLinksResultSchema,
   versionedSchema,
@@ -13,7 +15,17 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { actorOf, EVERYONE, STAFF } from '../auth/access-control.ts';
 import { withActor } from '../auth/with-actor.ts';
-import { archiveCustomer, createCustomer, listCustomers, readCustomer, readPhoto, saveCustomer, savePhoto } from '../customers/customers.ts';
+import {
+  archiveCustomer,
+  createCustomer,
+  listCustomers,
+  listMissingPhotos,
+  readCustomer,
+  readPhoto,
+  saveCustomer,
+  saveImportedPhoto,
+  savePhoto,
+} from '../customers/customers.ts';
 import { resolveWaitingLinks, retryFailedLinks, setLocation } from '../customers/locations.ts';
 import type { Db } from '../db/client.ts';
 import { ApiError } from '../http/api-error.ts';
@@ -102,11 +114,21 @@ export const customerRoutes =
       return reply.type('image/jpeg').header('cache-control', 'private, max-age=31536000, immutable').send(Buffer.from(jpeg));
     });
 
-    app.put('/customers/:id/photo', { ...everyone, bodyLimit: MAX_PHOTO_BYTES, schema: { params } }, async (request, reply) => {
+    app.post(
+      '/customers/photos/missing',
+      { ...everyone, schema: { body: missingPhotosInputSchema, response: { 200: missingPhotosSchema } } },
+      async (request) => {
+        const actor = actorOf(request);
+        return withActor(db, actor, (tx) => listMissingPhotos(tx, actor, request.body.codes));
+      },
+    );
+
+    const photoQuery = z.object({ imported: z.literal('true').optional() });
+    app.put('/customers/:id/photo', { ...everyone, bodyLimit: MAX_PHOTO_BYTES, schema: { params, querystring: photoQuery } }, async (request, reply) => {
       const actor = actorOf(request);
       const { body } = request;
       if (!isJpeg(body)) throw new ApiError('VALIDATION_FAILED', 'Ảnh không đọc được. Chụp lại hoặc chọn ảnh khác.');
-      await withActor(db, actor, (tx) => savePhoto(tx, actor, request.params.id, body));
+      await withActor(db, actor, (tx) => (request.query.imported ? saveImportedPhoto : savePhoto)(tx, actor, request.params.id, body));
       return reply.status(204).send();
     });
 

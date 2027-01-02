@@ -63,6 +63,27 @@ it('takes coordinates written in the note like a link, and notices when a newer 
   expect(await open()).toMatchObject({ conflicts: 1, remaining: 0 });
 });
 
+it('copies pictures only where there is no photo, and lets go of them when the import is undone', async () => {
+  const jpeg = (fill: number) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(100, fill)]);
+  const put = async (code: string, body: Buffer, query = '') =>
+    (await t.staff('PUT', `/customers/${(await t.customerOf(code))!.id}/photo${query}`, body, { 'content-type': 'image/jpeg' })).statusCode;
+  const photoOf = async (code: string) => (await t.staff('GET', `/customers/${(await t.customerOf(code))!.id}/photo`)).rawPayload[3];
+  const missing = async () =>
+    (await t.staff('POST', '/customers/photos/missing', { codes: ['KH1', 'KH2', 'KH3', 'LA'] })).json().map(({ code }: { code: string }) => code).sort();
+  const { id } = await t.run('customers', [customer('KH1'), customer('KH2'), customer('KH3')]);
+  expect(await missing()).toEqual(['KH1', 'KH2', 'KH3']);
+
+  expect(await put('KH1', jpeg(1))).toBe(204);
+  for (const code of ['KH1', 'KH2', 'KH3']) expect(await put(code, jpeg(2), '?imported=true')).toBe(204);
+  expect([await photoOf('KH1'), await photoOf('KH2')]).toEqual([1, 2]);
+  // Somebody takes a better one over the copy.
+  expect(await put('KH3', jpeg(3))).toBe(204);
+  expect(await missing()).toEqual([]);
+
+  expect((await t.staff('POST', `/imports/${id}/undo`)).json()).toEqual({ removed: 1, kept: 2 });
+  expect(await t.customerOf('KH2')).toBeUndefined();
+});
+
 it('opens 150 links in small groups and carries on after the network was lost halfway', async () => {
   const found = (n: number) => ({ kind: 'found' as const, location: { lat: 20 + n / 1_000, lng: 105 } });
   await t.run('customers', Array.from({ length: 150 }, (_, n) => customer(`KH${n}`, { note: `Gọi trước ${LINK}${n}` })));

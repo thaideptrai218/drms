@@ -7,6 +7,8 @@
 3. Dòng ở mục **Cần trả lời** phải chọn cách xử lý; dòng ở mục **Cần xem** chỉ là cảnh báo.
 4. Khách chưa có tọa độ thì chưa xếp đường được. Vào **Sổ khách**, mở khách, bấm **Tọa độ**: dán link Google Maps, nhập số, hoặc lấy vị trí điện thoại khi đang đứng ở cửa hàng. Ô Ghi chú của khách trong KiotViet cũng nhận cả hai: link Google Maps, hoặc tọa độ như `20.8245, 105.3391`. App đọc được khi nhập Excel và khi quét mã QR trên hóa đơn.
 
+File khách có thêm cột **Link ảnh** (link ảnh khách trên KiotViet) thì app chép ảnh về cho khách chưa có ảnh. Giữ màn hình mở tới khi chép xong; lỡ thoát thì chọn lại đúng file đó để chép tiếp. File KiotViet xuất ra không có sẵn cột này.
+
 File không phải từ KiotViet (kể cả CSV) vẫn nhập được: app hỏi cột nào là cột nào, rồi nhớ cho lần sau.
 
 Nhập nhầm file: mở **Đã nhập gần đây**, chọn lần nhập rồi hoàn tác.

@@ -7,9 +7,11 @@ import {
   groupInvoiceRows,
   MAX_IMPORT_ROWS,
   parseMapsUrl,
+  photoLinksOf,
   readCellDate,
   readCustomerTable,
   readInvoiceTable,
+  readPhotoLink,
   readPhone,
   splitMapsLink,
   vietnamDate,
@@ -95,6 +97,18 @@ it('groups product lines into invoices and drops money and goods', () => {
   const [invoice, ...rest] = groupInvoiceRows(rows);
   expect(rest).toEqual([]);
   expect(invoice).toMatchObject({ code: 'HD000001', rows: [2, 3], date: '2027-01-02', phone: '900000001', recipientName: '' });
+});
+
+it('reads picture links only from the store of KiotViet', () => {
+  const store = 'https://cdn2-retail-images.kiotviet.vn/2027/01/01/thu/avatar-1.jpg';
+  const header = ['Mã khách hàng', 'Tên khách hàng', 'Điện thoại', 'Địa chỉ', 'Ghi chú', 'Link ảnh'];
+  const line = (code: string, photo: string | null) => [code, `Cửa hàng ${code}`, '', '', '', photo];
+  const links = photoLinksOf(readCustomerTable([header, line('kh1', store), line('KH1', `${store}?2`), line('KH2', null), line('KH3', 'https://example.com/a.jpg')]));
+  expect([...links]).toEqual([['KH1', { name: 'Cửa hàng kh1', url: store }]]);
+  for (const bad of ['', 'a.jpg', store.replace('https', 'http'), store.replace('.vn/', '.vn.example.com/'), store.replace('.vn/', '.vn:8443/')]) {
+    expect(readPhotoLink(bad)).toBeNull();
+  }
+  expect(readCustomerTable([header.slice(0, 5), line('KH1', null).slice(0, 5)])[0]!.photo).toBe('');
 });
 
 it('explains a wrong, incomplete or oversized file', () => {

@@ -71,6 +71,13 @@
       "when": 1798863183740,
       "tag": "0009_calendar_and_routing_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798880402567,
+      "tag": "0010_imported_photos",
+      "breakpoints": true
     }
   ]
 }

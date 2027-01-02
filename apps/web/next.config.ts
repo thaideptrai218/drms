@@ -8,6 +8,8 @@ if (!apiOrigin) throw new Error('API_ORIGIN is required on Vercel.');
  * carry a password made for each visit. Inline scripts stay allowed; scripts of other sites do not.
  */
 const maps = 'https://maps.vietmap.vn';
+/** Pictures of customers are copied from there during an import; several numbered stores hold them. */
+const pictures = 'https://*.kiotviet.vn';
 const policy = [
   "default-src 'self'",
   // WebAssembly reads the QR codes.
@@ -15,7 +17,7 @@ const policy = [
   `style-src 'self' 'unsafe-inline'`,
   `img-src 'self' data: blob: ${maps}`,
   "font-src 'self'",
-  `connect-src 'self' data: blob: ${maps}`,
+  `connect-src 'self' data: blob: ${maps} ${pictures}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

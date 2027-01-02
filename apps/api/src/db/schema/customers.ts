@@ -142,6 +142,8 @@ export const customerPhotos = pgTable('customer_photos', {
     .primaryKey()
     .references(() => customers.id, { onDelete: 'cascade' }),
   jpeg: bytea().notNull(),
+  /** Copied from KiotViet, so undoing an import may drop it. A photo somebody took may not be lost. */
+  imported: boolean().notNull().default(false),
   updatedBy: uuid()
     .notNull()
     .references(() => users.id),
