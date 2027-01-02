@@ -40,7 +40,15 @@ export default function TripsPage() {
         {me.role !== 'driver' && <ReviewsLink />}
         {data?.open.map(card)}
         {data && !data.open.length && <p className="mut">Chưa có chuyến nào đang soạn. Bấm Tạo chuyến để bắt đầu.</p>}
-        {data && data.closed.length > 0 && <h2 style={{ marginTop: 14 }}>Đã xong</h2>}
+        {data && data.closed.length > 0 && (
+          <div className="row sp" style={{ marginTop: 14 }}>
+            <h2>Đã xong</h2>
+            <Link className="lk" href="/bao-cao">
+              Báo cáo
+              <Icon name="next" />
+            </Link>
+          </div>
+        )}
         {data?.closed.map(card)}
       </div>
       <div className="dock">

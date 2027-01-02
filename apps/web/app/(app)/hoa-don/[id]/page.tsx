@@ -1,11 +1,12 @@
 'use client';
 
-import { formatDate, formatPhone, INVOICE_STATUS, type InvoiceDetail, invoiceDetailSchema, invoiceStatusResultSchema, vietnamDate } from '@drms/shared';
+import { formatDate, formatPhone, historySchema, INVOICE_STATUS, type InvoiceDetail, invoiceDetailSchema, invoiceStatusResultSchema, vietnamDate } from '@drms/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
 import { Field } from '@/components/form/field';
+import { EventList } from '@/components/history/event-list';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { LoadState } from '@/components/ui/load-state';
@@ -20,6 +21,18 @@ export default function InvoicePage() {
   const { data, error, retry, refresh } = useResource(`/invoices/${id}`, invoiceDetailSchema);
   if (!data) return <LoadState title="Hóa đơn" back="/hoa-don" error={error} retry={retry} />;
   return <Invoice invoice={data} refresh={refresh} />;
+}
+
+/** Every time somebody stood at the door with this paper. */
+function History({ id }: { id: string }) {
+  const { data } = useResource(`/invoices/${id}/history`, historySchema);
+  if (!data?.length) return null;
+  return (
+    <section>
+      <h2 style={{ marginBottom: 8 }}>Lịch sử giao</h2>
+      <EventList events={data} />
+    </section>
+  );
 }
 
 function Invoice({ invoice, refresh }: { invoice: InvoiceDetail; refresh: () => void }) {
@@ -113,6 +126,7 @@ function Invoice({ invoice, refresh }: { invoice: InvoiceDetail; refresh: () => 
               </div>
             )}
           </dl>
+          <History id={id} />
           {cancelling && <Field label="Lý do hủy" value={reason} onValue={setReason} autoComplete="off" />}
         </div>
       </div>

@@ -1,7 +1,7 @@
 ---
 phase: 9
 title: "Report and go-live"
-status: pending
+status: in-progress
 priority: P1
 dependencies: [8]
 ---
@@ -29,8 +29,16 @@ Báo cáo đơn giản, lịch sử đơn và hướng dẫn để dùng hằng 
 3. Chạy thử lại với các màn đổi lộ trình, rồi chuyển sang dùng chính thức.
 
 ## Success Criteria
-- [ ] AC-13 đạt: 25 đơn, 20 đã giao, 5 chưa giao, có nhiều đơn cùng điểm và giao lại
+- [x] AC-13 đạt: 25 đơn, 20 đã giao, 5 chưa giao, có nhiều đơn cùng điểm và giao lại
 - [ ] Một chuyến thật dùng "Tính lại từ đây" và "Để hôm khác", kết quả trong báo cáo đúng
+
+## Kết quả (02/01/2027)
+
+Báo cáo theo ngày, chuyến, người giao; lịch sử trên trang hóa đơn; hai tài liệu. AC-13 có test với 25 tờ ở 10 điểm. Tài xế cũng mở được báo cáo, chỉ thấy chuyến của mình.
+
+Cách đếm khi một tờ đi nhiều chuyến trong khoảng ngày: tổng tính một lần với kết quả tốt nhất, từng chuyến vẫn tính đủ.
+
+Còn lại cần người thật: chạy thử các màn đổi lộ trình trên chuyến thật rồi đối chiếu báo cáo.
 
 ## Risk Assessment
 Số liệu lệch thường do đếm theo điểm thay vì theo đơn; test phải có điểm nhiều đơn.
