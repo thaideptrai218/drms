@@ -2,8 +2,10 @@
 
 import {
   addDays,
+  calendarDaySchema,
   formatDate,
   newTripInputSchema,
+  plannedOn,
   regionSchema,
   ROLE_LABEL,
   type TripDetail,
@@ -18,6 +20,7 @@ import { Field, FieldError } from '@/components/form/field';
 import { FormScreen } from '@/components/form/form-screen';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { Notice } from '@/components/ui/notice';
 import { apiSend, errorMessage } from '@/lib/api-client';
 import { useScanCatalog } from '@/lib/scan-catalog';
 import { useSession } from '@/lib/session';
@@ -27,6 +30,7 @@ import { useResource } from '@/lib/use-resource';
 
 const regionsSchema = regionSchema.array();
 const usersSchema = userSchema.array();
+const calendarSchema = calendarDaySchema.array();
 const vehiclesSchema = vehicleSchema.array();
 const weekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' });
 
@@ -36,6 +40,7 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
   const { me } = useSession();
   const today = vietnamDate(new Date());
   const regions = useResource('/regions', regionsSchema);
+  const calendar = useResource('/calendar', calendarSchema);
   const { catalog } = useScanCatalog();
   const [id] = useState(() => trip?.id ?? crypto.randomUUID());
   const back = trip ? `/chuyen/${trip.id}` : '/chuyen';
@@ -79,6 +84,7 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
     { date: addDays(today, 2), label: weekday.format(new Date(addDays(today, 2))) },
   ];
   if (!days.some(({ date }) => date === values.date)) days.push({ date: values.date, label: weekday.format(new Date(values.date)) });
+  const plan = plannedOn(values.date, all, calendar.data ?? []);
   const choices = all.filter((region) => region.active || values.regionIds.includes(region.id));
 
   return (
@@ -97,6 +103,7 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
             <input type="date" aria-label="Chọn ngày khác" min={today} value={values.date} onChange={(event) => event.target.value && change({ date: event.target.value })} />
           </label>
         </div>
+        {plan.closed && <Notice icon="warn">Ngày này kho nghỉ giao{plan.closed.note && `: ${plan.closed.note}`}. Vẫn tạo chuyến được nếu cần.</Notice>}
       </section>
       {(choices.length > 0 || regions.error) && (
         <section style={{ display: 'grid', gap: 10 }}>
@@ -117,7 +124,10 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
                 <u>
                   <Icon name="ok" />
                 </u>
-                <h3 className="g">{name}</h3>
+                <span className="g">
+                  <h3>{name}</h3>
+                  {plan.regionIds.includes(regionId) && <span className="s mut ln">Có trong lịch giao ngày này</span>}
+                </span>
                 {count !== undefined && <span className="mut num">{count ? `${count} chờ giao` : 'không có'}</span>}
               </button>
             );

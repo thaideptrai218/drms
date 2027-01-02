@@ -1,6 +1,6 @@
 'use client';
 
-import { type Region, regionInputSchema, regionSchema } from '@drms/shared';
+import { type Region, regionInputSchema, regionSchema, WEEKDAYS } from '@drms/shared';
 import { Switch } from '@/components/form/choice';
 import { Field } from '@/components/form/field';
 import { FormScreen } from '@/components/form/form-screen';
@@ -26,7 +26,7 @@ interface RegionFormProps {
 
 function RegionForm({ item, readOnly, save }: RegionFormProps) {
   const { values, set, text, form } = useForm({
-    initial: { name: item?.name ?? '', aliases: item?.aliases.join('\n') ?? '', active: item?.active ?? true },
+    initial: { name: item?.name ?? '', aliases: item?.aliases.join('\n') ?? '', weekdays: item?.weekdays ?? [], active: item?.active ?? true },
     schema: regionInputSchema,
     toInput: (input) => ({ ...input, aliases: input.aliases.split('\n').filter((line) => line.trim()) }),
     submit: save,
@@ -40,6 +40,20 @@ function RegionForm({ item, readOnly, save }: RegionFormProps) {
         rows={4}
         hint="Chép từ cột Khu vực, mỗi dòng một tên. Chữ hoa, dấu và khoảng trắng khác nhau vẫn nhận ra."
       />
+      <fieldset className="picks">
+        <legend>Giao vào các thứ (không bắt buộc)</legend>
+        <div className="chips">
+          {WEEKDAYS.map((label, i) => {
+            const on = values.weekdays.includes(i + 1);
+            const next = on ? values.weekdays.filter((day) => day !== i + 1) : [...values.weekdays, i + 1];
+            return (
+              <button key={label} type="button" className="chip" aria-pressed={on} onClick={() => set('weekdays', next)}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
       <Switch label="Đang dùng" checked={values.active} onValue={(active) => set('active', active)} />
     </FormScreen>
   );

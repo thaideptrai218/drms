@@ -120,6 +120,9 @@ it('joins two phones that agree, and keeps both results when they do not', async
   ok(await office('HD1', 'failed'));
   expect(await statusOf('HD1')).toBe('in_trip');
   expect((await admin('GET', '/reviews')).json()).toEqual([]);
+  const [settled] = (await admin('GET', '/reviews?state=settled')).json();
+  expect(settled).toMatchObject({ code: review.code, settled: true });
+  expect(settled.events.at(-1)).toMatchObject({ office: true, verdict: 'applied' });
   expect(await t.db.$count(deliveryEvents)).toBe(4);
   const history = (await driver('GET', `/invoices/${ids.HD1}/history`)).json();
   expect(history.at(-1)).toMatchObject({ outcome: 'failed', office: true, why: 'Đã gọi khách', by: 'admin' });

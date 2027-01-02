@@ -19,6 +19,8 @@ const RECORDS: { href: string; label: string; icon: IconName }[] = [
   { href: '/cai-dat/kho', label: 'Kho', icon: 'home' },
   { href: '/cai-dat/xe', label: 'Xe', icon: 'truck' },
   { href: '/cai-dat/khu-vuc', label: 'Khu vực', icon: 'pin' },
+  { href: '/cai-dat/lich-giao', label: 'Lịch giao', icon: 'cal' },
+  { href: '/cai-dat/luot-google', label: 'Lượt tính đường Google', icon: 'road' },
 ];
 
 export default function SettingsPage() {

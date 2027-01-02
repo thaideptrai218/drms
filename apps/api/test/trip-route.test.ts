@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { customerLocations, deliveryPoints, routingUsage, tripVersions, warehouses } from '../src/db/schema/index.ts';
 import { NoRouteError, type RoutingProvider } from '../src/routing/routing-provider.ts';
+import { routingSettings } from '../src/db/schema/index.ts';
 import { quotaMonth, spendRequest } from '../src/routing/routing-quota.ts';
 import { createImportKit, customer, invoice } from './import-kit.ts';
 
@@ -143,7 +144,8 @@ it('keeps the trips of others closed to a driver', async () => {
 it('lets exactly as many requests through as are left this month', async () => {
   const month = quotaMonth(new Date());
   await t.db.insert(routingUsage).values({ month, requests: 98 });
-  const results = await Promise.allSettled(Array.from({ length: 20 }, () => spendRequest(t.db, 100)));
+  await t.db.insert(routingSettings).values({ monthlyCap: 100 });
+  const results = await Promise.allSettled(Array.from({ length: 20 }, () => spendRequest(t.db)));
   expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(2);
   expect((await t.db.select().from(routingUsage))[0]!.requests).toBe(100);
 });

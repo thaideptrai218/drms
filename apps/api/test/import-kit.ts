@@ -55,7 +55,7 @@ export async function createImportKit(routing?: RoutingProvider, origin?: string
     /** Empties the tables, which is far quicker than starting another database. */
     reset: async () => {
       for (const link of Object.keys(links)) delete links[link];
-      await app.db.execute(sql`truncate delivery_events, trips, trip_invoices, trip_versions, routing_usage, warehouses, customers, delivery_points, customer_locations, customer_photos, invoices, imports, regions, audit_logs cascade`);
+      await app.db.execute(sql`truncate delivery_events, trips, trip_invoices, trip_versions, routing_usage, warehouses, customers, delivery_points, customer_locations, customer_photos, invoices, imports, regions, calendar_days, routing_settings, audit_logs cascade`);
     },
     invoiceOf: async (code: string) => (await app.db.select().from(invoices).where(eq(invoices.code, code)))[0],
     detailOf: async (code: string) => (await staff('GET', `/customers/${(await customerOf(code))!.id}`)).json(),

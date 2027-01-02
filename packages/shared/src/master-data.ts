@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { coordinatesSchema } from './coordinates.ts';
+import { weekdaysSchema } from './delivery-calendar.ts';
 import { normalizeName } from './normalize-name.ts';
 import { versionedSchema } from './version.ts';
 
@@ -54,6 +55,8 @@ export const regionInputSchema = z.object({
   name: text('tên khu vực', 60).refine((name) => normalizeName(name) !== '', 'Nhập tên khu vực.'),
   /** Other spellings, such as the ones in the KiotViet "Khu vực" column. */
   aliases: z.array(text('tên gọi khác', 100)).max(50, 'Tối đa 50 tên gọi khác.'),
+  /** When the truck goes there every week. */
+  weekdays: weekdaysSchema.default([]),
   active: z.boolean(),
 });
 export const regionSchema = regionInputSchema.extend({ id: z.uuid(), ...versionedSchema.shape });

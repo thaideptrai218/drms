@@ -88,6 +88,12 @@ it('keeps what was left for another day apart from failures', async () => {
   expect(counts).toMatchObject({ total: 4, delivered: 1, postponed: 1, open: 2 });
   expect(undelivered(counts)).toBe(2);
   expect(reasons).toEqual([]);
+
+  const csv = ok(await t.staff('GET', '/reports/delivery.csv?from=2027-01-03&to=2027-01-03'));
+  expect(csv.headers['content-type']).toContain('text/csv');
+  const lines = csv.body.trim().split('\r\n');
+  expect(lines).toHaveLength(5);
+  expect(lines[1]).toBe('2027-01-03,Chuyến A,taixe,HD0,Cửa hàng KH0,Để hôm khác,,2027-01-09,');
 });
 
 it('shows drivers only their own trips, and the others one person when asked', async () => {

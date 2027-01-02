@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   doublePrecision,
   index,
   integer,
@@ -67,7 +68,39 @@ export const vehicles = pgTable(
   ],
 );
 
-export const regions = pgTable('regions', { ...common(), name: text().notNull() }, (t) => [index().on(t.orgId)]);
+export const regions = pgTable(
+  'regions',
+  {
+    ...common(),
+    name: text().notNull(),
+    /** Monday is 1. */
+    weekdays: integer()
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
+  },
+  (t) => [index().on(t.orgId)],
+);
+
+/** Days that differ from the weekly rule of the regions. */
+export const calendarDays = pgTable(
+  'calendar_days',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id),
+    date: date({ mode: 'string' }).notNull(),
+    /** Null is the whole warehouse. */
+    regionId: uuid().references(() => regions.id),
+    kind: text({ enum: ['off', 'extra'] }).notNull(),
+    note: text().notNull(),
+  },
+  (t) => [
+    unique('calendar_days_unique').on(t.orgId, t.date, t.regionId).nullsNotDistinct(),
+    check('calendar_days_kind_check', sql`${t.kind} = 'off' or (${t.kind} = 'extra' and ${t.regionId} is not null)`),
+  ],
+);
 
 /**
  * Every spelling of a region, its own name included, so that one constraint

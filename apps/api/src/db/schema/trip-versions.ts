@@ -1,6 +1,6 @@
 import type { Coordinates } from '@drms/shared';
 import { sql } from 'drizzle-orm';
-import { check, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, integer, jsonb, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { users } from './identity.ts';
 import { organizations } from './organizations.ts';
 import { trips } from './trips.ts';
@@ -57,3 +57,10 @@ export const routingUsage = pgTable('routing_usage', {
   month: text().primaryKey(),
   requests: integer().notNull().default(0),
 });
+
+/** One row for everybody, like the allowance itself. Missing until somebody changes the cap. */
+export const routingSettings = pgTable(
+  'routing_settings',
+  { id: boolean().primaryKey().default(true), monthlyCap: integer().notNull() },
+  (t) => [check('routing_settings_one_row', sql`${t.id}`)],
+);

@@ -89,3 +89,4 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* a trip on paper */
 .paper{background:#fff;padding:18px 20px;font-size:15px}.paper h1{font-size:22px}.paper table{width:100%;border-collapse:collapse;margin-top:12px}.paper :is(th,td){border:1px solid #7b8791;padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.paper :is(th,td):last-child{width:24%}
 @media print{.noprint{display:none!important}html,body{background:#fff}.app{max-width:none;height:auto;overflow:visible;display:block}.scroll{overflow:visible}.paper{padding:0;font-size:12px}.paper tr{break-inside:avoid}}
+.fld select{width:100%;height:54px;border:1.5px solid #b9c2ca;border-radius:10px;padding:0 14px;font:inherit;font-size:18px;color:inherit;background:#fff}

@@ -18,9 +18,10 @@ async function listRegions(tx: Tx, actor: Actor): Promise<Region[]> {
     .where(eq(regions.orgId, actor.orgId))
     .orderBy(desc(regions.active), asc(regions.name));
   const names = await tx.select().from(regionNames).where(eq(regionNames.orgId, actor.orgId)).orderBy(asc(regionNames.label));
-  return rows.map(({ id, name, active, version }) => ({
+  return rows.map(({ id, name, weekdays, active, version }) => ({
     id,
     name,
+    weekdays,
     active,
     version,
     aliases: names.filter((n) => n.regionId === id && n.key !== normalizeName(name)).map((n) => n.label),
@@ -34,7 +35,8 @@ export const regionRoutes = (db: Db) =>
     output: regionSchema,
     readers: EVERYONE,
     list: listRegions,
-    save: async (tx, actor, target, { aliases, ...input }) => {
+    save: async (tx, actor, target, { aliases, weekdays, ...fields }) => {
+      const input = { ...fields, weekdays: [...new Set(weekdays)].sort() };
       // Regions may trade names with each other, so they are saved one at a time.
       await takeTurns(tx, actor.orgId);
       const before = (await listRegions(tx, actor)).find((region) => region.id === target?.id);
@@ -64,7 +66,7 @@ export const regionRoutes = (db: Db) =>
         action: before ? 'update' : 'create',
         entityType: 'region',
         entityId: regionId,
-        detail: before && { fields: changedFields(before, { name: saved.name, active: saved.active, aliases: saved.aliases }) },
+        detail: before && { fields: changedFields(before, { name: saved.name, weekdays: saved.weekdays, active: saved.active, aliases: saved.aliases }) },
       });
       return saved;
     },

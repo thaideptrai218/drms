@@ -137,7 +137,13 @@ function Report({ query, today }: { query: string; today: string }) {
         </section>
       )}
       <section>
-        <h2 style={{ marginBottom: 8 }}>{trips.length} chuyến</h2>
+        <div className="row sp" style={{ marginBottom: 8 }}>
+          <h2>{trips.length} chuyến</h2>
+          <a className="lk" href={`/api/reports/delivery.csv?${query}`} download>
+            <Icon name="file" />
+            Tải CSV
+          </a>
+        </div>
         <div className="list" style={{ borderRadius: 16 }}>
           {trips.map(({ id, name, date, status, driver, counts: each }) => (
             <Link key={id} className="tr" href={`/chuyen/${id}`}>

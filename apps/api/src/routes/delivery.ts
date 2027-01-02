@@ -10,6 +10,7 @@ import {
   returnInputSchema,
   returnPlanSchema,
   historySchema,
+  reviewQuerySchema,
   reviewsSchema,
   versionedSchema,
 } from '@drms/shared';
@@ -77,9 +78,9 @@ export const deliveryRoutes =
       return reply.status(204).send();
     });
 
-    app.get('/reviews', { config: { access: STAFF }, schema: { response: { 200: reviewsSchema } } }, async (request) => {
+    app.get('/reviews', { config: { access: STAFF }, schema: { querystring: reviewQuerySchema, response: { 200: reviewsSchema } } }, async (request) => {
       const actor = actorOf(request);
-      return withActor(db, actor, (tx) => listReviews(tx, actor));
+      return withActor(db, actor, (tx) => listReviews(tx, actor, request.query.state));
     });
 
     app.get('/invoices/:id/history', { ...everyone, schema: { params, response: { 200: historySchema } } }, async (request) => {

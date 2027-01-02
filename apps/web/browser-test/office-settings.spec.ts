@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+import { button, signIn } from './driving';
+
+test('the office plans the week and reads a file that is not from KiotViet', async ({ page }) => {
+  await signIn(page, 'admin');
+
+  // The first region, served on every day of the week, and a holiday for everybody else.
+  await page.goto('/cai-dat/khu-vuc/moi');
+  await page.getByLabel('Tên khu vực').fill('Mai Châu');
+  for (const day of ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật']) await button(page, day).click();
+  await button(page, 'Lưu khu vực').click();
+  await page.waitForURL('**/cai-dat/khu-vuc');
+  await page.goto('/chuyen/tao');
+  await expect(page.getByText('Có trong lịch giao ngày này')).toBeVisible();
+  await page.goto('/cai-dat/lich-giao');
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  await page.getByLabel('Ngày', { exact: true }).fill(today);
+  await page.getByLabel('Ghi chú').fill('Kiểm kho');
+  await button(page, 'Thêm vào lịch').click();
+  await expect(page.getByText('Cả kho, Kiểm kho')).toBeVisible();
+  await page.goto('/chuyen/tao');
+  await expect(page.getByText('Ngày này kho nghỉ giao: Kiểm kho')).toBeVisible();
+  await expect(page.getByText('Có trong lịch giao ngày này')).toBeHidden();
+
+  await page.goto('/cai-dat/luot-google');
+  await page.getByLabel('Dừng ở bao nhiêu lượt').fill('6000');
+  await button(page, 'Lưu trần').click();
+  await expect(page.getByText('Tối đa 5000 lượt')).toBeVisible();
+  await page.getByLabel('Dừng ở bao nhiêu lượt').fill('4000');
+  await button(page, 'Lưu trần').click();
+  await expect(page.getByText('trên 4.000 lượt')).toBeVisible();
+
+  const csv = 'Mã KH;Khách;SĐT;Nơi giao\nKHCSV1;Tạp hóa Hoa;0900000009;Chợ Mai Châu\n';
+  const choose = () => page.locator('input[type=file]').setInputFiles({ name: 'khach.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.goto('/khach/nhap');
+  await choose();
+  for (const [label, column] of [['Mã khách hàng', 'Mã KH'], ['Tên khách hàng', 'Khách'], ['Điện thoại', 'SĐT'], ['Địa chỉ', 'Nơi giao'], ['Ghi chú', 'File không có cột này']] as const) {
+    await page.getByRole('combobox', { name: label, exact: true }).selectOption({ label: column });
+  }
+  await button(page, 'Xem trước').click();
+  await button(page, 'Nhập 1 khách').click();
+  await expect(page.getByText('Đã nhập xong. 1 khách mới.')).toBeVisible();
+  // The second time the app remembers.
+  await page.goto('/khach/nhap');
+  await choose();
+  await expect(page.getByText('Đọc theo cách ghép cột của bạn.')).toBeVisible();
+  await expect(button(page, 'Không có gì mới để nhập')).toBeVisible();
+});

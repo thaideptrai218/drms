@@ -7,6 +7,8 @@
 3. Dòng ở mục **Cần trả lời** phải chọn cách xử lý; dòng ở mục **Cần xem** chỉ là cảnh báo.
 4. Khách chưa có tọa độ thì chưa xếp đường được. Vào **Sổ khách**, mở khách, bấm **Tọa độ**: dán link Google Maps, nhập số, hoặc lấy vị trí điện thoại khi đang đứng ở cửa hàng.
 
+File không phải từ KiotViet (kể cả CSV) vẫn nhập được: app hỏi cột nào là cột nào, rồi nhớ cho lần sau.
+
 Nhập nhầm file: mở **Đã nhập gần đây**, chọn lần nhập rồi hoàn tác.
 
 ## Chuẩn bị chuyến
@@ -14,6 +16,8 @@ Nhập nhầm file: mở **Đã nhập gần đây**, chọn lần nhập rồi 
 Tài xế tự tạo được chuyến. Kho tạo hộ thì chọn **Người giao**. Một tờ chỉ nằm trong một chuyến; lấy tờ từ chuyến khác thì người giữ chuyến đó thấy thông báo.
 
 Trước khi xe đi, mở chuyến và bấm **Bản in dự phòng** cho tài xế mang theo, phòng khi điện thoại hỏng.
+
+**Cài đặt, Lịch giao**: đặt khu vực nào giao thứ mấy, ngày nghỉ và ngày giao thêm. Khi tạo chuyến, app nhắc theo lịch nhưng không chặn.
 
 ## Trong ngày
 
@@ -31,5 +35,9 @@ Trước khi xe đi, mở chuyến và bấm **Bản in dự phòng** cho tài x
 - **Để hôm khác** là tài xế chủ động để lại, không phải giao hỏng nên tính riêng.
 
 Muốn biết một tờ đã đi đâu: mở tờ đó trong **Hóa đơn**, xem **Lịch sử giao**: ai báo, lúc nào, máy chủ nhận lúc nào.
+
+Bấm **Tải CSV** để mở báo cáo bằng Excel.
+
+**Cài đặt, Lượt tính đường Google** cho biết tháng này đã dùng bao nhiêu. Hết lượt thì vẫn tự xếp thứ tự và đi giao bình thường.
 
 Sự cố khác: xem `docs/runbook.md`.
