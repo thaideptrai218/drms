@@ -14,6 +14,7 @@ import {
 } from '@drms/shared';
 import Link from 'next/link';
 import { useState } from 'react';
+import { AppliedFilters, FilterButton } from '@/components/ui/filter';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -22,64 +23,76 @@ import { useResource } from '@/lib/use-resource';
 
 const usersSchema = userSchema.array();
 
+/** Two days in one value, as a filter needs it. */
+const daysOf = (value: string) => {
+  const [from = '', to = ''] = value.split('/');
+  return { from, to };
+};
+
 /** What came of the invoices that went along on trips of certain days. */
 export default function ReportPage() {
   const { me } = useSession();
-  const today = vietnamDate(new Date());
-  const ranges = [
-    { label: 'Hôm nay', from: today, to: today },
-    { label: '7 ngày', from: addDays(today, -6), to: today },
-    { label: 'Tháng này', from: `${today.slice(0, 8)}01`, to: today },
-  ];
-  const [range, setRange] = useState({ from: today, to: today });
-  const [driverId, setDriverId] = useState('');
-  const valid = reportQuerySchema.safeParse(range);
-  const query = new URLSearchParams({ ...range, ...(driverId && { driverId }) }).toString();
-  const day = (which: 'from' | 'to', label: string) => (
-    <label className="fld g">
-      <span>{label}</span>
-      <input type="date" value={range[which]} onChange={(event) => event.target.value && setRange({ ...range, [which]: event.target.value })} />
-    </label>
-  );
-  return (
-    <>
-      <ScreenHeader title="Báo cáo giao hàng" subtitle="Theo ngày của chuyến" back="/chuyen" />
-      <div className="scroll pad" style={{ paddingBottom: 24 }}>
-        <div className="chips" style={{ marginBottom: 10 }}>
-          {ranges.map(({ label, from, to }) => (
-            <button key={label} type="button" className="chip" aria-pressed={range.from === from && range.to === to} onClick={() => setRange({ from, to })}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="row" style={{ gap: 10 }}>
-          {day('from', 'Từ ngày')}
-          {day('to', 'Đến ngày')}
-        </div>
-        {me.role !== 'driver' && <DriverFilter value={driverId} onValue={setDriverId} />}
-        {valid.success ? (
-          <Report key={query} query={query} today={today} />
-        ) : (
-          <div role="alert" style={{ marginTop: 14 }}>
-            <Notice icon="warn">{valid.error.issues[0]!.message}</Notice>
-          </div>
-        )}
-      </div>
-    </>
-  );
+  return me.role === 'driver' ? <ReportScreen /> : <StaffReport />;
 }
 
-function DriverFilter({ value, onValue }: { value: string; onValue: (id: string) => void }) {
+function StaffReport() {
   const { data, error } = useResource('/users', usersSchema);
-  if (error) return <p className="mut" style={{ marginTop: 10 }}>Chưa tải được danh sách người giao.</p>;
+  const label = error ? 'Người giao (chưa tải được danh sách)' : 'Người giao';
+  return <ReportScreen people={{ label, options: [{ value: '', label: 'Mọi người' }, ...(data ?? []).map(({ id, name }) => ({ value: id, label: name }))] }} />;
+}
+
+function ReportScreen({ people }: { people?: { label: string; options: { value: string; label: string }[] } }) {
+  const today = vietnamDate(new Date());
+  const defaults: Record<string, string> = { days: `${today}/${today}`, ...(people && { driverId: '' }) };
+  const [values, setValues] = useState(defaults);
+  const describe = (value: string) => {
+    const { from, to } = daysOf(value);
+    return from === to ? formatDate(from, today) : `${formatDate(from, today)} đến ${formatDate(to, today)}`;
+  };
+  const filter = {
+    groups: {
+      days: {
+        label: 'Ngày của chuyến',
+        options: [
+          { value: `${today}/${today}`, label: 'Hôm nay' },
+          { value: `${addDays(today, -6)}/${today}`, label: '7 ngày' },
+          { value: `${today.slice(0, 8)}01/${today}`, label: 'Tháng này' },
+        ],
+        custom: {
+          input: (value: string, onValue: (value: string) => void) => {
+            const { from, to } = daysOf(value);
+            const day = (label: string, shown: string, next: (date: string) => string) => (
+              <label className="fld g">
+                <span>{label}</span>
+                <input type="date" value={shown} onChange={(event) => event.target.value && onValue(next(event.target.value))} />
+              </label>
+            );
+            return (
+              <div className="row" style={{ gap: 10, marginTop: 12 }}>
+                {day('Từ ngày', from, (date) => `${date}/${to}`)}
+                {day('Đến ngày', to, (date) => `${from}/${date}`)}
+              </div>
+            );
+          },
+          describe,
+          problem: (value: string) => reportQuerySchema.safeParse(daysOf(value)).error?.issues[0]?.message,
+        },
+      },
+      ...(people && { driverId: people }),
+    },
+    values,
+    defaults,
+    onApply: setValues,
+  };
+  const query = new URLSearchParams({ ...daysOf(values.days!), ...(values.driverId && { driverId: values.driverId }) }).toString();
   return (
-    <div className="chips sc" role="group" aria-label="Người giao" style={{ marginTop: 10 }}>
-      {[{ id: '', name: 'Mọi người' }, ...(data ?? [])].map(({ id, name }) => (
-        <button key={id} type="button" className="chip" aria-pressed={id === value} onClick={() => onValue(id)}>
-          {name}
-        </button>
-      ))}
-    </div>
+    <>
+      <ScreenHeader title="Báo cáo giao hàng" subtitle={<span className="num">Chuyến ngày {describe(values.days!)}</span>} back="/chuyen" action={<FilterButton {...filter} />} />
+      <div className="scroll pad" style={{ paddingBottom: 24 }}>
+        <AppliedFilters {...filter} />
+        <Report key={query} query={query} today={today} />
+      </div>
+    </>
   );
 }
 

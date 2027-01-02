@@ -12,7 +12,8 @@ export function Chips<T extends string>({ label, value, options, onValue }: Chip
   return (
     <div className="chips" role="group" aria-label={label}>
       {options.map((option) => (
-        <button key={option.value} type="button" className="chip" aria-pressed={option.value === value} onClick={() => onValue(option.value)}>
+        // Two answers can mean the same: on the first of a month, today is the whole month.
+        <button key={option.label}type="button" className="chip" aria-pressed={option.value === value} onClick={() => onValue(option.value)}>
           {option.label}
         </button>
       ))}
