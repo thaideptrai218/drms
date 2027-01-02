@@ -25,7 +25,7 @@ export const keepTrip = (userId: string, trip: DriverTrip) =>
     const old = await ask<DeviceTrip | undefined>(store('trips').get(userId));
     const same = old?.trip.id === trip.id;
     const grown = same && old.trip.status === 'running' && trip.stops.length > old.trip.stops.length;
-    const held: DeviceTrip = { userId, trip, order: same ? old.order : null, focus: same ? old.focus : null, nudge: grown ? 'added' : same ? old.nudge : null };
+    const held: DeviceTrip = { userId, trip, order: same ? old.order : null, focus: same ? old.focus : null, nudge: grown ? 'added' : same ? old.nudge : null, roads: same ? old.roads : {} };
     await ask(store('trips').put(held));
   });
 
@@ -68,6 +68,11 @@ export const disputeOrder = (userId: string) =>
 
 export const setNudge = (userId: string, nudge: Nudge | null) =>
   inTransaction(['trips'], 'readwrite', (store) => changeTrip(store('trips'), userId, (held) => ({ ...held, nudge })));
+
+export const addRoads = (userId: string, tripId: string, roads: Record<string, string>) =>
+  inTransaction(['trips'], 'readwrite', (store) =>
+    changeTrip(store('trips'), userId, (held) => (held.trip.id === tripId ? { ...held, roads: { ...held.roads, ...roads } } : held)),
+  );
 
 /** The server has this event. What needs an admin stays listed until the trip is over. */
 export const settleEvent = (sent: DeviceEvent, verdict: RecordedVerdict) =>

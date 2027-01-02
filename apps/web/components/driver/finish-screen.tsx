@@ -8,25 +8,23 @@ import { Icon } from '@/components/ui/icon';
 import { KmStone } from '@/components/ui/km-stone';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import { openInvoices } from '@/lib/offline/driver-view';
 import { LinkBar } from './link-bar';
 import { type Driving, messageOf } from './use-driver';
-import { show, showInstead } from './use-part';
+import { show } from './use-part';
 
-/** The way home and the end of the trip. Also for going home early, which then lists what is left. */
+/** Every stop has its result: the way home and the end of the trip. */
 export function FinishScreen({ driving }: { driving: Driving }) {
   const { view } = driving;
-  const { trip, stops, results, count, remaining, numberOf } = view;
+  const { trip, stops, results, count, numberOf } = view;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const open = remaining.flatMap((stop) => openInvoices(stop, results)).map(({ id }) => id);
   const back = stops.flatMap((stop) => stop.invoices.filter(({ id }) => results[id]?.outcome !== 'delivered').map((invoice) => ({ ...invoice, stop })));
 
   async function finish() {
     setBusy(true);
     setProblem('');
     try {
-      await driving.complete(open);
+      await driving.complete([]);
     } catch (error) {
       setProblem(messageOf(error));
       setBusy(false);
@@ -37,15 +35,12 @@ export function FinishScreen({ driving }: { driving: Driving }) {
     <>
       <LinkBar driving={driving} />
       <ScreenHeader
-        title={open.length ? 'Kết thúc chuyến' : 'Giờ quay về kho'}
-        over={open.length ? `Còn ${open.length} đơn chưa giao` : `Đã xử lý cả ${count.total} đơn`}
-        onBack={open.length ? () => showInstead('') : undefined}
+        title="Giờ quay về kho"
+        over={`Đã xử lý cả ${count.total} đơn`}
         action={
-          !open.length && (
-            <button type="button" className="lk" onClick={() => show('ca-tuyen')}>
-              Cả tuyến
-            </button>
-          )
+          <button type="button" className="lk" onClick={() => show('ca-tuyen')}>
+            Cả tuyến
+          </button>
         }
       />
       <div className="scroll pad" style={{ paddingBottom: 20 }}>
@@ -68,7 +63,7 @@ export function FinishScreen({ driving }: { driving: Driving }) {
                   <span className="g">
                     <h3>{stop.name}</h3>
                     <span className="s mut num ln">{code}</span>
-                    {results[id] ? <ResultLine result={results[id]} /> : <span className="s w ln">Chưa giao</span>}
+                    {results[id] && <ResultLine result={results[id]} />}
                   </span>
                 </div>
               ))}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { ApiCallError, apiCall, apiGet, apiSend, errorMessage } from '@/lib/api-client';
 import type { DeviceTrip, Driver, Nudge, PendingOrder } from '@/lib/offline/db';
-import { addEvents, type Device, forgetTrip, keepTrip, readDevice, readDriver, rememberDriver, setFocus, setNudge, setOrder } from '@/lib/offline/device';
+import { addEvents, addRoads, type Device, forgetTrip, keepTrip, readDevice, readDriver, rememberDriver, setFocus, setNudge, setOrder } from '@/lib/offline/device';
 import { nudgeAfter, viewOf } from '@/lib/offline/driver-view';
 import type { Position } from '@/lib/offline/position';
 import { dropScreen } from '@/lib/offline/readiness';
@@ -188,6 +188,11 @@ export function useDriver() {
     /** Asks about the way later, or stops asking. Not worth a message when it fails either. */
     async remind(nudge: Nudge | null) {
       await setNudge(userId!, nudge).catch(() => undefined);
+      await reload(userId!);
+    },
+    /** Only for the map, so a phone without room just asks again. */
+    async keepRoads(roads: Record<string, string>) {
+      await addRoads(userId!, view!.trip.id, roads).catch(() => undefined);
       await reload(userId!);
     },
     /** True once the server knows everything this phone does. Waits for a send that is already under way. */

@@ -1,18 +1,20 @@
 'use client';
 
-import { sameOrder, STOP_MINUTES, WORTH_MINUTES } from '@drms/shared';
+import { type PricedOrder, sameOrder, STOP_MINUTES, WORTH_MINUTES } from '@drms/shared';
 import { useMemo, useState } from 'react';
 import { RouteMap } from '@/components/map/route-map';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { clockIn, formatKm, formatMinutes } from '@/lib/format-route';
-import { idsOf, orderWith } from '@/lib/offline/driver-view';
+import { idsOf, orderWith, roadsAlong } from '@/lib/offline/driver-view';
 import { useToast } from '@/lib/toast';
 import { type Driving, messageOf } from '../use-driver';
 import { showInstead } from '../use-part';
 import { StartNotice } from './start-notice';
 import { useReplan, useStart } from './use-replan';
+
+const linesOf = ({ legs }: PricedOrder) => legs.map(({ line }) => line);
 
 /** The rest of the way from here, next to the order as it is. Nothing changes until the driver says so. */
 export function ReplanScreen({ driving }: { driving: Driving }) {
@@ -35,7 +37,8 @@ export function ReplanScreen({ driving }: { driving: Driving }) {
   const choice = chosen ?? (worth ? 'next' : 'now');
   const shown = answer?.[choice];
   const order = shown?.order ?? idsOf(remaining);
-  const lines = useMemo(() => (answer?.exact && shown ? shown.legs.map(({ line }) => line) : null), [answer, shown]);
+  const lines = useMemo(() => (answer?.exact && shown ? linesOf(shown) : null), [answer, shown]);
+  const other = useMemo(() => (answer?.exact && choice === 'next' && !same ? linesOf(answer.now) : null), [answer, choice, same]);
 
   async function use() {
     setProblem('');
@@ -43,6 +46,10 @@ export function ReplanScreen({ driving }: { driving: Driving }) {
       if (choice === 'next' && answer && !same) {
         const before = orderWith(view, idsOf(remaining));
         await driving.reorder(orderWith(view, answer.next.order, answer.exact ? 'google' : 'manual'), answer.exact ? null : 'sketch');
+        if (answer.exact) {
+          const at = new Map(remaining.map(({ pointId, location }) => [pointId, location]));
+          await driving.keepRoads(roadsAlong([start!.at, ...answer.next.order.map((id) => at.get(id)!), trip.depot.location], linesOf(answer.next)));
+        }
         await driving.look(null);
         toast('Đã đổi thứ tự', () => void driving.reorder(before, null).catch((error) => toast(messageOf(error))));
       } else await driving.remind(null);
@@ -73,7 +80,7 @@ export function ReplanScreen({ driving }: { driving: Driving }) {
 
   return (
     <>
-      <RouteMap depot={trip.depot.location} start={start?.at} stops={places} order={order} height="min(300px,34dvh)" ghost={answer && choice === 'next' && !same ? answer.now.order : null} lines={lines} />
+      <RouteMap depot={trip.depot.location} start={start?.at} stops={places} order={order} height="min(300px,34dvh)" ghost={other} lines={lines} />
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={() => showInstead('')}>
         <Icon name="back" />
       </button>

@@ -51,11 +51,17 @@ test('a trip without a network loses nothing and counts nothing twice', async ({
   await expect(online.getByRole('heading', { name: 'Cửa hàng KH4' })).toBeVisible();
   await deliver(online);
   await button(online, 'Cả tuyến').click();
-  await button(online, 'Kết thúc').click();
-  await expect(online.getByText('1 đơn mang về kho')).toBeVisible();
-  await button(online, 'Đã về kho, kết thúc chuyến').click();
+  await button(online, 'Hoàn thành chuyến sớm').click();
+  await expect(online.getByRole('heading', { name: '1 điểm chưa giao chuyển đi đâu?' })).toBeVisible();
+  await expect(online.getByRole('radio', { name: /Tạo chuyến mới/ })).toBeChecked();
+  await button(online, 'Hoàn thành chuyến').click();
   await online.waitForURL('**/chuyen');
   await expect(online.getByRole('heading', { name: 'Đã xong' })).toBeVisible();
+  const done = (await onServer()).events.filter(({ outcome }) => outcome === 'delivered' || outcome === 'postponed');
+  expect(done.map(({ outcome }) => outcome)).toEqual([...Array(4).fill('delivered'), 'postponed']);
+  // What was left is in a trip of its own.
+  await online.getByRole('link', { name: /1 hóa đơn, 1 điểm/ }).click();
+  await expect(online.getByText('Cửa hàng KH5')).toBeVisible();
   // Nothing about customers stays behind.
   expect(await online.evaluate(() => caches.has('tai-xe'))).toBe(false);
 });

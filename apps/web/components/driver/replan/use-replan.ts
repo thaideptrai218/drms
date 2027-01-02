@@ -30,24 +30,21 @@ export interface Start {
 export function useStart({ view }: Driving) {
   const [position, setPosition] = useState<Position>();
   const [trusted, setTrusted] = useState<boolean>();
-  const atDepot = view.nudge === 'depot';
   useEffect(() => {
-    if (atDepot) return;
     let gone = false;
     void positionNow().then((found) => !gone && setPosition(found));
     return () => {
       gone = true;
     };
-  }, [atDepot]);
+  }, []);
 
   const last = lastPlace(view);
-  const { depot } = view.trip;
   const gps = position?.gps;
   const good = gps && (gps.accuracyM <= MAX_ACCURACY_M || trusted);
   const unsure = gps && !good && trusted === undefined;
-  const { lat, lng } = atDepot ? depot.location : good ? gps : last.location;
-  const label = atDepot ? 'Từ kho' : good ? 'Từ chỗ đang đứng' : last.name ? `Từ ${last.name}, khách vừa ghé` : 'Từ kho, vì chưa lấy được vị trí';
-  const ready = atDepot || (position !== undefined && !unsure);
+  const { lat, lng } = good ? gps : last.location;
+  const label = good ? 'Từ chỗ đang đứng' : last.name ? `Từ ${last.name}, khách vừa ghé` : 'Từ kho, vì chưa lấy được vị trí';
+  const ready = position !== undefined && !unsure;
   const start = useMemo((): Start | undefined => (ready ? { at: { lat, lng }, label } : undefined), [ready, lat, lng, label]);
   return { start, unsure: unsure ? { accuracyM: gps.accuracyM, answer: setTrusted } : undefined };
 }

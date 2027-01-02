@@ -18,7 +18,7 @@ export interface PendingOrder {
 }
 
 /** Why working out the rest of the way again is worth a question, which is asked once. */
-export type Nudge = 'first' | 'order' | 'added' | 'again' | 'away' | 'left' | 'sketch' | 'depot';
+export type Nudge = 'first' | 'order' | 'added' | 'again' | 'away' | 'left' | 'sketch';
 
 export interface DeviceTrip {
   userId: string;
@@ -28,6 +28,8 @@ export interface DeviceTrip {
   focus: { pointId: string; arrived: boolean } | null;
   /** Missing in trips that were saved by an older version of the app. */
   nudge?: Nudge | null;
+  /** Roads that were asked for, by `legKey`, so that each is paid for once and is there without a network. Missing in older trips. */
+  roads?: Record<string, string>;
 }
 
 export interface DeviceEvent {

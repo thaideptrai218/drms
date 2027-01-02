@@ -85,6 +85,16 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hero{background:var(--card)}.hero .pic{width:100%;height:168px;overflow:hidden;background:#dfe5e8}.hero .pic img{width:100%;height:100%;object-fit:cover;display:block}.hero .km.big{margin-top:-44px;position:relative;z-index:1}
 /* Two rows of buttons: a message must not cover the one that is needed next. */
 .app:has(.dock>:nth-child(2)) .toast{bottom:172px}
+/* The whole route: a map that fills the screen under a sheet of --sheet pixels. VIETMAP's name moves up with it and stays readable. */
+.mapscreen{position:absolute;inset:0;overflow:hidden}.map .gm{isolation:isolate}.mapscreen .map .gm{bottom:0}.mapscreen .vietmapgl-ctrl-bottom-right,.mapscreen .vietmapgl-ctrl-bottom-left{bottom:var(--sheet);transition:bottom .25s var(--ease)}
+.mapbtns{position:absolute;right:12px;bottom:calc(var(--sheet) + 68px);display:grid;gap:10px;transition:bottom .25s var(--ease)}.mapbtns .ib{background:#fff;color:var(--go);box-shadow:0 1px 4px #15202b55}.mapbtns [aria-pressed=true]{background:var(--go);color:#fff}
+.sheet.pull{position:absolute;left:0;right:0;bottom:0;height:var(--sheet);padding:0;display:flex;flex-direction:column;z-index:5;box-shadow:0 -2px 12px #15202b26;transition:height .25s var(--ease)}.sheet.pulled{transition:none}
+.mapscreen:has(.pulled) :is(.mapbtns,.vietmapgl-ctrl-bottom-right,.vietmapgl-ctrl-bottom-left){transition:none}
+.pullhead{flex:none;min-height:96px;padding:0 20px;touch-action:none;cursor:grab;user-select:none}.handle{display:block;width:100%;height:34px;position:relative}.handle::before{content:"";position:absolute;left:50%;top:12px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#b9c2ca}
+.one{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pullbody{padding:0 20px max(20px,env(safe-area-inset-bottom))}
+.heredot{width:40px;height:40px;z-index:1100;pointer-events:none}.heredot img{position:absolute;inset:0}
+.stopcard{position:absolute;left:10px;right:10px;bottom:calc(var(--sheet,20px) + 12px);z-index:3;background:var(--card);border-radius:16px;padding:12px;display:grid;gap:10px;box-shadow:0 4px 18px #15202b40;animation:up .2s var(--ease)}.stopcard h3{padding-right:4px}.stopcard .b{min-height:48px;font-size:16px;padding:0 10px}.stopcard .ph{width:60px;height:60px}.map:has(.stopcard) .mapbtns{display:none}
+@media(prefers-reduced-motion:reduce){.sheet.pull,.mapbtns,.mapscreen :is(.vietmapgl-ctrl-bottom-right,.vietmapgl-ctrl-bottom-left){transition:none}}
 /* a trip on paper */
 .paper{background:#fff;padding:18px 20px;font-size:15px}.paper h1{font-size:22px}.paper table{width:100%;border-collapse:collapse;margin-top:12px}.paper :is(th,td){border:1px solid #7b8791;padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.paper :is(th,td):last-child{width:24%}
 @media print{.noprint{display:none!important}html,body{background:#fff}.app{max-width:none;height:auto;overflow:visible;display:block}.scroll{overflow:visible}.paper{padding:0;font-size:12px}.paper tr{break-inside:avoid}}
@@ -107,8 +117,7 @@ svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* The sheet covers the last 20 pixels of the map. */
 .map:has(~.sheet) svg.m{height:calc(100% - 20px)}.map:has(~.sheet) .note{bottom:26px}
 .map .gm{position:absolute;inset:0}.map:has(~.sheet:not(.flat)) .gm{bottom:20px}
-/* VIETMAP's name sits at the bottom right and must stay readable. */
-.map .note.up{bottom:40px}.map:has(~.sheet:not(.flat)) .note.up{bottom:60px}.sheet.flat{border-radius:0}
+.sheet.flat{border-radius:0}
 .hero .pic.none{height:72px;padding:14px 20px 0 124px;color:var(--mut);font-size:15px}
 .paper th:nth-child(odd),.paper td b.c{white-space:nowrap}.paper th:nth-child(2){width:44%}
 @media(max-width:379px){.fig b{font-size:23px}}

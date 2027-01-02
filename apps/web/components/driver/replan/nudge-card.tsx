@@ -11,13 +11,13 @@ const WHY: Record<Nudge, string> = {
   away: 'Bạn đang ở xa đường dự kiến. Tính lại từ đây?',
   left: 'Đã bớt điểm. Tính lại đường cho phần còn lại?',
   sketch: 'Đang đi theo thứ tự tạm tính. Có mạng rồi, tính lại theo đường thật?',
-  depot: 'Đang ghé kho lấy hàng. Lấy xong thì tính lại từ kho.',
 };
 
 /** Asks once after something changed. Somebody who follows the order never sees it. */
 export function NudgeCard({ driving }: { driving: Driving }) {
   const { nudge, remaining } = driving.view;
-  if (!nudge || (remaining.length < 2 && nudge !== 'depot') || (nudge === 'sketch' && driving.link !== 'ok')) return null;
+  // A phone may still hold a question of an older version.
+  if (!nudge || !WHY[nudge] || remaining.length < 2 || (nudge === 'sketch' && driving.link !== 'ok')) return null;
   return (
     <div style={{ paddingBottom: 14 }}>
       <Notice icon="road">

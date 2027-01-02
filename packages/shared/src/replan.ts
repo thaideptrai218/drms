@@ -53,6 +53,13 @@ export const returnPlanSchema = z.object({
 });
 export type ReturnPlan = z.infer<typeof returnPlanSchema>;
 
+/** A piece of the way as it is driven: from a place, past these stops, and home after them or not. */
+export const roadsInputSchema = z
+  .object({ from: coordinatesSchema, order: ids, home: z.boolean() })
+  .refine(({ order, home }) => order.length > 0 || home, { message: 'There is nowhere to go.' });
+/** The road of every leg, in the compact form of `encodeLine`. */
+export const roadsSchema = z.object({ lines: z.array(z.string()) });
+
 interface Place {
   location: Coordinates;
 }
