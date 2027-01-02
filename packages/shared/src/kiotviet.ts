@@ -14,6 +14,8 @@ const CUSTOMER_COLUMNS = {
   region: 'Khu vực giao hàng',
   ward: 'Phường/Xã',
   note: 'Ghi chú',
+  /** Not in KiotViet's own file; added by whoever collects the links. */
+  photo: 'Link ảnh',
 } as const;
 
 const INVOICE_COLUMNS = {
@@ -45,8 +47,10 @@ const cells = <Key extends string>(columns: Record<Key, string>) =>
 /** `row` is the line number shown by Excel. */
 const row = z.int().positive();
 
-export const customerRowSchema = z.object({ row, ...cells(CUSTOMER_COLUMNS) });
+/** The picture stays out: the device that reads the file copies it, not the server. */
+export const customerRowSchema = z.object({ row, ...cells(CUSTOMER_COLUMNS) }).omit({ photo: true });
 export type CustomerRow = z.infer<typeof customerRowSchema>;
+export type CustomerFileRow = CustomerRow & { photo: string };
 
 export const invoiceRowSchema = z.object({
   row,
@@ -119,7 +123,7 @@ function readTable<Key extends string>(
 const has = (table: readonly (readonly unknown[])[], column: string) =>
   (table[0] ?? []).some((name) => normalizeName(text(name)) === normalizeName(column));
 
-export function readCustomerTable(table: readonly (readonly unknown[])[], mapping: ColumnMapping = {}): CustomerRow[] {
+export function readCustomerTable(table: readonly (readonly unknown[])[], mapping: ColumnMapping = {}): CustomerFileRow[] {
   if (has(table, INVOICE_COLUMNS.code)) throw new SheetError('Đây là file hóa đơn. Mở tab Hóa đơn rồi chọn Nhập Excel.');
   return readTable(table, CUSTOMER_COLUMNS, REQUIRED.customers, mapping).map(({ line, texts }) => ({ row: line, ...texts }));
 }

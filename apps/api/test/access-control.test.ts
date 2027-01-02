@@ -38,6 +38,7 @@ const ROUTES: [string, readonly Role[]][] = [
   ['GET /customers/:id/photo', ['admin', 'warehouse', 'driver']],
   ['PUT /customers/:id/photo', ['admin', 'warehouse', 'driver']],
   ['DELETE /customers/:id/photo', ['admin', 'warehouse', 'driver']],
+  ['POST /customers/photos/missing', ['admin', 'warehouse', 'driver']],
   ['POST /customers/links/open', ['admin', 'warehouse', 'driver']],
   ['POST /customers/links/retry', ['admin', 'warehouse', 'driver']],
   ['GET /invoices', ['admin', 'warehouse', 'driver']],

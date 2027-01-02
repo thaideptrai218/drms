@@ -374,7 +374,13 @@ export async function undoImport(tx: Tx, actor: Actor, id: string) {
         eq(customers.importId, id),
         eq(customers.version, 1),
         notExists(tx.select({ id: invoices.id }).from(invoices).where(eq(invoices.customerId, customers.id))),
-        notExists(tx.select({ id: customerPhotos.customerId }).from(customerPhotos).where(eq(customerPhotos.customerId, customers.id))),
+        // Pictures copied from KiotViet go with the customer; a photo taken here is work worth keeping.
+        notExists(
+          tx
+            .select({ id: customerPhotos.customerId })
+            .from(customerPhotos)
+            .where(and(eq(customerPhotos.customerId, customers.id), eq(customerPhotos.imported, false))),
+        ),
         // A location someone took on the spot is work worth keeping.
         notExists(
           tx

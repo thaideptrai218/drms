@@ -6,7 +6,7 @@
         └── ảnh bản đồ ── VIETMAP
 ```
 
-Ngoài ảnh bản đồ của VIETMAP, trình duyệt chỉ nói chuyện với tên miền web; API đứng sau rewrite để Safari giữ cookie. Triển khai: `docs/deployment.md`.
+Ngoài ảnh bản đồ của VIETMAP, và ảnh khách trên KiotViet lúc nhập Excel, trình duyệt chỉ nói chuyện với tên miền web; API đứng sau rewrite để Safari giữ cookie. Triển khai: `docs/deployment.md`.
 
 ## Nguyên tắc
 
