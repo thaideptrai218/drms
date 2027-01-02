@@ -15,7 +15,8 @@ interface RecordListProps<Item> {
   path: string;
   api: string;
   schema: z.ZodType<Item[]>;
-  addLabel: string;
+  /** Left out where records come by themselves. */
+  addLabel?: string;
   empty: string;
   row: (item: Item) => { title: string; detail?: string; warning?: string };
 }
@@ -57,7 +58,7 @@ export function RecordList<Item extends { id: string; active: boolean }>(props: 
           <Button onClick={retry}>Thử lại</Button>
         </div>
       ) : (
-        canEdit && (
+        canEdit && addLabel && (
           <div className="dock">
             <ButtonLink href={`${path}/moi`}>
               <Icon name="plus" />

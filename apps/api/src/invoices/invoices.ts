@@ -1,5 +1,6 @@
 import {
   addDays,
+  fullAddress,
   type InvoiceDetail,
   type InvoiceInput,
   type InvoiceStatus,
@@ -23,7 +24,7 @@ const selectInvoices = (tx: Tx, where: SQL | undefined) =>
   tx
     .select({
       invoice: invoices,
-      customer: { name: customers.name, phone: customers.phone, address: customers.address, regionText: customers.regionText },
+      customer: { name: customers.name, phone: customers.phone, address: customers.address, ward: customers.ward, regionText: customers.regionText },
       regionName: regions.name,
       point: deliveryPoints,
       locationId: customerLocations.id,
@@ -98,7 +99,9 @@ export async function listInvoices(tx: Tx, actor: Actor, { search, status, regio
 export async function readInvoice(tx: Tx, actor: Actor, id: string): Promise<InvoiceDetail> {
   const [row] = await selectInvoices(tx, and(eq(invoices.orgId, actor.orgId), eq(invoices.id, id)));
   if (!row) throw new ApiError('NOT_FOUND', 'Không tìm thấy hóa đơn này.');
-  const { name, phone, address } = row.point.key === '' ? row.customer : row.point;
+  const own = row.point.key === '';
+  const { name, phone } = own ? row.customer : row.point;
+  const address = own ? fullAddress(row.customer.address, row.customer.ward) : row.point.address;
   const { note, source, reason, version } = row.invoice;
   return { ...toItem(row, await findHolders(tx, [id])), note, source, reason, version, recipient: { name, phone, address } };
 }

@@ -63,7 +63,7 @@ it('still creates a new customer whose first invoice was held back by a question
 });
 
 it('asks which customer is right when a hand-made invoice meets the file', async () => {
-  const made = (await t.staff('POST', '/customers', { code: '', name: 'Khách tạo tay', phone: '', address: '', regionId: null, note: '' })).json();
+  const made = (await t.staff('POST', '/customers', { code: '', name: 'Khách tạo tay', phone: '', address: '', ward: '', area: '', note: '' })).json();
   await t.staff('POST', '/invoices', { customerId: made.id, code: '1', note: '' });
   const rows = [invoice('HD000001')];
   expect((await t.preview('invoices', rows))[0]!.question!.text).toContain('Khách tạo tay');
@@ -73,7 +73,7 @@ it('asks which customer is right when a hand-made invoice meets the file', async
 });
 
 it('remembers that the customer chosen here was right', async () => {
-  const made = (await t.staff('POST', '/customers', { code: '', name: 'Khách tạo tay', phone: '', address: '', regionId: null, note: '' })).json();
+  const made = (await t.staff('POST', '/customers', { code: '', name: 'Khách tạo tay', phone: '', address: '', ward: '', area: '', note: '' })).json();
   await t.staff('POST', '/invoices', { customerId: made.id, code: '1', note: '' });
   await t.run('invoices', [invoice('HD000001')], { HD000001: false });
   expect((await t.preview('invoices', [invoice('HD000001')]))[0]).toMatchObject({ outcome: 'unchanged', question: null });
@@ -95,6 +95,12 @@ it('leaves nothing behind when a file with an invoice and its correction is undo
   const wrong = await t.run('invoices', [invoice('HD5'), invoice('HD5.01')], { 'HD5.01': true });
   expect((await t.staff('POST', `/imports/${wrong.id}/undo`)).json()).toEqual({ removed: 2, kept: 0 });
   expect([await t.db.$count(invoices), await t.customerOf('KH1')]).toEqual([0, undefined]);
+});
+
+it('shows the ward in the address of an invoice', async () => {
+  await t.run('invoices', [invoice('HD1', { address: 'Xóm 3', ward: 'Xã A' })]);
+  const detail = (await t.staff('GET', `/invoices/${(await t.invoiceOf('HD1'))!.id}`)).json();
+  expect(detail.recipient.address).toBe('Xóm 3, Xã A');
 });
 
 it('treats the same hamlet name in another ward as another address', async () => {

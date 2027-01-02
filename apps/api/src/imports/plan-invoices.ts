@@ -1,4 +1,5 @@
 import {
+  fullAddress,
   groupInvoiceRows,
   type ImportItem,
   INVOICE_STATUS,
@@ -11,7 +12,8 @@ import {
   readPhone,
 } from '@drms/shared';
 import type { SeenInvoice } from '../db/schema/index.ts';
-import { type CustomerFields, fullAddress, type KnownCustomer, phoneWarnings } from './plan-customers.ts';
+import { fullArea } from '../places/vietnam-places.ts';
+import { type CustomerFields, type KnownCustomer, phoneWarnings, placeWarnings } from './plan-customers.ts';
 
 export interface KnownInvoice {
   id: string;
@@ -57,7 +59,6 @@ export interface InvoiceEntry {
 interface Known {
   invoices: readonly KnownInvoice[];
   customers: readonly (KnownCustomer & { hasLocation: boolean })[];
-  findRegion: (text: string) => string | null;
 }
 
 const differ = (a: string, b: string) => a !== '' && b !== '' && normalizeName(a) !== normalizeName(b);
@@ -227,17 +228,15 @@ export function planInvoices(rows: readonly InvoiceRow[], known: Known, answers?
       introduced.add(customerCode);
       const phone = readPhone(group.phone).phone.slice(0, 50);
       const twin = phone && phones.get(phone);
-      item.warnings.push('new-customer', ...phoneWarnings(group.phone), ...(twin ? (['same-phone'] as const) : []));
-      const regionId = group.region ? known.findRegion(group.region) : null;
-      if (group.region && !regionId) item.warnings.push('region-unknown');
+      item.warnings.push('new-customer', ...phoneWarnings(group.phone), ...placeWarnings(group), ...(twin ? (['same-phone'] as const) : []));
       return {
         newCustomer: {
           code: customerCode,
           name: group.name.slice(0, 200),
           phone,
-          address: fullAddress(group.address, group.ward).slice(0, 500),
-          regionId,
-          regionText: group.region.slice(0, 200),
+          address: group.address.slice(0, 500),
+          ward: group.ward.slice(0, 100),
+          regionText: fullArea(group.region).slice(0, 200),
           note: '',
         },
       };

@@ -73,7 +73,8 @@ test('the way changes during the trip, with and without a network', async ({ con
   // An answer about the roads is used again for a minute.
   await page.clock.setFixedTime(new Date(`${today}T10:05:00+07:00`));
   await open(page, 'tinh-lai');
-  await expect(page.getByText('Số tạm tính theo đường chim bay')).toBeVisible();
+  // The app itself waits up to 5 seconds for a position.
+  await expect(page.getByText('Số tạm tính theo đường chim bay')).toBeVisible({ timeout: 15_000 });
   await button(page, 'Đổi sang thứ tự mới').click();
   await next(page, 'Cửa hàng KH8');
   await open(page, 'de-hom-khac');

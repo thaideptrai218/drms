@@ -19,7 +19,7 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
-const fields = { code: '', name: 'Tạp hóa Mẫu', phone: '900 000 123', address: 'Số 1 đường Mẫu', regionId: null, note: '' };
+const fields = { code: '', name: 'Tạp hóa Mẫu', phone: '900 000 123', address: 'Số 1 đường Mẫu', ward: '', area: '', note: '' };
 async function add(change: Partial<typeof fields> = {}) {
   const response = await kho('POST', '/customers', { ...fields, ...change });
   expect(response.statusCode, response.body).toBe(201);
@@ -146,7 +146,7 @@ it('hides customers and invoices of another organization', async () => {
 });
 
 it('adds a customer once when the same form is sent again', async () => {
-  const body = { id: '7f0c1a52-9d52-4c55-8f0e-3b1f6a1f2c11', code: '', name: 'Gửi hai lần', phone: '', address: '', regionId: null, note: '' };
+  const body = { id: '7f0c1a52-9d52-4c55-8f0e-3b1f6a1f2c11', code: '', name: 'Gửi hai lần', phone: '', address: '', ward: '', area: '', note: '' };
   const first = (await kho('POST', '/customers', body)).json();
   expect((await kho('POST', '/customers', body)).json().id).toBe(first.id);
   expect((await kho('GET', '/customers?search=gui hai lan')).json().total).toBe(1);

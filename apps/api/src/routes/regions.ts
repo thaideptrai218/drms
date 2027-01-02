@@ -1,7 +1,6 @@
 import { normalizeName, type Region, regionInputSchema, regionSchema } from '@drms/shared';
 import { asc, desc, eq } from 'drizzle-orm';
 import { EVERYONE } from '../auth/access-control.ts';
-import { assignMissingRegions } from '../customers/find-region.ts';
 import type { Db } from '../db/client.ts';
 import { nextVersion, takeTurns } from '../db/save-guard.ts';
 import { regionNames, regions } from '../db/schema/index.ts';
@@ -50,7 +49,8 @@ export const regionRoutes = (db: Db) =>
 
       // First spelling wins, so the region's own name is kept over an equal alias.
       const labels = new Map<string, string>();
-      for (const label of [input.name, ...aliases]) {
+      // The old name stays known, or the next import would bring that region back.
+      for (const label of [input.name, ...aliases, ...(before ? [before.name] : [])]) {
         const key = normalizeName(label);
         if (key && !labels.has(key)) labels.set(key, label);
       }
@@ -58,8 +58,6 @@ export const regionRoutes = (db: Db) =>
       await explainDuplicates({ region_names_key_unique: 'Có tên đã dùng cho khu vực khác. Kiểm tra lại các tên gọi.' }, () =>
         tx.insert(regionNames).values([...labels].map(([key, label]) => ({ key, label, regionId, orgId: actor.orgId }))),
       );
-
-      await assignMissingRegions(tx, actor.orgId);
 
       const saved = (await listRegions(tx, actor)).find((region) => region.id === regionId)!;
       await writeAudit(tx, actor, {

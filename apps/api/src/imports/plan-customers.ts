@@ -1,5 +1,6 @@
-import { type CustomerRow, type ImportItem, type ImportWarning, normalizeName, readPhone, splitMapsLink } from '@drms/shared';
+import { type CustomerRow, fullAddress, type ImportItem, type ImportWarning, readPhone, splitMapsLink } from '@drms/shared';
 import type { SeenCustomer } from '../db/schema/index.ts';
+import { fullArea } from '../places/vietnam-places.ts';
 
 export interface KnownCustomer {
   id: string;
@@ -7,6 +8,7 @@ export interface KnownCustomer {
   name: string;
   phone: string;
   address: string;
+  ward: string;
   regionId: string | null;
   regionText: string;
   note: string;
@@ -20,7 +22,7 @@ export interface CustomerFields {
   name: string;
   phone: string;
   address: string;
-  regionId: string | null;
+  ward: string;
   regionText: string;
   note: string;
 }
@@ -33,19 +35,19 @@ export interface CustomerEntry {
   seen?: { id: string; values: SeenCustomer };
 }
 
-const LABEL: Record<Exclude<keyof CustomerFields, 'code' | 'regionId'>, string> = {
+const LABEL: Record<Exclude<keyof CustomerFields, 'code'>, string> = {
   name: 'tên',
   phone: 'điện thoại',
   address: 'địa chỉ',
+  ward: 'phường, xã',
   regionText: 'khu vực',
   note: 'ghi chú',
 };
 
-/** The ward belongs to the address, unless it was typed there already. */
-export const fullAddress = (...parts: string[]) =>
-  parts.reduce((all, part) => (!part || normalizeName(all).includes(normalizeName(part)) ? all : all ? `${all}, ${part}` : part), '');
-
 export const toTitle = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A customer without any of it belongs to no region. */
+export const placeWarnings = ({ region, ward }: { region: string; ward: string }): ImportWarning[] => (region || ward ? [] : ['region-unknown']);
 
 export function phoneWarnings(text: string): ImportWarning[] {
   const { note } = readPhone(text);
@@ -57,13 +59,14 @@ export const mergeSeen = (seen: SeenCustomer | null, file: SeenCustomer): SeenCu
   name: file.name || seen?.name || '',
   phone: file.phone || seen?.phone || '',
   address: file.address || seen?.address || '',
+  ward: file.ward || seen?.ward || '',
   regionText: file.regionText || seen?.regionText || '',
   note: file.note || seen?.note || '',
   mapsLink: file.mapsLink || seen?.mapsLink || '',
 });
 
 /** Decides what each line of a customer file would do. Touches nothing, so it serves preview and import alike. */
-export function planCustomers(rows: readonly CustomerRow[], known: readonly KnownCustomer[], findRegion: (text: string) => string | null) {
+export function planCustomers(rows: readonly CustomerRow[], known: readonly KnownCustomer[]) {
   const byCode = new Map(known.flatMap((customer) => (customer.code ? [[customer.code, customer] as const] : [])));
   const byPhone = new Map<string, { name: string }>(known.flatMap((customer) => (customer.phone ? [[customer.phone, customer] as const] : [])));
   const lineOf = new Map<string, number>();
@@ -79,18 +82,16 @@ export function planCustomers(rows: readonly CustomerRow[], known: readonly Know
 
     const { link, text: note } = splitMapsLink(row.note);
     const mapsLink = link ?? '';
-    const regionId = row.region ? findRegion(row.region) : null;
     const file: CustomerFields = {
       code,
       name: row.name.slice(0, 200),
       phone: readPhone(row.phone).phone.slice(0, 50),
-      address: fullAddress(row.address, row.ward).slice(0, 500),
-      regionId,
-      regionText: row.region.slice(0, 200),
+      address: row.address.slice(0, 500),
+      ward: row.ward.slice(0, 100),
+      regionText: fullArea(row.region).slice(0, 200),
       note: note.slice(0, 1_000),
     };
-    const warnings = phoneWarnings(row.phone);
-    if (row.region && !regionId) warnings.push('region-unknown');
+    const warnings = [...phoneWarnings(row.phone), ...placeWarnings(row)];
 
     const existing = byCode.get(code);
     if (!existing) {
@@ -108,14 +109,11 @@ export function planCustomers(rows: readonly CustomerRow[], known: readonly Know
     const seen = { id: existing.id, values };
     // An empty cell means KiotViet does not know, not that our value is wrong. A cell that says the
     // same as last time is no news either: whoever changed it here since then was right to.
-    const isNews = (key: 'name' | 'phone' | 'address' | 'note' | 'regionText') =>
-      file[key] !== '' && file[key] !== existing.seen?.[key] && file[key] !== existing[key];
+    const isNews = (key: keyof typeof LABEL) => file[key] !== '' && file[key] !== existing.seen?.[key] && file[key] !== existing[key];
     const fields: Partial<CustomerFields> = {};
-    for (const key of ['name', 'phone', 'address', 'note'] as const) if (isNews(key)) fields[key] = file[key];
-    if (isNews('regionText')) {
-      fields.regionText = file.regionText;
-      if (regionId) fields.regionId = regionId;
-    }
+    for (const key of Object.keys(LABEL) as (keyof typeof LABEL)[]) if (isNews(key)) fields[key] = file[key];
+    // Addresses used to be kept together with the ward.
+    if (existing.seen && existing.seen.ward === undefined && existing.seen.address === fullAddress(row.address, row.ward).slice(0, 500)) delete fields.address;
     const newLink = mapsLink && mapsLink !== existing.seen?.mapsLink && mapsLink !== existing.mapsLink ? mapsLink : undefined;
     if (!mapsLink && !existing.mapsLink) warnings.push('no-link');
     const changes = [...(Object.keys(LABEL) as (keyof typeof LABEL)[]).filter((key) => key in fields).map((key) => LABEL[key]), ...(newLink ? ['vị trí'] : [])];

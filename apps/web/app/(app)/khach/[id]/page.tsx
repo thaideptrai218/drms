@@ -1,6 +1,6 @@
 'use client';
 
-import { type CustomerDetail, customerDetailSchema, type DeliveryPoint, formatDate, formatPhone, INVOICE_STATUS, vietnamDate } from '@drms/shared';
+import { type CustomerDetail, customerDetailSchema, type DeliveryPoint, formatDate, formatPhone, INVOICE_STATUS, vietnamDate, wholeAddress } from '@drms/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -11,7 +11,6 @@ import { Icon } from '@/components/ui/icon';
 import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
 import { apiSend, errorMessage } from '@/lib/api-client';
-import { formatPlace } from '@/lib/format-place';
 import { useSession } from '@/lib/session';
 import { useResource } from '@/lib/use-resource';
 
@@ -94,7 +93,8 @@ function Customer({ customer, refresh }: { customer: CustomerDetail; refresh: ()
           {!active && <Notice icon="warn">Khách này đã ẩn khỏi sổ.</Notice>}
           <dl className="who">
             {customer.code && <Row label="Mã" value={customer.code} />}
-            <Row label="Địa chỉ" value={formatPlace(customer.address, customer.region) || 'Chưa có'} />
+            <Row label="Địa chỉ" value={wholeAddress(customer) || 'Chưa có'} />
+            <Row label="Khu vực giao" value={customer.region || 'Chưa có'} />
             <Row label="Điện thoại" value={phone ? formatPhone(phone) : 'Chưa có'} />
             <Row label="Tọa độ" value={own.location ? `${own.location.lat}, ${own.location.lng}` : 'Chưa có'} />
           </dl>

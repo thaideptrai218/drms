@@ -18,7 +18,7 @@ it('previews without writing, then imports only good lines of a mixed file and s
     'Không có mã khách hàng.',
     'Không có tên.',
   ]);
-  expect(items.at(-1)).toMatchObject({ outcome: 'new', warnings: ['phone-fixed', 'no-link'] });
+  expect(items.at(-1)).toMatchObject({ outcome: 'new', warnings: ['phone-fixed', 'region-unknown', 'no-link'] });
   expect(await t.db.$count(customers)).toBe(0);
 
   expect((await t.run('customers', rows)).counts).toEqual({ new: 27, rejected: 3 });
@@ -35,14 +35,40 @@ it('updates a customer from a newer file without emptying what the file leaves b
   expect((await t.staff('GET', `/customers?search=${encodeURIComponent('so 2')}`)).json().total).toBe(1);
 });
 
-it('matches KiotViet regions, also ones taught after the import', async () => {
+it('keeps area and ward of KiotViet, and makes the regions from them', async () => {
   const admin = await t.browser('admin');
-  await admin('POST', '/regions', { name: 'Tân Lạc', aliases: [], active: true });
-  const items = await t.preview('customers', [customer('KH1', { region: 'Hòa Bình - Huyện Tân Lạc' }), customer('KH2', { region: 'Hòa Bình - Thành phố Hòa Bình' })]);
-  expect(items.map((item) => item.warnings.includes('region-unknown'))).toEqual([false, true]);
-  await t.run('customers', [customer('KH2', { region: 'Hòa Bình - Thành phố Hòa Bình' })]);
-  await admin('POST', '/regions', { name: 'Trong TP', aliases: ['Hoà Bình'], active: true });
-  expect((await t.detailOf('KH2')).region).toBe('Trong TP');
+  const names = async () => (await admin('GET', '/regions')).json().map(({ name }: { name: string }) => name);
+  const rows = [
+    customer('KH1', { region: 'Hòa Bình - Huyện Tân Lạc', ward: 'Thị trấn Mãn Đức' }),
+    customer('KH2', { region: 'Hòa Bình - Thành phố Hòa Bình' }),
+    // The new division has no districts, but the ward lies in one.
+    customer('KH3', { region: 'Tỉnh Phú Thọ', ward: 'Xã Tân Lạc' }),
+    customer('KH4'),
+  ];
+  const items = await t.preview('customers', rows);
+  expect(items.map((item) => item.warnings.includes('region-unknown'))).toEqual([false, false, false, true]);
+  expect(await names()).toEqual([]);
+  await t.run('customers', rows);
+  expect((await names()).sort()).toEqual(['TP Hòa Bình', 'Tân Lạc']);
+  expect(await t.detailOf('KH3')).toMatchObject({ address: 'Số 1', ward: 'Xã Tân Lạc', area: 'Tỉnh Phú Thọ', region: 'Tân Lạc' });
+  expect((await t.staff('GET', '/customers?search=man%20duc')).json().items).toMatchObject([{ address: 'Số 1, Thị trấn Mãn Đức', region: 'Tân Lạc' }]);
+
+  // A new name holds, also for customers who come later.
+  const region = (await admin('GET', '/regions')).json().find(({ name }: { name: string }) => name === 'Tân Lạc');
+  await admin('PUT', `/regions/${region.id}`, { ...region, name: 'Mường Bi' });
+  await t.run('customers', [customer('KH5', { region: 'Hòa Bình - Huyện Tân Lạc' }), customer('KH2', { region: 'Hòa Bình - Huyện Tân Lạc' })]);
+  expect([(await t.detailOf('KH5')).region, (await t.detailOf('KH2')).region]).toEqual(['Mường Bi', 'Mường Bi']);
+  expect(await names()).toHaveLength(2);
+});
+
+it('takes a province typed in short, and never loses a region that was chosen by hand before', async () => {
+  const fields = { code: 'KH9', name: 'Mẫu', phone: '', address: '', note: '' };
+  await t.staff('POST', '/customers', { ...fields, area: 'phu tho', ward: 'Kim Bôi' });
+  expect(await t.detailOf('KH9')).toMatchObject({ area: 'Tỉnh Phú Thọ', region: 'Kim Bôi' });
+  await t.db.update(customers).set({ regionText: '', ward: '' });
+  const { id } = await t.detailOf('KH9');
+  await t.staff('PUT', `/customers/${id}`, { ...fields, area: '', ward: '', version: 1 });
+  expect((await t.detailOf('KH9')).region).toBe('Kim Bôi');
 });
 
 it('takes coordinates written in the note like a link, and notices when a newer file moves them', async () => {
@@ -137,7 +163,7 @@ it('asks when a newer link points somewhere else, and remembers the answer', asy
 it('keeps a phone number corrected here, and takes the next one from KiotViet', async () => {
   await t.run('customers', [customer('KH1')]);
   const { id, name, address, note } = (await t.customerOf('KH1'))!;
-  await t.staff('PUT', `/customers/${id}`, { code: 'KH1', name, address, note, regionId: null, phone: '0900000002', version: 1 });
+  await t.staff('PUT', `/customers/${id}`, { code: 'KH1', name, address, note, ward: '', area: '', phone: '0900000002', version: 1 });
   expect((await t.run('customers', [customer('KH1')])).counts).toEqual({ unchanged: 1 });
   expect((await t.customerOf('KH1'))!.phone).toBe('0900000002');
   await t.run('customers', [customer('KH1', { phone: '0900000003' })]);

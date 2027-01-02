@@ -1,6 +1,6 @@
 'use client';
 
-import { regionSchema } from '@drms/shared';
+import { regionSchema, WEEKDAYS } from '@drms/shared';
 import { RecordList } from '@/components/settings/record-list';
 
 const schema = regionSchema.array();
@@ -12,11 +12,10 @@ export default function RegionsPage() {
       path="/cai-dat/khu-vuc"
       api="/regions"
       schema={schema}
-      addLabel="Thêm khu vực"
-      empty="Chưa có khu vực nào. Thêm khu vực để gom hóa đơn theo hướng đi."
-      row={({ name, aliases, active }) => ({
+      empty="Chưa có khu vực nào. Khu vực tự có khi thêm hoặc nhập khách có địa chỉ."
+      row={({ name, weekdays, active }) => ({
         title: name,
-        detail: [!active && 'Ngừng dùng', aliases.length > 0 && `Còn gọi là ${aliases.join('; ')}`].filter(Boolean).join('. '),
+        detail: [!active && 'Ngừng dùng', weekdays.length > 0 && `Giao ${weekdays.map((day) => WEEKDAYS[day - 1]).join(', ')}`].filter(Boolean).join('. '),
       })}
     />
   );

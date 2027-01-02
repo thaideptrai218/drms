@@ -26,20 +26,14 @@ interface RegionFormProps {
 
 function RegionForm({ item, readOnly, save }: RegionFormProps) {
   const { values, set, text, form } = useForm({
-    initial: { name: item?.name ?? '', aliases: item?.aliases.join('\n') ?? '', weekdays: item?.weekdays ?? [], active: item?.active ?? true },
+    initial: { name: item?.name ?? '', weekdays: item?.weekdays ?? [], active: item?.active ?? true },
     schema: regionInputSchema,
-    toInput: (input) => ({ ...input, aliases: input.aliases.split('\n').filter((line) => line.trim()) }),
+    toInput: (input) => ({ ...input, aliases: item?.aliases ?? [] }),
     submit: save,
   });
   return (
     <FormScreen title={item?.name ?? 'Thêm khu vực'} back={LIST} submitLabel="Lưu khu vực" form={form} readOnly={readOnly}>
-      <Field {...text('name')} label="Tên khu vực" autoComplete="off" hint="Tên ngắn, hiện trong tên chuyến. Ví dụ: Tân Lạc" />
-      <Field
-        {...text('aliases')}
-        label="Tên trong KiotViet (không bắt buộc)"
-        rows={4}
-        hint="Chép từ cột Khu vực, mỗi dòng một tên. Chữ hoa, dấu và khoảng trắng khác nhau vẫn nhận ra."
-      />
+      <Field {...text('name')} label="Tên khu vực" autoComplete="off" hint="Hiện trong tên chuyến. Đổi tên thì khách của khu vực này vẫn giữ nguyên." />
       <fieldset className="picks">
         <legend>Giao vào các thứ (không bắt buộc)</legend>
         <div className="chips">
