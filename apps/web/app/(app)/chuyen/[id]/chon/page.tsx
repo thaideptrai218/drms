@@ -18,7 +18,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CustomerPhoto } from '@/components/customers/customer-photo';
 import { Button } from '@/components/ui/button';
-import { Chips } from '@/components/ui/chips';
+import { AppliedFilters, FilterButton } from '@/components/ui/filter';
 import { Icon } from '@/components/ui/icon';
 import { LoadState } from '@/components/ui/load-state';
 import { Notice } from '@/components/ui/notice';
@@ -79,6 +79,17 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
   const others = rows.filter((row) => row.invoice.status === 'in_trip' && row.invoice.trip?.id !== trip.id && row.invoice.trip?.canTake && found(row));
   const regions = [...new Set(recent.map((row) => row.region))].sort((a, b) => Number(a === NO_REGION) - Number(b === NO_REGION) || a.localeCompare(b, 'vi'));
   const shown = region !== ALL && regions.includes(region) ? [region] : regions;
+  const filter = {
+    groups: {
+      region: {
+        label: 'Khu vực',
+        options: [{ value: ALL, label: 'Tất cả' }, ...regions.map((name) => ({ value: name, label: name, count: recent.filter((row) => row.region === name).length }))],
+      },
+    },
+    values: { region: regions.includes(region) ? region : ALL },
+    defaults: { region: ALL },
+    onApply: (next: { region: string }) => setRegion(next.region),
+  };
 
   // Somebody may have taken a ticked one while this screen was open.
   const available = new Map([...waiting, ...others].map((row) => [row.invoice.id, row.invoice]));
@@ -150,15 +161,11 @@ function PickInvoices({ trip }: { trip: TripDetail }) {
         }
       />
       <div className="pad" style={{ display: 'grid', gap: 10, paddingBottom: 10 }}>
-        <SearchBox label="Tìm hóa đơn" placeholder="Mã, tên, số điện thoại" initial="" onSearch={setSearch} />
-        {regions.length > 1 && (
-          <Chips
-            label="Khu vực"
-            value={shown.length === 1 && region !== ALL ? region : ALL}
-            onValue={setRegion}
-            options={[{ value: ALL, label: 'Tất cả' }, ...regions.map((name) => ({ value: name, label: `${name} ${recent.filter((row) => row.region === name).length}` }))]}
-          />
-        )}
+        <div className="row" style={{ gap: 10 }}>
+          <SearchBox label="Tìm hóa đơn" placeholder="Mã, tên, số điện thoại" initial="" onSearch={setSearch} />
+          {regions.length > 1 && <FilterButton {...filter} />}
+        </div>
+        <AppliedFilters {...filter} />
       </div>
       <div className="scroll list" aria-busy={!catalog && !error}>
         {error && (

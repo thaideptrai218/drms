@@ -7,10 +7,10 @@ interface ChipsProps<T extends string> {
   onValue: (value: T) => void;
 }
 
-/** Filters in one row that scrolls sideways. */
+/** Pick one of a few short answers. */
 export function Chips<T extends string>({ label, value, options, onValue }: ChipsProps<T>) {
   return (
-    <div className="chips sc" role="group" aria-label={label}>
+    <div className="chips" role="group" aria-label={label}>
       {options.map((option) => (
         <button key={option.value} type="button" className="chip" aria-pressed={option.value === value} onClick={() => onValue(option.value)}>
           {option.label}
