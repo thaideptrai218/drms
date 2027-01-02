@@ -1,6 +1,6 @@
 import { chooseToLeave, type Coordinates, guessReturn, type PricedOrder, type Replan, type ReturnPlan, STOP_MINUTES } from '@drms/shared';
 import type { z } from 'zod';
-import type { replanInputSchema, returnInputSchema } from '@drms/shared';
+import type { replanInputSchema, returnInputSchema, roadsInputSchema } from '@drms/shared';
 import { type Actor, withActor } from '../auth/with-actor.ts';
 import type { Db } from '../db/client.ts';
 import { ApiError } from '../http/api-error.ts';
@@ -16,11 +16,11 @@ const priced = (part: Part): PricedOrder => ({ order: part.stops.map(({ id }) =>
 const withStops = (part: Part) => minutesOf(part) + part.stops.length * STOP_MINUTES;
 
 /** The stops as they were when the trip left, in the order that was sent. */
-async function readPlaces(db: Db, actor: Actor, tripId: string, order: readonly string[]) {
+async function readPlaces(db: Db, actor: Actor, tripId: string, order: readonly string[], statuses = ['running']) {
   return withActor(db, actor, async (tx) => {
     const { trip, holder } = await findTrip(tx, actor, tripId);
     if (trip.assigneeId !== actor.id) throw new ApiError('FORBIDDEN', `Chuyến này của ${holder}. Chỉ ${holder} tính lại đường được.`);
-    if (trip.status !== 'running') throw new ApiError('INVALID_TRANSITION', 'Chuyến này không còn đang đi.');
+    if (!statuses.includes(trip.status)) throw new ApiError('INVALID_TRANSITION', 'Chuyến này không còn đang đi.');
     const { depot, stops } = (await latestVersion(tx, tripId))!.snapshot;
     const known = new Map(stops.map(({ pointId, name, region, location }): [string, PlanStop] => [pointId, { id: pointId, name, region, location }]));
     if (new Set(order).size !== order.length || !order.every((id) => known.has(id))) {
@@ -58,6 +58,13 @@ export async function replanTrip(db: Db, actor: Actor, routing: RoutingProvider 
     const next: Part = { stops: [...head, ...part.stops], legs: [...now.legs.slice(0, head.length), ...part.legs] };
     return { now: priced(now), next: priced(!skip.size && minutesOf(now) <= minutesOf(next) ? now : next) };
   });
+}
+
+/** The roads of an order as it is, for the driver's map. Also before leaving, while there is a network. */
+export async function roadsOf(db: Db, actor: Actor, routing: RoutingProvider | undefined, tripId: string, { from, order, home }: z.output<typeof roadsInputSchema>) {
+  const { depot, stops } = await readPlaces(db, actor, tripId, order, ['ready', 'running']);
+  const legs = await asking(routing, (provider) => measureAll(provider, [from, ...stops.map(({ location }) => location), ...(home ? [depot] : [])]));
+  return { lines: legs.map(({ line }) => line) };
 }
 
 /** Requests that `fastest` makes. */

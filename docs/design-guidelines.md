@@ -21,10 +21,17 @@
 ## Sửa lộ trình
 
 - Bản đồ và danh sách luôn cùng trên một màn hình; kéo bằng tay cầm bên phải dòng, phần còn lại của dòng vẫn cuộn bình thường.
-- **Nét liền** = đường thật do dịch vụ tính đường trả về. **Nét đứt** = nối thẳng, tạm tính; số km ghi "khoảng". **Xám** = đường của bản đang so sánh.
-- Kéo, chạm, hoàn tác không tốn lượt tính đường. Chỉ gọi khi bấm "Tính lại đường đi", "Gợi ý" hoặc "Để app xếp".
+- **Chỉ vẽ đường thật** do dịch vụ tính đường trả về, không nối thẳng các điểm. Chưa có đường thì chỉ hiện cột mốc đánh số; số km ghi "khoảng". **Xám** = đường của bản đang so sánh.
+- Kéo, chạm, hoàn tác không tốn lượt tính đường. Ở màn xếp đường chỉ gọi khi bấm "Tính lại đường đi", "Gợi ý" hoặc "Để app xếp". Màn tài xế tự tải những đoạn máy chưa có, mỗi đoạn một lần.
 - Chưa tính lại thì chưa lưu được. Điểm đã giao bị khóa.
 - Luôn có cách không cần kéo: chạm dòng rồi chọn Đầu tiên, Sớm hơn, Muộn hơn, Cuối cùng.
+
+## Bản đồ
+
+- Đoạn đang đi: xanh đậm, có mũi tên. Các đoạn sau: xanh nhạt. Đoạn đã qua: xám. Điểm đã xong: chấm xám.
+- Chạm gần cột mốc nào (30 px) thì mở thẻ của khách đó, với việc làm được ngay. Cột mốc vẽ nhỏ, vùng chạm vẫn lớn.
+- Bảng danh sách của tài xế kéo lên, kéo xuống được; tay cầm cũng là nút bấm. Tên VIETMAP luôn phải nhìn thấy.
+- Vị trí của tài xế là chấm xanh, thành mũi tên khi biết hướng.
 
 ## Danh sách và trạng thái
 

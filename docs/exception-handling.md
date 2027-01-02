@@ -21,8 +21,8 @@ Quy tắc chung:
 
 | # | Tình huống | Xử lý | Phase |
 |---|---|---|---|
-| F1 | **Xong điểm 1 đến 10 ở Tân Lạc, chuyển sang Lạc Sơn** | "Tính lại từ đây": lấy vị trí hiện tại, xếp các điểm còn lại, kết thúc ở kho. Hiện thứ tự cũ và mới cạnh nhau | 8 |
-| F2 | **Còn 2 điểm siêu xa, muốn về sớm, mai giao** | "Để hôm khác": chọn điểm, app báo "Bỏ 2 điểm này: về sớm hơn khoảng 1 giờ 10, bớt 38 km". Đồng ý thì tuyến còn lại được xếp lại | 8 |
+| F1 | **Xong điểm 1 đến 10 ở Tân Lạc, chuyển sang Lạc Sơn** | App hỏi "Tính lại từ đây?" khi lệch đường hoặc lệch thứ tự: lấy vị trí hiện tại, xếp các điểm còn lại, kết thúc ở kho. Hiện thứ tự cũ và mới cạnh nhau | 8 |
+| F2 | **Còn 2 điểm siêu xa, muốn về sớm, mai giao** | Giao xong các điểm gần rồi "Hoàn thành chuyến sớm": đơn đã giao giữ nguyên, đơn chưa giao sang chuyến mới hoặc chuyến có sẵn | 8 |
 | F3 | Điểm để lại đi đâu | Chọn: vào chuyến ngày mai có sẵn, tạo chuyến mới, hoặc về Chờ giao kèm ngày. Không tính là giao hỏng | 8 |
 | F4 | Chuyến ngày mai đi hướng khác (Trong TP, Lương Sơn) | Cảnh báo lệch khu vực; gợi ý để Chờ giao, gom với các tờ Lạc Sơn khác cho chuyến sau | 8 |
 | F5 | Một điểm bị để lại nhiều lần | Hiện "đã hoãn 2 lần" khi chọn hóa đơn | 8 |
@@ -34,12 +34,12 @@ Quy tắc chung:
 | F11 | Khách nghỉ trưa, bảo lát quay lại | "Ghé lại sau": đưa xuống sau vài điểm hoặc cuối tuyến, rồi tính lại | 8 |
 | F12 | Khách vắng buổi sáng, chiều về đi ngang | Điểm "giao lại" được xếp chung với đường về, không mặc định dồn hết xuống cuối | 8 |
 | F13 | Kho gọi thêm đơn khi đang chạy | Thêm vào chuyến, tính lại từ đây; báo tốn thêm bao nhiêu trước khi nhận | 8 |
-| F14 | Phải vòng về kho lấy thêm hàng | "Ghé kho rồi đi tiếp": kho thành một điểm giữa đường | 8 |
+| F14 | Phải vòng về kho lấy thêm hàng | Về kho lấy hàng, thêm hóa đơn vào chuyến, app hỏi tính lại từ chỗ đang đứng | 8 |
 | F15 | Đường bị cấm, sạt lở | Google Maps tự tìm đường vòng cho từng chặng. Không vào được cả khu thì chọn nhiều điểm và để hôm khác như F2. App không ép Google tránh một đoạn đường cụ thể | 8 |
-| F16 | **Vùng núi mất sóng, không tính đường được** | Xếp tạm trên máy theo đường chim bay, nét đứt, ghi "tạm tính". Để điểm lại hôm khác vẫn làm được nhưng không có số phút, km. Có sóng thì đề nghị tính lại | 8 |
+| F16 | **Vùng núi mất sóng, không tính đường được** | Xếp tạm trên máy theo đường chim bay, bản đồ chỉ hiện số thứ tự, ghi "tạm tính". Để điểm lại hôm khác vẫn làm được nhưng không có số phút, km. Có sóng thì đề nghị tính lại | 8 |
 | F17 | GPS tắt, sai, hoặc đứng trong nhà | Dùng điểm vừa giao; sai số trên 500 m thì hỏi lại | 8 |
 | F18 | Không xuất phát từ kho | Đang đi thì tính từ chỗ đang đứng. Chuyến luôn kết thúc ở kho (chủ dự án chốt) | 8 |
-| F19 | Đi qua đêm, sáng mai chạy tiếp | Chuyến vẫn mở; sáng hôm sau "Tính lại từ đây" | 8 |
+| F19 | Đi qua đêm, sáng mai chạy tiếp | Chuyến vẫn mở; sáng hôm sau đi tiếp, lệch đường thì app hỏi tính lại | 8 |
 | F20 | Bấm tính lại liên tục | Tối đa 2 lần hỏi đường mỗi lần bấm, 4 nếu còn trên 30 điểm; "Về trước giờ" tối đa 4. Cách nhau ít nhất 1 phút; vị trí và điểm không đổi thì dùng kết quả đang hiện | 8 |
 | F21 | Tính lại khi còn kết quả chưa gửi | Gửi trước, rồi mới tính. Điểm đã giao trên máy không bao giờ bị xếp lại | 8 |
 | F22 | Đổi xong thấy không ổn | Hoàn tác về thứ tự trước, không tốn lượt tính đường | 8 |

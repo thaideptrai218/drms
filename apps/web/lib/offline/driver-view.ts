@@ -1,6 +1,7 @@
 import {
   applyEvents,
   awayFromLeg,
+  type Coordinates,
   countResults,
   type DeliveryEvent,
   type DriverStop,
@@ -13,6 +14,8 @@ import {
 } from '@drms/shared';
 import type { Nudge, PendingOrder } from './db';
 import type { Device } from './device';
+
+const NO_ROADS: Record<string, string> = {};
 
 /** What the screens show: what the server said, with everything this phone did since on top. */
 export function viewOf({ held, events }: Device) {
@@ -41,6 +44,7 @@ export function viewOf({ held, events }: Device) {
     waiting: waiting.length,
     clash: order?.clash ?? false,
     nudge: held.nudge ?? null,
+    roads: held.roads ?? NO_ROADS,
     /** Trips saved by an older version of the app do not know these. */
     ahead: (trip.ahead as typeof trip.ahead | undefined) ?? [],
   };
@@ -64,7 +68,7 @@ export function orderWith({ finished, remaining, results }: DriverView, ids: rea
 export const idsOf = (stops: readonly DriverStop[]) => stops.map(({ pointId }) => pointId);
 
 /** Where the driver was last for certain: the customer finished last, or the warehouse. */
-export function lastPlace({ finished, results, trip }: DriverView) {
+export function lastPlace({ finished, results, trip }: Pick<DriverView, 'finished' | 'results' | 'trip'>) {
   let last = { name: '', location: trip.depot.location, at: '' };
   for (const { name, location, invoices } of finished) {
     for (const { id } of invoices) {
@@ -76,11 +80,33 @@ export function lastPlace({ finished, results, trip }: DriverView) {
   return last;
 }
 
+/** A road belongs to two places, so it stays known when the order around it changes. */
+const legKey = (from: Coordinates, to: Coordinates) => `${from.lat},${from.lng} ${to.lat},${to.lng}`;
+export const roadsAlong = (path: readonly Coordinates[], lines: readonly string[]) => Object.fromEntries(lines.map((line, i) => [legKey(path[i]!, path[i + 1]!), line]));
+
+/**
+ * The rest of the way, from the customer finished last to the warehouse: the road to the stop in
+ * hand, the known ones after it, and the shortest piece that holds every missing one.
+ */
+export function roadAhead(view: Pick<DriverView, 'finished' | 'results' | 'trip' | 'remaining' | 'current' | 'roads'>) {
+  const { remaining, current, trip, roads } = view;
+  const stops = [...remaining.filter((stop) => stop === current), ...remaining.filter((stop) => stop !== current)];
+  const path = [lastPlace(view).location, ...stops.map(({ location }) => location), trip.depot.location];
+  const lines = path.slice(1).map((to, i) => roads[legKey(path[i]!, to)]);
+  const first = lines.indexOf(undefined);
+  const last = lines.lastIndexOf(undefined);
+  return {
+    now: lines[0],
+    later: lines.slice(1).filter((line) => line !== undefined),
+    missing: first < 0 ? null : { path: path.slice(first, last + 2), from: path[first]!, order: idsOf(stops.slice(first, last + 1)), home: last === remaining.length },
+  };
+}
+
 /** Minutes until back at the warehouse. Only ever shown as "khoảng". */
 export const minutesHome = (view: DriverView) => guessReturn(lastPlace(view).location, view.remaining, view.trip.depot.location).minutes;
 
 /** These stay until the driver answers, whatever is delivered meanwhile. */
-const LASTING: readonly (Nudge | null)[] = ['added', 'sketch', 'depot'];
+const LASTING: readonly (Nudge | null)[] = ['added', 'sketch'];
 
 /** Whether the rest of the way should be worked out again after these results. Following the order never asks. */
 export function nudgeAfter({ remaining, nudge }: DriverView, events: readonly Pick<DeliveryEvent, 'invoiceId' | 'outcome' | 'gps'>[]): Nudge | null {

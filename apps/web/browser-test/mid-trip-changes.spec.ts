@@ -3,6 +3,8 @@ import { button, deliver, delivered, onServer, signIn } from './driving';
 
 const next = (page: Page, name: string) => expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
 const stand = (page: Page, latitude: number) => page.context().setGeolocation({ latitude, longitude: 105.34, accuracy: 10 });
+/** Screens that are offered only after something changed. */
+const open = (page: Page, part: string) => page.evaluate((to) => void (window.location.hash = to), part);
 
 test('the way changes during the trip, with and without a network', async ({ context, page }) => {
   await context.grantPermissions(['geolocation']);
@@ -25,7 +27,28 @@ test('the way changes during the trip, with and without a network', async ({ con
 
   // KH7 is far and KH8 is close by: the roads say so too.
   await button(page, 'Cả tuyến').click();
-  await button(page, 'Tính lại từ đây').click();
+  const way = page.locator('path.way');
+  await expect(way).toHaveAttribute('d', /^M.+L/);
+  const list = page.getByRole('region', { name: 'Danh sách điểm giao' });
+  const tall = (await list.boundingBox())!.height;
+  // A tap on the map tells who that is, and makes room for it.
+  // Neighbours overlap here, and the map itself looks for the nearest.
+  await page.locator('svg.m text', { hasText: /^3$/ }).click({ force: true });
+  await expect(page.getByRole('group', { name: 'Cửa hàng KH8' }).getByRole('button', { name: 'Giao trước' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/stop-card.png' });
+  await button(page, 'Đóng').click();
+  await button(page, 'Mở danh sách').click();
+  await expect.poll(async () => (await list.boundingBox())!.height).toBe(tall);
+  await button(page, 'Thu gọn danh sách').click();
+  await expect.poll(async () => (await list.boundingBox())!.height).toBe(96);
+  const head = (await page.getByRole('heading', { name: 'Còn 4 điểm' }).boundingBox())!;
+  await page.mouse.move(head.x + 20, head.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(head.x + 20, head.y - 150, { steps: 5 });
+  await page.mouse.move(head.x + 20, head.y + 10 - (tall - 96), { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await list.boundingBox())!.height).toBeGreaterThanOrEqual(tall);
+  await open(page, 'tinh-lai');
   await expect(page.getByRole('radio', { name: /Thứ tự mới/ })).toBeChecked();
   await expect(page.getByText('Từ chỗ đang đứng')).toBeVisible();
   await button(page, 'Đổi sang thứ tự mới').click();
@@ -34,8 +57,7 @@ test('the way changes during the trip, with and without a network', async ({ con
   await next(page, 'Cửa hàng KH7');
 
   // Four stops take about three hours.
-  await button(page, 'Cả tuyến').click();
-  await button(page, 'Về trước giờ').click();
+  await page.getByRole('button', { name: /Về kho khoảng/ }).click();
   await page.getByLabel('Muốn về tới kho lúc').fill('18:00');
   await button(page, 'Tính xem có kịp không').click();
   await expect(page.getByText('Kịp. Ghé đủ 4 điểm')).toBeVisible();
@@ -50,13 +72,11 @@ test('the way changes during the trip, with and without a network', async ({ con
   await context.setOffline(true);
   // An answer about the roads is used again for a minute.
   await page.clock.setFixedTime(new Date(`${today}T10:05:00+07:00`));
-  await button(page, 'Cả tuyến').click();
-  await button(page, 'Tính lại từ đây').click();
+  await open(page, 'tinh-lai');
   await expect(page.getByText('Số tạm tính theo đường chim bay')).toBeVisible();
   await button(page, 'Đổi sang thứ tự mới').click();
   await next(page, 'Cửa hàng KH8');
-  await button(page, 'Cả tuyến').click();
-  await button(page, 'Để hôm khác').click();
+  await open(page, 'de-hom-khac');
   for (const code of ['KH7', 'KH9']) await page.getByRole('checkbox', { name: new RegExp(code) }).click();
   await button(page, 'Chọn ngày cho 2 điểm').click();
   await expect(page.getByText('Tạm tính theo đường chim bay')).toBeVisible();

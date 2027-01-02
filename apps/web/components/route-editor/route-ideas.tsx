@@ -56,25 +56,26 @@ export function RouteIdeas({ editor, stops, depot, onBack, onUse }: RouteIdeasPr
       : []),
   ];
   const shown = orderOf(choice) ?? order;
+  const other = choice === 'mine' ? null : editor.linesOf(order);
   const compare = (next: string[]) => {
     if (sameOrder(next, order)) return 'Giống bản của bạn';
-    const other = editor.figures(next);
-    const diff = other.km - mine.km;
-    const exact = other.exact && mine.exact;
+    const theirs = editor.figures(next);
+    const diff = theirs.km - mine.km;
+    const exact = theirs.exact && mine.exact;
     if (Math.abs(diff) < (exact ? 0.05 : 1)) return 'Dài gần như bản của bạn';
     return `${diff < 0 ? 'Ngắn hơn' : 'Dài hơn'} ${formatKm(Math.abs(diff), !exact)}`;
   };
 
   return (
     <>
-      <RouteMap depot={depot} stops={stops} order={shown} height="min(330px,36dvh)" ghost={choice === 'mine' ? null : order} lines={editor.linesOf(shown)} />
+      <RouteMap depot={depot} stops={stops} order={shown} height="min(330px,36dvh)" ghost={other} lines={editor.linesOf(shown)} />
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={onBack}>
         <Icon name="back" />
       </button>
       <section className="sheet flat scroll" style={{ paddingTop: 14 }}>
         <div className="row sp">
           <h2>Chọn lộ trình</h2>
-          {choice !== 'mine' && (
+          {other && (
             <span className="s mut row" style={{ gap: 6 }}>
               <i className="lg" />
               bản của bạn

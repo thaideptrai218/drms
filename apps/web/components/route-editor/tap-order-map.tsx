@@ -37,7 +37,7 @@ export function TapOrderMap({ editor, stops, depot, onBack, onDone }: TapOrderMa
   return (
     <>
       <div className="g" style={{ minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <RouteMap depot={depot} stops={stops} order={taps} height="100%" closed={false} onTap={(id) => !editor.busy && setTaps([...taps, id])} />
+        <RouteMap depot={depot} stops={stops} order={taps} height="100%" onTap={(id) => !editor.busy && setTaps([...taps, id])} />
       </div>
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={onBack}>
         <Icon name="back" />

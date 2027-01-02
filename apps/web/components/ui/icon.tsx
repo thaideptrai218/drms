@@ -7,6 +7,7 @@ const PATHS = {
   next: <path d="M9 5l7 7-7 7"/>,
   phone: <path d="M6 3h3l2 5-2.5 1.5a12 12 0 006 6L16 13l5 2v3a3 3 0 01-3 3C10 21 3 14 3 6a3 3 0 013-3z"/>,
   nav: <path d="M12 3l7 17-7-4-7 4z"/>,
+  here: <path d="M12 18a6 6 0 100-12 6 6 0 000 12zM12 2v4M12 18v4M2 12h4M18 12h4M12 12h.01"/>,
   ok: <path d="M5 12.5l4.5 4.5L19 7.5"/>,
   warn: <path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>,
   truck: <path d="M3 6h11v11H3zM14 10h4l3 3v4h-7M7 20a2 2 0 100-4 2 2 0 000 4zM17 20a2 2 0 100-4 2 2 0 000 4z"/>,

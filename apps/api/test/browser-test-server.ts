@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
-import { addDays, type Coordinates, distanceM, sketchOrder, vietnamDate } from '@drms/shared';
+import { addDays, type Coordinates, distanceM, encodeLine, sketchOrder, vietnamDate } from '@drms/shared';
 import { eq } from 'drizzle-orm';
 import { deliveryEvents, customerLocations, warehouses } from '../src/db/schema/index.ts';
 import type { RoutingProvider } from '../src/routing/routing-provider.ts';
@@ -11,7 +11,7 @@ import { createImportKit, customer, invoice } from './import-kit.ts';
  * each with a trip of five stops that is ready to go. Everything is gone when the process ends.
  */
 /** Stands in for the road service: straight roads at 30 km an hour. */
-const drive = (path: Coordinates[]) => path.slice(1).map((point, i) => ({ km: distanceM(path[i]!, point) / 1_000, minutes: distanceM(path[i]!, point) / 500, line: '' }));
+const drive = (path: Coordinates[]) => path.slice(1).map((point, i) => ({ km: distanceM(path[i]!, point) / 1_000, minutes: distanceM(path[i]!, point) / 500, line: encodeLine([path[i]!, point]) }));
 const routing: RoutingProvider = {
   maxPoints: 25,
   order: async (start, points, end) => {

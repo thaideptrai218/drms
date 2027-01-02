@@ -1,7 +1,9 @@
 'use client';
 
-import { extraMinutes, FAR_MINUTES, sameOrder, STOP_MINUTES } from '@drms/shared';
+import { extraMinutes, FAR_MINUTES, navigationUrl, sameOrder, STOP_MINUTES } from '@drms/shared';
+import { useState } from 'react';
 import { RouteMap } from '@/components/map/route-map';
+import { StopCard } from '@/components/map/stop-card';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { KmStone } from '@/components/ui/km-stone';
@@ -25,6 +27,7 @@ interface RouteResultProps {
 /** What the trip costs in kilometres, time and fuel, and who comes after whom. */
 export function RouteResult({ editor, stops, depot, depotName, vndPerKm, saved, saving, tripPath, onEdit, onSave }: RouteResultProps) {
   const { order, busy, price, problem } = editor;
+  const [picked, setPicked] = useState<string | null>(null);
   const { km, minutes, legs, exact } = editor.figures(order);
   const byId = new Map(stops.map((stop) => [stop.id, stop]));
   const extra = extraMinutes(depot, order.map((id) => byId.get(id)!.location));
@@ -36,9 +39,18 @@ export function RouteResult({ editor, stops, depot, depotName, vndPerKm, saved, 
       <span className="s mut">{label}</span>
     </span>
   );
+  const shown = picked && byId.get(picked);
+  const card = shown && (
+    <StopCard number={order.indexOf(shown.id) + 1} name={shown.name} about={[shown.region, shown.codes.join(', ')]} onClose={() => setPicked(null)}>
+      <a className="b alt" href={navigationUrl(shown.location)} target="_blank" rel="noreferrer">
+        <Icon name="nav" />
+        Mở Google Maps
+      </a>
+    </StopCard>
+  );
   return (
     <>
-      <RouteMap depot={depot} stops={stops} order={order} height="min(372px,42dvh)" lines={editor.linesOf(order)} />
+      <RouteMap depot={depot} stops={stops} order={order} height="min(372px,42dvh)" lines={editor.linesOf(order)} highlight={picked} onPick={setPicked} card={card} />
       <ButtonLink href={tripPath} variant="text" className="ib fl" style={{ left: 12, width: 48, minHeight: 48, padding: 0, color: 'var(--ink)' }} aria-label="Quay lại">
         <Icon name="back" />
       </ButtonLink>

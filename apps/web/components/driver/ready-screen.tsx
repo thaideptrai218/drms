@@ -10,11 +10,12 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { currentPosition } from '@/lib/current-position';
 import { askToPersist, keepPhotos, keepScreen } from '@/lib/offline/readiness';
 import { type Driving, messageOf } from './use-driver';
+import type { Roads } from './use-roads';
 
 type Ready = { state: 'loading' } | { state: 'ready'; photosMissing: number } | { state: 'failed' };
 
 /** The trip leaves only when it is on the phone, because the first stop may already have no signal. */
-export function ReadyScreen({ driving }: { driving: Driving }) {
+export function ReadyScreen({ driving, roads }: { driving: Driving; roads: Roads }) {
   const { view, driver } = driving;
   const { trip, count } = view;
   const [ready, setReady] = useState<Ready>({ state: 'loading' });
@@ -54,7 +55,7 @@ export function ReadyScreen({ driving }: { driving: Driving }) {
     <>
       <ScreenHeader title={trip.name} over={`Sẵn sàng đi, ${formatDate(trip.date, vietnamDate(new Date()))}`} back={`/chuyen/${trip.id}`} />
       <div className="scroll">
-        <RouteMap depot={trip.depot.location} stops={stops} order={order} height="min(330px,38dvh)" />
+        <RouteMap depot={trip.depot.location} stops={stops} order={order} height="min(330px,38dvh)" lines={roads.now} later={roads.later} />
         <div className="pad" style={{ display: 'grid', gap: 12, paddingTop: 18, paddingBottom: 20 }} aria-live="polite">
           <div className="fig num">
             <span>

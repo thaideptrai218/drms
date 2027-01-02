@@ -68,6 +68,7 @@ const ROUTES: [string, readonly Role[]][] = [
   ['PUT /trips/:id/drive/order', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/drive/replan', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/drive/return', ['admin', 'warehouse', 'driver']],
+  ['POST /trips/:id/drive/roads', ['admin', 'warehouse', 'driver']],
   ['POST /trips/:id/complete', ['admin', 'warehouse', 'driver']],
   ['GET /reports/delivery', ['admin', 'warehouse', 'driver']],
   ['GET /reports/delivery.csv', ['admin', 'warehouse', 'driver']],

@@ -1,24 +1,32 @@
 'use client';
 
-import { type DriverStop, navigationUrl } from '@drms/shared';
-import { useMemo, useState } from 'react';
+import type { DriverStop } from '@drms/shared';
+import { type CSSProperties, useMemo, useState } from 'react';
 import { ResultLine } from '@/components/history/result-line';
 import { RouteMap } from '@/components/map/route-map';
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { KmStone } from '@/components/ui/km-stone';
 import { Notice } from '@/components/ui/notice';
+import { PullSheet, type SheetStop, useSheetHeights } from '@/components/ui/pull-sheet';
 import { idsOf, orderWith } from '@/lib/offline/driver-view';
 import { useToast } from '@/lib/toast';
 import { takeBack } from './confirm-sheet';
+import { DriverStopCard } from './driver-stop-card';
 import { type Driving, messageOf } from './use-driver';
 import { show, showInstead } from './use-part';
+import type { Roads } from './use-roads';
 
 /** Every stop of the trip. Any of them can be next, whatever the order says. */
-export function WholeRoute({ driving }: { driving: Driving }) {
+export function WholeRoute({ driving, roads }: { driving: Driving; roads: Roads }) {
   const { view } = driving;
   const { trip, stops, remaining, finished, results, current, numberOf } = view;
   const toast = useToast();
   const [problem, setProblem] = useState('');
+  const [at, setAt] = useState<SheetStop>('half');
+  const heights = useSheetHeights();
+  /** The stop that was tapped on the map. */
+  const [picked, setPicked] = useState<string | null>(null);
   const places = useMemo(() => stops.map(({ pointId: id, name, location }) => ({ id, name, location })), [stops]);
   const order = useMemo(() => places.map(({ id }) => id), [places]);
   const over = useMemo(() => idsOf(finished), [finished]);
@@ -48,22 +56,44 @@ export function WholeRoute({ driving }: { driving: Driving }) {
       showInstead('');
     });
 
+  const shown = stops.find(({ pointId }) => pointId === picked);
+  function pick(id: string | null) {
+    setPicked(id);
+    // The card needs the room.
+    if (id) setAt('low');
+  }
+  const card = shown && <DriverStopCard driving={driving} stop={shown} onClose={() => setPicked(null)} onVisit={() => void visit(shown)} onFirst={() => void first(shown)} />;
+  function pull(to: SheetStop) {
+    setAt(to);
+    if (to !== 'low') setPicked(null);
+  }
+
   return (
-    <>
-      <RouteMap depot={trip.depot.location} stops={places} order={order} height="min(300px,34dvh)" current={current?.pointId} finished={over} />
+    <div className="mapscreen" style={{ '--sheet': `${heights[at]}px` } as CSSProperties}>
+      <RouteMap depot={trip.depot.location} stops={places} order={order} height="100%" current={current?.pointId} finished={over} lines={roads.now} later={roads.later} live covered={at === 'full' ? heights.half : heights[at]} highlight={shown?.pointId} onPick={pick} card={card} />
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={() => showInstead('')}>
         <Icon name="back" />
       </button>
-      <section className="sheet scroll" style={{ marginTop: -20, position: 'relative' }}>
-        <div className="row sp" style={{ marginBottom: 6 }}>
-          <h1>Còn {remaining.length} điểm</h1>
-          {remaining.length > 1 && (
-            <button type="button" className="lk" onClick={() => show('sua-thu-tu')}>
-              <Icon name="move" />
-              Sửa thứ tự
-            </button>
-          )}
-        </div>
+      <PullSheet
+        label="Danh sách điểm giao"
+        at={at}
+        onAt={pull}
+        heights={heights}
+        head={
+          <div className="row sp" style={{ paddingBottom: 8 }}>
+            <div className="g">
+              <h1>{remaining.length ? `Còn ${remaining.length} điểm` : 'Đã xong các điểm'}</h1>
+              {(roads.note || current) && <p className="s mut one">{roads.note || `Đang tới ${current!.name}`}</p>}
+            </div>
+            {remaining.length > 1 && (
+              <button type="button" className="lk" onClick={() => show('sua-thu-tu')}>
+                <Icon name="move" />
+                Sửa thứ tự
+              </button>
+            )}
+          </div>
+        }
+      >
         {view.clash && (
           <Notice icon="warn">
             Thứ tự vừa được đổi trên máy khác.
@@ -80,22 +110,6 @@ export function WholeRoute({ driving }: { driving: Driving }) {
         {problem && (
           <div role="alert">
             <Notice icon="warn">{problem}</Notice>
-          </div>
-        )}
-        {remaining.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, margin: '8px 0 14px' }}>
-            <button type="button" className="pick" onClick={() => show('tinh-lai')}>
-              <h3>Tính lại từ đây</h3>
-            </button>
-            <button type="button" className="pick" onClick={() => show('de-hom-khac')}>
-              <h3>Để hôm khác</h3>
-            </button>
-            <button type="button" className="pick" onClick={() => show('ve-truoc-gio')}>
-              <h3>Về trước giờ</h3>
-            </button>
-            <a className="pick" href={navigationUrl(trip.depot.location)} target="_blank" rel="noreferrer" onClick={() => void driving.remind('depot')}>
-              <h3>Ghé kho rồi đi tiếp</h3>
-            </a>
           </div>
         )}
         <ol className="road">
@@ -121,13 +135,9 @@ export function WholeRoute({ driving }: { driving: Driving }) {
           <li>
             <KmStone tone="depot">K</KmStone>
             <h3 className="g">Về kho</h3>
-            <button type="button" className="lk" onClick={() => show('ve-kho')}>
-              Kết thúc
-            </button>
           </li>
         </ol>
         {/* Needs the newest list of the server, so it is a page of its own. */}
-        { }
         <a className="lk" href={`/chuyen/${trip.id}/chon`}>
           <Icon name="plus" />
           Thêm hóa đơn, cần có mạng
@@ -152,7 +162,12 @@ export function WholeRoute({ driving }: { driving: Driving }) {
             </div>
           </div>
         ))}
-      </section>
-    </>
+        {remaining.length > 0 && (
+          <Button variant="outline" style={{ marginTop: 24 }} onClick={() => show('xong-som')}>
+            Hoàn thành chuyến sớm
+          </Button>
+        )}
+      </PullSheet>
+    </div>
   );
 }

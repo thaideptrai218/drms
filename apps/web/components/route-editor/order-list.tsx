@@ -50,7 +50,7 @@ export function OrderList({ editor, stops, depot, saved, saving, onBack, onTapMa
 
   return (
     <>
-      <RouteMap depot={depot} stops={stops} order={view} height="min(330px,36dvh)" highlight={drag?.id ?? selected} ghost={drag && order} lines={editor.linesOf(view)} />
+      <RouteMap depot={depot} stops={stops} order={view} height="min(330px,36dvh)" highlight={drag?.id ?? selected} onPick={(id) => !busy && setSelected(id)} ghost={drag && editor.linesOf(order)} lines={editor.linesOf(view)} />
       <button type="button" className="ib fl" style={{ left: 12 }} aria-label="Quay lại" onClick={onBack}>
         <Icon name="back" />
       </button>

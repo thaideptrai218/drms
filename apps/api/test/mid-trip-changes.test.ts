@@ -77,6 +77,22 @@ const replan = async (body: object) => ok(await driver('POST', `/trips/${trip}/d
 const backBy = async (minutes: number) => ok(await driver('POST', `/trips/${trip}/drive/return`, { from: DEPOT, order: points, minutes })).json() as ReturnPlan;
 const statusOf = async (i: number) => (await t.invoiceOf(`HD${i}`))!;
 
+it('gives the roads of a piece of the way, also before the trip leaves, and only to its driver', async () => {
+  const roads = (who: Kit['staff'], body: object, id = trip) => who('POST', `/trips/${id}/drive/roads`, body);
+  const from = placeOf(0);
+  expect(ok(await roads(driver, { from, order: [points[1], points[2]], home: false })).json().lines).toHaveLength(2);
+  expect(asked).toEqual([[from, placeOf(1), placeOf(2)]]);
+  ok(await roads(driver, { from, order: [], home: true }));
+  expect(asked[1]).toEqual([from, DEPOT]);
+  expect((await roads(driver, { from, order: [], home: false })).statusCode).toBe(400);
+  expect((await roads(t.staff, { from, order: points, home: true })).statusCode).toBe(403);
+  await t.db.update(trips).set({ status: 'ready' }).where(eq(trips.id, trip));
+  ok(await roads(driver, { from, order: points, home: true }));
+  await t.db.update(trips).set({ status: 'done' }).where(eq(trips.id, trip));
+  expect((await roads(driver, { from, order: points, home: true })).statusCode).toBe(409);
+  expect(asked).toHaveLength(3);
+});
+
 it('works out the rest from where the driver stands, and leaves finished stops alone', async () => {
   for (let i = 0; i < 10; i += 1) await send(event(i, 'delivered'));
   const from = { lat: 20.64, lng: 105.21 };

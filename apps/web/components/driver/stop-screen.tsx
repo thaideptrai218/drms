@@ -72,7 +72,7 @@ export function StopScreen({ driving, stop }: { driving: Driving; stop: DriverSt
             <div style={{ paddingBottom: 14 }}>
               <Notice icon="warn">
                 Chuyến ngày {formatDate(trip.date, today)} chưa kết thúc.{' '}
-                <button type="button" className="lk" onClick={() => show('ve-kho')}>
+                <button type="button" className="lk" onClick={() => show('xong-som')}>
                   Kết thúc chuyến
                 </button>
               </Notice>

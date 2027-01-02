@@ -25,14 +25,19 @@ Nên in **Bản in dự phòng** (cuối màn chuyến) mang theo, phòng khi đ
 - Bấm nhầm: bấm **Hoàn tác**. Muộn hơn thì vào **Cả tuyến**, bấm **Sửa** ở điểm đó.
 - Muốn ghé điểm khác trước: **Cả tuyến**, bấm **Giao trước**.
 
+## Bản đồ cả tuyến
+
+- Đường **xanh đậm có mũi tên** là đoạn đang đi. Xanh nhạt là các đoạn sau, xám là đoạn đã qua.
+- **Chạm vào số trên bản đồ** để xem khách đó là ai, rồi bấm Giao trước, chỉ đường hoặc gọi.
+- Kéo bảng danh sách xuống để xem bản đồ rộng hơn, kéo lên để xem hết danh sách.
+- Nút hình ngắm đưa bản đồ về chỗ bạn đứng, mũi tên chỉ hướng đi. iPhone hỏi quyền dùng la bàn thì bấm Cho phép.
+- Đường đi được tải khi có mạng và giữ trên máy tới hết chuyến.
+
 ## Đổi lộ trình giữa đường
 
-Vào **Cả tuyến**:
-
-- **Tính lại từ đây**: xếp lại các điểm còn lại từ chỗ bạn đang đứng. App hiện cả hai cách, bạn chọn mới đổi.
-- **Để hôm khác**: chọn những điểm hôm nay không ghé, rồi chọn chuyến khác hoặc ngày khác. Không tính là giao hỏng.
-- **Về trước giờ**: nhập giờ muốn về, app nói có kịp không và nên để lại điểm nào.
-- **Ghé kho rồi đi tiếp**: về kho lấy thêm hàng, xong thì bấm **Tính lại**.
+- **Sửa thứ tự**: ở **Cả tuyến**, tự xếp lại các điểm còn lại.
+- **Tính lại**: app tự hỏi khi bạn ghé khác thứ tự, đi xa đường dự kiến hoặc chuyến có thêm điểm. App hiện cả hai cách, bạn chọn mới đổi.
+- Bấm vào **giờ về dự kiến** ở màn đang giao để nhập giờ muốn về; app nói có kịp không và nên để lại điểm nào.
 
 Khách đóng cửa, bảo lát quay lại: bấm **Ghé lại sau** ở màn đang giao.
 
@@ -47,5 +52,7 @@ Khi còn dải vàng, **đừng đăng xuất và đừng xóa dữ liệu trìn
 Nếu app báo "Chưa lưu được trên máy này", kết quả đó chưa được ghi. Xóa bớt ảnh rồi bấm lại.
 
 ## Về kho
+
+Còn điểm chưa giao mà muốn nghỉ: **Cả tuyến**, kéo xuống cuối, bấm **Hoàn thành chuyến sớm**. Đơn đã giao giữ nguyên. Đơn chưa giao sang chuyến mới, một chuyến có sẵn hoặc mục Chờ giao, tùy bạn chọn. Việc này cần có mạng.
 
 Khi dải vàng đã hết, bấm **Đã về kho, kết thúc chuyến**. Tờ chưa giao tự về mục Chờ giao. Chưa kết thúc chuyến này thì chưa đi được chuyến khác.
