@@ -16,7 +16,7 @@ export function CustomerSummary({ customer, trailing }: { customer: CustomerList
         <span className="s mut ln">{formatPlace(address, region) || 'Chưa có địa chỉ'}</span>
         {phone && <span className="s mut num ln">{formatPhone(phone)}</span>}
         {linkState === 'conflict' ? (
-          <span className="s w ln">Link vị trí khác chỗ đã lưu</span>
+          <span className="s w ln">Vị trí trong KiotViet khác chỗ đã lưu</span>
         ) : (
           !hasLocation && <span className="s w ln">{linkState === 'waiting' ? 'Đang chờ lấy tọa độ' : 'Chưa có tọa độ'}</span>
         )}

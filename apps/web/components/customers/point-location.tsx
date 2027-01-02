@@ -46,7 +46,7 @@ export function PointLocation({ customerId, point, onChoose, busy }: PointLocati
         <span>
           <b className="ln">Thêm tọa độ</b>
           <span className="s mut ln">
-            {linkState === 'failed' ? 'Link trong KiotViet không mở được. Dán link khác' : 'Dán link'}, hoặc lấy chỗ đang đứng
+            {linkState === 'failed' ? 'Link trong KiotViet không mở được. Dán link khác, tọa độ' : 'Dán link, tọa độ'}, hoặc lấy chỗ đang đứng
           </span>
         </span>
       </Link>

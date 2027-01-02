@@ -45,6 +45,24 @@ it('matches KiotViet regions, also ones taught after the import', async () => {
   expect((await t.detailOf('KH2')).region).toBe('Trong TP');
 });
 
+it('takes coordinates written in the note like a link, and notices when a newer file moves them', async () => {
+  const place = (lat: number) => ({ kind: 'found' as const, location: { lat, lng: 105.3391 } });
+  const at = (lat: number) => `https://www.google.com/maps?q=${lat},105.3391`;
+  Object.assign(t.links, { [at(20.8245)]: place(20.8245), [at(20.9245)]: place(20.9245) });
+  const open = async () => (await t.staff('POST', '/customers/links/open')).json();
+  const [first] = await t.preview('customers', [customer('KH1', { note: 'Cổng sau 20.8245, 105.3391' })]);
+  expect(first!.warnings).not.toContain('no-link');
+
+  await t.run('customers', [customer('KH1', { note: 'Cổng sau 20.8245, 105.3391' })]);
+  expect(await open()).toMatchObject({ located: 1, remaining: 0 });
+  expect(await t.customerOf('KH1')).toMatchObject({ note: 'Cổng sau' });
+  expect((await t.detailOf('KH1')).points[0]).toMatchObject({ location: { lat: 20.8245, lng: 105.3391 } });
+  // The same place written as a link is no news for the location.
+  expect((await t.run('customers', [customer('KH1', { note: `Cổng sau ${at(20.8245)}` })])).counts).toEqual({ unchanged: 1 });
+  await t.run('customers', [customer('KH1', { note: '20.9245,105.3391' })]);
+  expect(await open()).toMatchObject({ conflicts: 1, remaining: 0 });
+});
+
 it('opens 150 links in small groups and carries on after the network was lost halfway', async () => {
   const found = (n: number) => ({ kind: 'found' as const, location: { lat: 20 + n / 1_000, lng: 105 } });
   await t.run('customers', Array.from({ length: 150 }, (_, n) => customer(`KH${n}`, { note: `Gọi trước ${LINK}${n}` })));

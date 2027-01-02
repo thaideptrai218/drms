@@ -7,6 +7,7 @@ import {
   findByLink,
   findNear,
   type PointMatch,
+  parseMapsUrl,
   readScannedCode,
   type ScanCatalog,
   type ScannedCode,
@@ -44,10 +45,13 @@ export function useScan(catalog: ScanCatalog) {
       // The very link saved with the customer: no network needed.
       const known = code.kind === 'link' ? findByLink(catalog, code.link) : [];
       if (known.length) return show(known);
+      // A long link says where it leads, so only a short one has to be opened by the server.
+      const link = code.kind === 'link' ? code.link : '';
+      const stated = code.kind === 'link' ? parseMapsUrl(link) : code;
       try {
         setStep({ kind: 'opening' });
         const location =
-          code.kind === 'coordinates' ? code.location : await apiCall('/scan/open-link', coordinatesSchema, { method: 'POST', body: { link: code.link } });
+          stated.kind === 'coordinates' ? stated.location : await apiCall('/scan/open-link', coordinatesSchema, { method: 'POST', body: { link } });
         const near = findNear(catalog, location);
         if (near.length) show(near);
         else setStep({ kind: 'unknown', code, location });

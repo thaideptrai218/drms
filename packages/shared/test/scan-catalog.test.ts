@@ -17,6 +17,8 @@ describe('readScannedCode', () => {
     ['https://www.google.com/maps?q=20.8,105.3', { kind: 'link', link: 'https://www.google.com/maps?q=20.8,105.3' }],
     ['geo:20.8,105.3', { kind: 'coordinates', location: { lat: 20.8, lng: 105.3 } }],
     ['20.8, 105.3', { kind: 'coordinates', location: { lat: 20.8, lng: 105.3 } }],
+    ['Cổng sau 20.8245,105.3391', { kind: 'coordinates', location: { lat: 20.8245, lng: 105.3391 } }],
+    [`20°30'00.0"N 105°15'00.0"E`, { kind: 'coordinates', location: { lat: 20.5, lng: 105.25 } }],
     ['https://example.com/maps', { kind: 'other' }],
     ['HD000542', { kind: 'other' }],
   ])('%s', (text, expected) => expect(readScannedCode(text)).toEqual(expected));

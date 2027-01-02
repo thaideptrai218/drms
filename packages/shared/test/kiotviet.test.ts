@@ -54,6 +54,15 @@ it('takes the first map link out of a note and keeps the words', () => {
   expect(splitMapsLink('Xem https://facebook.com/shop')).toEqual({ link: null, text: 'Xem https://facebook.com/shop' });
 });
 
+it('turns coordinates in a note into a link that states them', () => {
+  const link = 'https://www.google.com/maps?q=20.812345,105.312345';
+  expect(splitMapsLink('20.812345,105.312345')).toEqual({ link, text: '' });
+  expect(splitMapsLink('Cổng sau 20.812345, 105.312345')).toEqual({ link, text: 'Cổng sau' });
+  expect(parseMapsUrl(link)).toEqual(at(20.812345, 105.312345));
+  // A link that somebody shared goes first.
+  expect(splitMapsLink('20.812345,105.312345 https://maps.app.goo.gl/one').link).toBe('https://maps.app.goo.gl/one');
+});
+
 it.each([
   ['0900000001', '0900000001', 'ok'],
   ['900000001', '0900000001', 'zero-added'],

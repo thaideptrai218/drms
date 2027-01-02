@@ -57,7 +57,7 @@ Quy tắc chung:
 | A7 | Tạo tay trước, hôm sau Excel có cùng mã | Ghép vào tờ đã có. Khác khách thì hỏi | 3 |
 | A8 | Khách đổi địa chỉ, số điện thoại trong file mới | Cập nhật hồ sơ; chuyến đã bắt đầu giữ bản chụp cũ | 3 |
 | A9 | Link trong file mới khác tọa độ đang có | Hỏi giữ cái nào, hiện khoảng cách giữa hai điểm | 3 |
-| A10 | Cột Ghi chú có chữ khác, nhiều link, link hỏng, link không có tọa độ | Lấy link Google Maps đầu tiên; không đọc được thì đánh dấu chưa có tọa độ, phần chữ giữ làm ghi chú | 3 |
+| A10 | Cột Ghi chú có chữ khác, nhiều link, link hỏng, link không có tọa độ | Lấy link Google Maps đầu tiên. Không có link thì lấy tọa độ viết thẳng, dạng `20.8245, 105.3391` hoặc `20°49'28.6"N 105°21'06.4"E`. Không đọc được thì đánh dấu chưa có tọa độ, phần chữ giữ làm ghi chú | 3 |
 | A11 | Hàng trăm link rút gọn phải mở từng cái, mất mạng giữa chừng | Lưu khách trước, mở link sau theo từng nhóm, chạy tiếp được, hiện tiến độ | 3 |
 | A12 | Excel làm mất số 0 đầu, ngày là số, file sai loại, thiếu cột | 9 số thì thêm 0 và báo; đổi ngày theo giờ Việt Nam; thiếu cột bắt buộc thì từ chối, nêu tên cột | 3 |
 | A13 | Nhập nhầm file | Hoàn tác cả lần nhập, với tờ chưa vào chuyến | 3 |

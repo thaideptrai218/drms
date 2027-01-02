@@ -5,7 +5,7 @@
 1. Xuất danh sách hóa đơn từ KiotViet ra Excel.
 2. Vào **Hóa đơn**, bấm **Nhập Excel**, xem trước từng dòng rồi xác nhận. Nhập lại cùng file không tạo tờ trùng.
 3. Dòng ở mục **Cần trả lời** phải chọn cách xử lý; dòng ở mục **Cần xem** chỉ là cảnh báo.
-4. Khách chưa có tọa độ thì chưa xếp đường được. Vào **Sổ khách**, mở khách, bấm **Tọa độ**: dán link Google Maps, nhập số, hoặc lấy vị trí điện thoại khi đang đứng ở cửa hàng.
+4. Khách chưa có tọa độ thì chưa xếp đường được. Vào **Sổ khách**, mở khách, bấm **Tọa độ**: dán link Google Maps, nhập số, hoặc lấy vị trí điện thoại khi đang đứng ở cửa hàng. Ô Ghi chú của khách trong KiotViet cũng nhận cả hai: link Google Maps, hoặc tọa độ như `20.8245, 105.3391`. App đọc được khi nhập Excel và khi quét mã QR trên hóa đơn.
 
 File không phải từ KiotViet (kể cả CSV) vẫn nhập được: app hỏi cột nào là cột nào, rồi nhớ cho lần sau.
 

@@ -8,6 +8,7 @@ import {
   parseCoordinates,
   parseMapsUrl,
   regionSchema,
+  splitCoordinates,
 } from '@drms/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -33,9 +34,9 @@ const formSchema = customerInputSchema.extend({ location: z.string() }).refine((
 /** Understands a pasted link or a pair of numbers; the other two are texts the phone filled in by itself. */
 export function readLocation(text: string, fromPhone: string, scanned?: string): LocationInput['value'] | null {
   const typed = text.trim();
-  const location = parseCoordinates(typed);
-  if (location) return { kind: 'coordinates', location, source: typed === scanned ? 'qr' : typed === fromPhone ? 'phone' : 'typed' };
   const link = /https?:\/\/\S+/.exec(typed)?.[0];
+  const location = parseCoordinates(typed) ?? (link ? null : splitCoordinates(typed).location);
+  if (location) return { kind: 'coordinates', location, source: typed === scanned ? 'qr' : typed === fromPhone ? 'phone' : 'typed' };
   return link && parseMapsUrl(link).kind !== 'not-maps' ? { kind: 'link', link, scanned: typed === scanned } : null;
 }
 

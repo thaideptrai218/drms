@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Coordinates, coordinatesSchema, parseCoordinates } from './coordinates.ts';
+import { type Coordinates, coordinatesSchema, parseCoordinates, splitCoordinates } from './coordinates.ts';
 import { invoiceStatusSchema } from './customers.ts';
 import { FAIL_REASONS } from './delivery-events.ts';
 import { distanceM, normalizeMapsLink, parseMapsUrl } from './maps-url.ts';
@@ -55,6 +55,7 @@ export type ScannedCode =
   | { kind: 'coordinates'; location: Coordinates }
   | { kind: 'other' };
 
+/** The code on an invoice holds the customer's note from KiotViet: a link or coordinates, maybe among other words. */
 export function readScannedCode(text: string): ScannedCode {
   const code = text.trim();
   // Every EMV payment code, VietQR included, starts with its version.
@@ -62,7 +63,9 @@ export function readScannedCode(text: string): ScannedCode {
   const location = parseCoordinates(code.replace(/^geo:/i, ''));
   if (location) return { kind: 'coordinates', location };
   const link = /https?:\/\/\S+/i.exec(code)?.[0];
-  return link && parseMapsUrl(link).kind !== 'not-maps' ? { kind: 'link', link } : { kind: 'other' };
+  if (link && parseMapsUrl(link).kind !== 'not-maps') return { kind: 'link', link };
+  const written = splitCoordinates(code).location;
+  return written ? { kind: 'coordinates', location: written } : { kind: 'other' };
 }
 
 /** Two measurements of one doorstep are rarely further apart than this. */
