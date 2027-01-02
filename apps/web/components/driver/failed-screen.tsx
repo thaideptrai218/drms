@@ -50,7 +50,7 @@ export function FailedScreen({ driving, stop }: { driving: Driving; stop: Driver
 
   return (
     <>
-      <ScreenHeader title="Không giao được" subtitle={`${stop.name}, ${open.map(({ code }) => code).join(', ')}`} onBack={() => showInstead('')} />
+      <ScreenHeader title="Không giao được" subtitle={`${stop.name}, ${open.map(({ code }) => code).join(', ')}`} onBack={() => showInstead('chi-tiet')} />
       <div className="scroll pad" style={{ paddingBottom: 20 }}>
         <h2 id="why" style={{ margin: '8px 0 10px' }}>
           Vì sao?

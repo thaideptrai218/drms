@@ -35,6 +35,13 @@ type Path = z.infer<typeof answerSchema>['paths'][number];
 const NO_ROAD = /cannot find point|no valid trip|unreachable|không có đường nối/i;
 const NO_ROAD_CODES = ['ZERO_RESULTS', 'POINT_IN_RESTRICTED_ZONE'];
 
+/**
+ * Said for a lorry on a way through several stops even when it can drive between every two of them,
+ * so it only counts for a single drive.
+ */
+const NOT_JOINED = /connection between locations not found/i;
+class NotJoinedError extends NoRouteError {}
+
 /** Cuts the drive at every arrival, because the service only gives totals. */
 function legsOf({ points, instructions }: Path): RouteLeg[] {
   const places = decodeLine(points);
@@ -77,6 +84,7 @@ export function createVietmapRoutes({ key, spend, onProblem, fetch: send = fetch
         const path = answer.data?.paths[0];
         if (answer.data?.code === 'OK' && path) return path;
         const { code, messages } = answer.data ?? { code: 'UNREADABLE', messages: '' };
+        if (NOT_JOINED.test(String(messages))) throw new NotJoinedError();
         if (NO_ROAD_CODES.includes(code) || NO_ROAD.test(String(messages))) throw new NoRouteError();
         // The code only: the words may repeat where the customers are.
         onProblem?.({ status: response.status, reason: code });
@@ -90,8 +98,16 @@ export function createVietmapRoutes({ key, spend, onProblem, fetch: send = fetch
     }
   }
 
-  async function measure(path: readonly Coordinates[]) {
-    const legs = legsOf(await request('route', path, { capacity: String(GROSS_WEIGHT_KG) }, Math.floor(path.length / 5) + 1));
+  async function measure(path: readonly Coordinates[]): Promise<RouteLeg[]> {
+    const answer = await request('route', path, { capacity: String(GROSS_WEIGHT_KG) }, Math.floor(path.length / 5) + 1).catch((error: unknown) => {
+      if (error instanceof NotJoinedError && path.length > 2) return null;
+      throw error;
+    });
+    if (!answer) {
+      const middle = Math.floor(path.length / 2);
+      return [...(await measure(path.slice(0, middle + 1))), ...(await measure(path.slice(middle)))];
+    }
+    const legs = legsOf(answer);
     if (legs.length !== path.length - 1) throw new ApiError('PROVIDER_UNAVAILABLE', DOWN);
     return legs;
   }
@@ -104,7 +120,10 @@ export function createVietmapRoutes({ key, spend, onProblem, fetch: send = fetch
       const round = samePlace(start, end);
       const all = round ? [start, ...points] : [start, ...points, end];
       const ends: Record<string, string> = round ? { roundtrip: 'true', sources: 'first' } : { roundtrip: 'false', sources: 'first', destinations: 'last' };
-      const answer = await request('tsp', all, ends, all.length);
+      const answer = await request('tsp', all, ends, all.length).catch((error: unknown) => {
+        // No stop is to blame, so nobody should be told to take one out.
+        throw error instanceof NotJoinedError ? new ApiError('PROVIDER_UNAVAILABLE', DOWN) : error;
+      });
       const order = answer.points_order;
       const sequence = order.slice(1, -1).map((i) => i - 1);
       const legs = legsOf(answer);

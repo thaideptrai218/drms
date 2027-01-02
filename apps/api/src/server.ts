@@ -3,6 +3,7 @@ import { connectDb } from './db/client.ts';
 import { readEnv } from './env.ts';
 import { createGoogleRoutes } from './routing/google-routes-provider.ts';
 import type { RoutingProvider } from './routing/routing-provider.ts';
+import { withKnownRoads } from './routing/known-roads.ts';
 import { spendRequest } from './routing/routing-quota.ts';
 import { createVietmapRoutes } from './routing/vietmap-routes-provider.ts';
 
@@ -21,7 +22,9 @@ const app = await buildApp({
 
 function chooseRouting(): RoutingProvider | undefined {
   const onProblem = (detail: object) => app.log.warn(detail, 'the road service refused or did not answer');
-  if (env.VIETMAP_API_KEY) return createVietmapRoutes({ key: env.VIETMAP_API_KEY, spend: (cost) => spendRequest(handle.db, cost), onProblem });
+  if (env.VIETMAP_API_KEY) {
+    return withKnownRoads(handle.db, createVietmapRoutes({ key: env.VIETMAP_API_KEY, spend: (cost) => spendRequest(handle.db, cost), onProblem }));
+  }
   if (env.GOOGLE_MAPS_SERVER_KEY) return createGoogleRoutes({ key: env.GOOGLE_MAPS_SERVER_KEY, spend: () => spendRequest(handle.db, 1, GOOGLE_CAP), onProblem });
   return undefined;
 }

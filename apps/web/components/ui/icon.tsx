@@ -19,6 +19,7 @@ const PATHS = {
   home: <path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>,
   wait: <path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2"/>,
   plus: <path d="M12 5v14M5 12h14"/>,
+  minus: <path d="M5 12h14"/>,
   gear: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM9 19.500a2.500 2.500 0 100-5 2.500 2.500 0 000 5z"/>,
   lock: <path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3"/>,
   exit: <path d="M14 4H5v16h9M10 12h10M16 8l4 4-4 4"/>,

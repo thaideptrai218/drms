@@ -6,7 +6,6 @@ import {
   type DeliveryEvent,
   type DriverStop,
   FAR_OFF_M,
-  guessReturn,
   isSettled,
   MAX_ACCURACY_M,
   remainingStops,
@@ -101,9 +100,6 @@ export function roadAhead(view: Pick<DriverView, 'finished' | 'results' | 'trip'
     missing: first < 0 ? null : { path: path.slice(first, last + 2), from: path[first]!, order: idsOf(stops.slice(first, last + 1)), home: last === remaining.length },
   };
 }
-
-/** Minutes until back at the warehouse. Only ever shown as "khoảng". */
-export const minutesHome = (view: DriverView) => guessReturn(lastPlace(view).location, view.remaining, view.trip.depot.location).minutes;
 
 /** These stay until the driver answers, whatever is delivered meanwhile. */
 const LASTING: readonly (Nudge | null)[] = ['added', 'sketch'];

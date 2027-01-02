@@ -79,7 +79,7 @@ export function EarlyFinishScreen({ driving }: { driving: Driving }) {
 
   return (
     <>
-      <ScreenHeader title="Hoàn thành chuyến sớm" over={`Đã giao ${count.delivered} trên ${count.total} đơn`} onBack={() => showInstead('ca-tuyen')} />
+      <ScreenHeader title="Hoàn thành chuyến sớm" over={`Đã giao ${count.delivered} trên ${count.total} đơn`} onBack={() => showInstead('')} />
       <div className="scroll pad" style={{ paddingBottom: 20 }}>
         <h2 id="where" style={{ margin: '6px 0 10px' }}>
           {stops.length} điểm chưa giao chuyển đi đâu?

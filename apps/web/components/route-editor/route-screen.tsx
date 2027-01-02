@@ -2,7 +2,7 @@
 
 import { type Coordinates, sameOrder, type TripDetail } from '@drms/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { apiSend, errorMessage } from '@/lib/api-client';
 import { useToast } from '@/lib/toast';
 import { OrderList } from './order-list';
@@ -29,12 +29,21 @@ export function RouteScreen({ trip, depot }: RouteScreenProps) {
   const [part, setPart] = useState<'result' | 'list' | 'tap' | 'ideas'>('result');
   const [saving, setSaving] = useState(false);
   const started = useRef(false);
+  /** Orders whose roads were asked for by themselves, each one once. */
+  const asked = useRef(new Set<string>());
   const tripPath = `/chuyen/${trip.id}`;
   const saved = trip.route && !trip.route.stale ? trip.route.order : null;
   const shared = { editor, stops, depot: depot.location };
 
+  /** A decided order always shows its roads. The server knows those that were asked for before. */
+  const showRoads = useEffectEvent(() => {
+    const { order, price, busy, problem, ask } = editor;
+    if (part !== 'result' || price || busy || problem || asked.current.has(order.join())) return;
+    asked.current.add(order.join());
+    void ask({ way: 'measure', order });
+  });
   useEffect(() => {
-    if (!wanted || started.current) return;
+    if (!wanted || started.current) return showRoads();
     started.current = true;
     window.history.replaceState(null, '', `${tripPath}/duong`);
     const { first, sketch, ask, change } = editor;

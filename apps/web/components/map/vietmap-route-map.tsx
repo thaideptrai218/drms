@@ -19,7 +19,7 @@ import { useLiveDot } from './use-live-dot';
 const PADDING = { top: 84, right: 36, bottom: 36, left: 36 };
 const BUTTONS = 84;
 /** Height of the card about a stop, with some air above it. */
-const CARD = 225;
+const CARD = 270;
 
 const draw = (lines: RouteMapProps['lines']) => lines?.flatMap(decodeLine) ?? [];
 
@@ -121,7 +121,7 @@ export function VietmapRouteMap(props: VietmapRouteMapProps) {
     onPick?.(id);
   }
   const tapAt = useEffectEvent((x: number, y: number) =>
-    tellTap({ stops, order, onTap, onPick: onPick && pick }, ({ location }) => {
+    tellTap({ stops, onTap, onPick: onPick && pick }, ({ location }) => {
       const at = open!.map.project([location.lng, location.lat]);
       // The stone stands on the place, so its middle is a little higher.
       return Math.hypot(at.x - x, at.y - 12 - y);

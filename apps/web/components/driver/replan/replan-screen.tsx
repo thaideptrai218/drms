@@ -1,12 +1,12 @@
 'use client';
 
-import { type PricedOrder, sameOrder, STOP_MINUTES, WORTH_MINUTES } from '@drms/shared';
+import { type PricedOrder, sameOrder, WORTH_MINUTES } from '@drms/shared';
 import { useMemo, useState } from 'react';
 import { RouteMap } from '@/components/map/route-map';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
-import { clockIn, formatKm, formatMinutes } from '@/lib/format-route';
+import { formatKm, formatMinutes } from '@/lib/format-route';
 import { idsOf, orderWith, roadsAlong } from '@/lib/offline/driver-view';
 import { useToast } from '@/lib/toast';
 import { type Driving, messageOf } from '../use-driver';
@@ -21,12 +21,12 @@ export function ReplanScreen({ driving }: { driving: Driving }) {
   const { view } = driving;
   const { trip, remaining, stops } = view;
   const toast = useToast();
-  const [keepFirst, setKeepFirst] = useState(view.nudge === 'first');
+  const [keepFirst, setKeepFirst] = useState(false);
   const [chosen, setChosen] = useState<'now' | 'next' | null>(null);
   const [problem, setProblem] = useState('');
   const where = useStart(driving);
   const { start } = where;
-  const { answer, retry } = useReplan(driving, start, { skip: [], keepFirst });
+  const { answer, retry } = useReplan(driving, start, keepFirst);
   const places = useMemo(() => remaining.map(({ pointId: id, name, location }) => ({ id, name, location })), [remaining]);
   const numbers = new Map(stops.map(({ pointId }, i) => [pointId, i + 1]));
   const names = new Map(remaining.map(({ pointId, name }) => [pointId, name]));
@@ -72,7 +72,7 @@ export function ReplanScreen({ driving }: { driving: Driving }) {
         </span>
         <span className="num" style={{ textAlign: 'right' }}>
           <b style={{ fontSize: 20 }}>{formatKm(km, !answer!.exact)}</b>
-          <span className="s mut ln">Về kho khoảng {clockIn(minutes + remaining.length * STOP_MINUTES)}</span>
+          <span className="s mut ln">{formatMinutes(minutes)} chạy xe</span>
         </span>
       </button>
     );

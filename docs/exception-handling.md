@@ -14,7 +14,7 @@ Brainstorm 02/01/2027, dựa trên luồng đã duyệt và hai file KiotViet m�
 Quy tắc chung:
 
 - **Đang đi thì tính từ chỗ đang đứng, không tính lại từ kho.** Không có GPS thì tính từ điểm vừa giao, hoặc cho chọn điểm. Điểm đã giao không đụng tới; đích vẫn là kho.
-- **Không tự đổi thứ tự.** App đề nghị, hiện so sánh (phút, km, giờ về kho), người lái bấm mới đổi. Lợi dưới 5 phút thì báo "Thứ tự hiện tại vẫn ổn".
+- **Không tự đổi thứ tự.** App đề nghị, hiện so sánh (phút, km), người lái bấm mới đổi. Lợi dưới 5 phút thì báo "Thứ tự hiện tại vẫn ổn".
 - Đi đúng thứ tự thì tính lại hầu như ra y như cũ. Chỉ đề nghị tính lại khi có thay đổi: ghé khác thứ tự, bỏ điểm, thêm điểm, đứng lệch xa.
 - Nút "Chỉ đường" luôn mở Google Maps từ chỗ đang đứng tới điểm kế, nên từng chặng không bao giờ tính từ kho.
 - Giờ về kho = chạy xe + số điểm × phút dừng mỗi điểm (mặc định 7 phút, sửa được). Ghi "khoảng".
@@ -26,12 +26,12 @@ Quy tắc chung:
 | F3 | Điểm để lại đi đâu | Chọn: vào chuyến ngày mai có sẵn, tạo chuyến mới, hoặc về Chờ giao kèm ngày. Không tính là giao hỏng | 8 |
 | F4 | Chuyến ngày mai đi hướng khác (Trong TP, Lương Sơn) | Cảnh báo lệch khu vực; gợi ý để Chờ giao, gom với các tờ Lạc Sơn khác cho chuyến sau | 8 |
 | F5 | Một điểm bị để lại nhiều lần | Hiện "đã hoãn 2 lần" khi chọn hóa đơn | 8 |
-| F6 | **Phải về trước một giờ nhất định** | Nhập giờ muốn về. Nếu không kịp, app đề nghị bỏ những điểm tốn nhiều thời gian nhất, đến khi kịp; người lái bỏ tích được | 8 |
+| F6 | **Phải về trước một giờ nhất định** | Giao xong các điểm gần rồi "Hoàn thành chuyến sớm" như F2 | 8 |
 | F7 | Một khách lẻ nằm quá xa, biết trước khi đi | Khi xếp đường, đánh dấu "điểm xa" kèm thời gian tốn thêm ước lượng, để quyết định bỏ ngay từ kho | 5 |
 | F8 | Muốn xong hẳn khu này mới sang khu kia, trong khi app xếp xen kẽ | Gợi ý thêm "Đi hết từng khu": chọn khu đi trước, xếp trong từng khu, nối lại | 5 |
 | F9 | Ghé khách khác thứ tự vì tiện đường | Ghi kết quả ở bất kỳ điểm nào; sau đó hỏi một lần "Tính lại từ đây?" | 6, 8 |
 | F10 | Có khách phải giao trước, phần còn lại sao cũng được | Giữ điểm đó đầu tiên, xếp phần còn lại từ đó | 5, 8 |
-| F11 | Khách nghỉ trưa, bảo lát quay lại | "Ghé lại sau": đưa xuống sau vài điểm hoặc cuối tuyến, rồi tính lại | 8 |
+| F11 | Khách nghỉ trưa, bảo lát quay lại | Sửa thứ tự: kéo khách đó xuống sau. Đường tự tải lại | 8 |
 | F12 | Khách vắng buổi sáng, chiều về đi ngang | Điểm "giao lại" được xếp chung với đường về, không mặc định dồn hết xuống cuối | 8 |
 | F13 | Kho gọi thêm đơn khi đang chạy | Thêm vào chuyến, tính lại từ đây; báo tốn thêm bao nhiêu trước khi nhận | 8 |
 | F14 | Phải vòng về kho lấy thêm hàng | Về kho lấy hàng, thêm hóa đơn vào chuyến, app hỏi tính lại từ chỗ đang đứng | 8 |
@@ -40,7 +40,7 @@ Quy tắc chung:
 | F17 | GPS tắt, sai, hoặc đứng trong nhà | Dùng điểm vừa giao; sai số trên 500 m thì hỏi lại | 8 |
 | F18 | Không xuất phát từ kho | Đang đi thì tính từ chỗ đang đứng. Chuyến luôn kết thúc ở kho (chủ dự án chốt) | 8 |
 | F19 | Đi qua đêm, sáng mai chạy tiếp | Chuyến vẫn mở; sáng hôm sau đi tiếp, lệch đường thì app hỏi tính lại | 8 |
-| F20 | Bấm tính lại liên tục | Tối đa 2 lần hỏi đường mỗi lần bấm, 4 nếu còn trên 30 điểm; "Về trước giờ" tối đa 4. Cách nhau ít nhất 1 phút; vị trí và điểm không đổi thì dùng kết quả đang hiện | 8 |
+| F20 | Bấm tính lại liên tục | Tối đa 2 lần hỏi đường mỗi lần bấm, 4 nếu còn trên 30 điểm. Cách nhau ít nhất 1 phút; vị trí và điểm không đổi thì dùng kết quả đang hiện | 8 |
 | F21 | Tính lại khi còn kết quả chưa gửi | Gửi trước, rồi mới tính. Điểm đã giao trên máy không bao giờ bị xếp lại | 8 |
 | F22 | Đổi xong thấy không ổn | Hoàn tác về thứ tự trước, không tốn lượt tính đường | 8 |
 

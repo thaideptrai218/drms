@@ -4,7 +4,6 @@ import type { Driving } from '../use-driver';
 import { show } from '../use-part';
 
 const WHY: Record<Nudge, string> = {
-  first: 'Bạn vừa đổi khách đi trước. Tính lại các điểm sau?',
   order: 'Bạn vừa ghé khác thứ tự. Tính lại các điểm còn lại?',
   added: 'Chuyến có thêm điểm. Tính lại đường?',
   again: 'Khách giao lại đang nằm cuối tuyến. Tính lại để ghé lúc tiện đường?',
@@ -19,18 +18,16 @@ export function NudgeCard({ driving }: { driving: Driving }) {
   // A phone may still hold a question of an older version.
   if (!nudge || !WHY[nudge] || remaining.length < 2 || (nudge === 'sketch' && driving.link !== 'ok')) return null;
   return (
-    <div style={{ paddingBottom: 14 }}>
-      <Notice icon="road">
-        {WHY[nudge]}
-        <span className="row">
-          <button type="button" className="lk" onClick={() => show('tinh-lai')}>
-            Tính lại
-          </button>
-          <button type="button" className="lk" onClick={() => void driving.remind(null)}>
-            Không cần
-          </button>
-        </span>
-      </Notice>
-    </div>
+    <Notice icon="road">
+      {WHY[nudge]}
+      <span className="row">
+        <button type="button" className="lk" onClick={() => show('tinh-lai')}>
+          Tính lại
+        </button>
+        <button type="button" className="lk" onClick={() => void driving.remind(null)}>
+          Không cần
+        </button>
+      </span>
+    </Notice>
   );
 }
