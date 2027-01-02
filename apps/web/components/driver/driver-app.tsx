@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { PhotoViewer } from '@/components/ui/photo-viewer';
 import { keepPhotos, keepScreen } from '@/lib/offline/readiness';
 import { ConfirmSheet } from './confirm-sheet';
 import { EarlyFinishScreen } from './early-finish-screen';
@@ -10,14 +11,13 @@ import { FailedScreen } from './failed-screen';
 import { FinishScreen } from './finish-screen';
 import { OrderScreen } from './order-screen';
 import { OutboxScreen } from './outbox-screen';
-import { LaterSheet } from './replan/later-sheet';
-import { type Prepared, PostponeScreen } from './replan/postpone-screen';
 import { ReplanScreen } from './replan/replan-screen';
-import { ReturnScreen } from './replan/return-screen';
 import { ReadyScreen } from './ready-screen';
+import { ShopPhoto } from './shop-photo';
 import { StopScreen } from './stop-screen';
+import { TapOrderScreen } from './tap-order-screen';
 import { type Driving, useDriver } from './use-driver';
-import { usePart } from './use-part';
+import { showInstead, usePart, usePartStop } from './use-part';
 import { type Roads, useRoads } from './use-roads';
 import { WholeRoute } from './whole-route';
 
@@ -52,10 +52,9 @@ function Trip({ driving }: { driving: Driving }) {
 
 function Running({ driving, roads }: { driving: Driving; roads: Roads }) {
   const part = usePart();
+  const about = usePartStop();
   const { view, driver } = driving;
-  const { trip } = view;
-  /** What "be back in time" found, until it is decided. */
-  const [prepared, setPrepared] = useState<Prepared | null>(null);
+  const { trip, current } = view;
 
   useEffect(() => {
     // A second phone joins a trip that is already on its way. A version that is there stays until the end.
@@ -71,18 +70,31 @@ function Running({ driving, roads }: { driving: Driving; roads: Roads }) {
   if (part === 'hang-doi') return <OutboxScreen driving={driving} />;
   if (part === 'ca-tuyen') return <WholeRoute driving={driving} roads={roads} />;
   if (part === 'xong-som') return <EarlyFinishScreen driving={driving} />;
-  const { current } = view;
+  const looked = view.stops.find(({ pointId }) => pointId === about) ?? current;
+  if (looked && (part === 'chi-tiet' || part === 'anh')) {
+    return (
+      <>
+        <StopScreen driving={driving} stop={looked} />
+        {part === 'anh' && looked.photo && (
+          <PhotoViewer label={`Ảnh ${looked.name}`} onClose={() => showInstead('chi-tiet', looked.pointId)}>
+            <ShopPhoto key={looked.photo} userId={driver.id} customerId={looked.customerId} photo={looked.photo} />
+          </PhotoViewer>
+        )}
+      </>
+    );
+  }
   if (!current) return <FinishScreen driving={driving} />;
   if (part === 'tinh-lai') return <ReplanScreen driving={driving} />;
-  if (part === 've-truoc-gio') return <ReturnScreen driving={driving} onChosen={setPrepared} />;
-  if (part === 'de-hom-khac') return <PostponeScreen driving={driving} prepared={prepared} onDone={() => setPrepared(null)} />;
+  if (part === 'cham-ban-do') return <TapOrderScreen driving={driving} />;
   if (part === 'sua-thu-tu') return <OrderScreen driving={driving} />;
   if (part === 'khong-giao') return <FailedScreen key={current.pointId} driving={driving} stop={current} />;
-  return (
-    <>
-      <StopScreen driving={driving} stop={current} />
-      {part === 'ghe-lai-sau' && <LaterSheet driving={driving} stop={current} />}
-      {part === 'xac-nhan' && <ConfirmSheet key={current.pointId} driving={driving} stop={current} />}
-    </>
-  );
+  if (part === 'xac-nhan') {
+    return (
+      <>
+        <StopScreen driving={driving} stop={current} />
+        <ConfirmSheet key={current.pointId} driving={driving} stop={current} />
+      </>
+    );
+  }
+  return <WholeRoute driving={driving} roads={roads} />;
 }

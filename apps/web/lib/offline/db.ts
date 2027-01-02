@@ -18,7 +18,7 @@ export interface PendingOrder {
 }
 
 /** Why working out the rest of the way again is worth a question, which is asked once. */
-export type Nudge = 'first' | 'order' | 'added' | 'again' | 'away' | 'left' | 'sketch';
+export type Nudge = 'order' | 'added' | 'again' | 'away' | 'left' | 'sketch';
 
 export interface DeviceTrip {
   userId: string;

@@ -16,6 +16,7 @@ import { ApiCallError, apiCall, errorMessage } from '@/lib/api-client';
 
 export interface RouteStop {
   id: string;
+  customerId: string;
   name: string;
   region: string;
   codes: string[];
@@ -33,10 +34,10 @@ interface Question {
 /** The stops of a trip, one for each place, in the order of its route. */
 export function stopsOf({ items }: TripDetail): RouteStop[] {
   const stops = new Map<string, RouteStop>();
-  for (const { pointId, name, region, code, location } of items) {
+  for (const { pointId, customerId, name, region, code, location } of items) {
     const known = stops.get(pointId);
     if (known) known.codes.push(code);
-    else if (location) stops.set(pointId, { id: pointId, name, region, codes: [code], location });
+    else if (location) stops.set(pointId, { id: pointId, customerId, name, region, codes: [code], location });
   }
   return [...stops.values()];
 }

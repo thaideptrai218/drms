@@ -20,6 +20,7 @@ export async function setUpAppRole(db: Db) {
     `grant select, insert, update, delete on all tables in schema public to ${APP_ROLE}`,
     `revoke update, delete on ${HISTORY} from ${APP_ROLE}`,
     `revoke insert, update, delete on routing_usage from ${APP_ROLE}`,
+    `revoke all on road_legs from ${APP_ROLE}`,
     `revoke all on verifications from ${APP_ROLE}`,
     `grant usage on all sequences in schema public to ${APP_ROLE}`,
   ];

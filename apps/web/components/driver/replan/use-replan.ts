@@ -1,17 +1,14 @@
 'use client';
 
 import {
-  chooseToLeave,
   type Coordinates,
   type DriverStop,
   guessKm,
   guessMinutes,
-  guessReturn,
   MAX_ACCURACY_M,
   type PricedOrder,
   REPLAN_PAUSE_MS,
   replanSchema,
-  returnPlanSchema,
   sketchFrom,
 } from '@drms/shared';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
@@ -57,7 +54,6 @@ export interface Answer {
   /** Why it is only a guess. */
   why?: string;
 }
-type Question = { skip: readonly string[]; keepFirst: boolean };
 
 /** Answers of the last minute by question, so that asking again and again costs nothing. */
 const recent = new Map<string, { at: number; answer: unknown }>();
@@ -79,30 +75,30 @@ async function online<T>(driving: Driving, work: () => Promise<T>, instead: (why
   }
 }
 
-export function sketchAnswer(from: Coordinates, stops: readonly DriverStop[], depot: Coordinates, { skip, keepFirst }: Question, why?: string): Answer {
+function sketchAnswer(from: Coordinates, stops: readonly DriverStop[], depot: Coordinates, keepFirst: boolean, why: string): Answer {
   const price = (order: readonly DriverStop[]): PricedOrder => {
     const km = guessKm([from, ...order.map(({ location }) => location), depot]);
     return { order: idsOf(order), legs: [], km, minutes: guessMinutes(km) };
   };
   const now = price(stops);
-  const next = price(sketchFrom(from, stops.filter(({ pointId }) => !skip.includes(pointId)), depot, keepFirst));
-  return { now, next: !skip.length && now.minutes <= next.minutes ? now : next, exact: false, why };
+  const next = price(sketchFrom(from, stops, depot, keepFirst));
+  return { now, next: now.minutes <= next.minutes ? now : next, exact: false, why };
 }
 
 /** Compares the order as it is with the best one from `start`. Undefined while that is being worked out. */
-export function useReplan(driving: Driving, start: Start | undefined, question: Question) {
+export function useReplan(driving: Driving, start: Start | undefined, keepFirst: boolean) {
   const [tries, setTries] = useState(0);
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
   const { trip, remaining } = driving.view;
   const order = idsOf(remaining);
-  const body = { order, skip: question.skip, keepFirst: question.keepFirst };
+  const body = { order, skip: [], keepFirst };
   const asked = `${trip.id} ${JSON.stringify(body)}`;
   const key = `${asked} ${tries}`;
   const ask = useEffectEvent(async (from: Coordinates) =>
     online(
       driving,
       async () => ({ ...(await once(asked, () => apiCall(`/trips/${trip.id}/drive/replan`, replanSchema, { method: 'POST', body: { from, ...body } }))), exact: true }),
-      (why): Answer => sketchAnswer(from, remaining, trip.depot.location, question, why),
+      (why): Answer => sketchAnswer(from, remaining, trip.depot.location, keepFirst, why),
     ),
   );
   useEffect(() => {
@@ -114,35 +110,4 @@ export function useReplan(driving: Driving, start: Start | undefined, question: 
     };
   }, [start, key]);
   return { answer: answers[key], retry: () => setTries(tries + 1) };
-}
-
-export interface InTime {
-  leave: string[];
-  /** Until back, stops included. */
-  minutes: number;
-  fits: boolean;
-  order: string[];
-  exact: boolean;
-  why?: string;
-}
-
-/** What to leave for another day to be back in so many minutes. */
-export function askInTime(driving: Driving, from: Coordinates, minutes: number): Promise<InTime> {
-  const { trip, remaining } = driving.view;
-  const depot = trip.depot.location;
-  const order = idsOf(remaining);
-  return online<InTime>(
-    driving,
-    async () => {
-      const plan = await once(`${trip.id} ${order.join()} ${minutes}`, () =>
-        apiCall(`/trips/${trip.id}/drive/return`, returnPlanSchema, { method: 'POST', body: { from, order, minutes } }),
-      );
-      return { ...plan, order: plan.next?.order ?? order.filter((id) => !plan.leave.includes(id)), exact: plan.next !== null };
-    },
-    (why) => {
-      const { stay, leave } = chooseToLeave(from, sketchFrom(from, remaining, depot), depot, minutes);
-      const back = guessReturn(from, stay, depot).minutes;
-      return { leave: idsOf(leave), minutes: back, fits: back <= minutes, order: idsOf(stay), exact: false, why };
-    },
-  );
 }

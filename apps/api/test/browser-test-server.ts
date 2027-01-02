@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { addDays, type Coordinates, distanceM, encodeLine, sketchOrder, vietnamDate } from '@drms/shared';
 import { eq } from 'drizzle-orm';
-import { deliveryEvents, customerLocations, warehouses } from '../src/db/schema/index.ts';
+import { customerLocations, customerPhotos, deliveryEvents, users, warehouses } from '../src/db/schema/index.ts';
 import type { RoutingProvider } from '../src/routing/routing-provider.ts';
 import { createImportKit, customer, invoice } from './import-kit.ts';
 
@@ -31,6 +32,9 @@ const placeOf = (i: number) => (i < 5 ? { lat: 20.7 - i / 20, lng: 105.3 - i / 3
 for (const [i, code] of codes.entries()) {
   await t.db.insert(customerLocations).values({ orgId: t.orgId, pointId: (await t.detailOf(code)).points[0].id, ...placeOf(i), source: 'typed' });
 }
+const shopFront = await readFile(new URL('../../web/public/icon-192.png', import.meta.url));
+const [somebody] = await t.db.select().from(users);
+await t.db.insert(customerPhotos).values({ customerId: (await t.detailOf('KH8')).id, jpeg: shopFront, updatedBy: somebody!.id });
 
 type Browser = typeof t.staff;
 async function newTrip(driver: Browser, name: string, date: string, numbers: number[]) {
@@ -50,7 +54,7 @@ const id = await newTrip(await t.browser('taixe'), 'Tân Lạc', '2027-01-03', [
 const second = await t.addUser('taixe.hai', 'driver');
 const other = await t.browser(second.username);
 const changed = await newTrip(other, 'Lạc Sơn', '2027-01-03', [6, 7, 8, 9, 10]);
-const tomorrow = await newTrip(other, 'Chuyến mai', addDays(vietnamDate(new Date()), 1), []);
+await newTrip(other, 'Chuyến mai', addDays(vietnamDate(new Date()), 1), []);
 // A finished day for the report: two papers for one shop, one of them brought back.
 const office = await newTrip(t.staff, 'Hôm trước', '2027-01-02', [11, 12]);
 await t.staff('POST', `/trips/${office}/start`, { version: (await t.staff('GET', `/trips/${office}`)).json().version });
@@ -64,6 +68,5 @@ await t.app.listen({ port, host: '127.0.0.1' });
 createServer(async (request, response) => {
   const trip = { '/lac-son': changed, '/hom-truoc': office }[request.url ?? ''] ?? id;
   const events = await t.db.select().from(deliveryEvents).where(eq(deliveryEvents.tripId, trip));
-  const moved = (await other('GET', `/trips/${tomorrow}`)).json().items.map(({ code }: { code: string }) => code);
-  response.setHeader('content-type', 'application/json').end(JSON.stringify({ trip, events, moved }));
+  response.setHeader('content-type', 'application/json').end(JSON.stringify({ trip, events }));
 }).listen(port + 1, '127.0.0.1');

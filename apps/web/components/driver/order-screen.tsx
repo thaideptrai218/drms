@@ -8,8 +8,8 @@ import { KmStone } from '@/components/ui/km-stone';
 import { Notice } from '@/components/ui/notice';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { useRowDrag } from '@/components/route-editor/use-row-drag';
-import { orderWith } from '@/lib/offline/driver-view';
 import { useToast } from '@/lib/toast';
+import { changeOrder } from './change-order';
 import { type Driving, messageOf } from './use-driver';
 import { showInstead } from './use-part';
 
@@ -32,9 +32,7 @@ export function OrderScreen({ driving }: { driving: Driving }) {
 
   async function save() {
     try {
-      await driving.reorder(orderWith(view, order));
-      await driving.look(null);
-      toast('Đã đổi thứ tự');
+      await changeOrder(driving, order, toast);
       showInstead('');
     } catch (error) {
       setProblem(messageOf(error));
@@ -42,7 +40,7 @@ export function OrderScreen({ driving }: { driving: Driving }) {
   }
   return (
     <>
-      <ScreenHeader title="Sửa thứ tự" subtitle={`Còn ${order.length} điểm`} onBack={() => showInstead('ca-tuyen')} />
+      <ScreenHeader title="Sửa thứ tự" subtitle={`Còn ${order.length} điểm`} onBack={() => showInstead('')} />
       <div className="edbar" role="status">
         <span className="g">
           <b>{sameOrder(seen, before) ? 'Kéo dòng để đổi thứ tự' : diff > 0 ? `Dài thêm khoảng ${diff} km` : diff < 0 ? `Ngắn hơn khoảng ${-diff} km` : 'Quãng đường gần như không đổi'}</b>

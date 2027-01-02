@@ -82,7 +82,7 @@ export function ConfirmSheet({ driving, stop }: { driving: Driving; stop: Driver
           <Button variant="delivered" disabled={busy || !chosen.length} onClick={confirm}>
             {busy ? 'Đang lưu' : many ? `Xác nhận giao ${chosen.length} đơn` : 'Xác nhận đã giao'}
           </Button>
-          <Button variant="text" disabled={busy} onClick={() => showInstead('')}>
+          <Button variant="text" disabled={busy} onClick={() => showInstead('chi-tiet')}>
             Chưa giao
           </Button>
         </div>

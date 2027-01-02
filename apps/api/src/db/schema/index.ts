@@ -8,3 +8,4 @@ export * from './resources.ts';
 export * from './trips.ts';
 export * from './trip-versions.ts';
 export * from './delivery.ts';
+export * from './road-legs.ts';

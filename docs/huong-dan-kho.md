@@ -21,7 +21,7 @@ Tài xế tự tạo được chuyến. Kho tạo hộ thì chọn **Người gi
 
 Trước khi xe đi, mở chuyến và bấm **Bản in dự phòng** cho tài xế mang theo, phòng khi điện thoại hỏng.
 
-**Cài đặt, Lịch giao**: đặt khu vực nào giao thứ mấy, ngày nghỉ và ngày giao thêm. Khi tạo chuyến, app nhắc theo lịch nhưng không chặn.
+**Cài đặt, Lịch giao**: đặt khu vực nào giao thứ mấy, ngày nghỉ và ngày giao thêm. Khi tạo chuyến, app chỉ liệt kê khu vực đang có đơn chờ giao, và nhắc theo lịch nhưng không chặn.
 
 ## Trong ngày
 

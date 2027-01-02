@@ -11,7 +11,9 @@ test('the office plans the week and reads a file that is not from KiotViet', asy
   await button(page, 'Lưu khu vực').click();
   await page.waitForURL('**/cai-dat/khu-vuc');
   await page.goto('/chuyen/tao');
-  await expect(page.getByText('Có trong lịch giao ngày này')).toBeVisible();
+  // Nobody there waits for anything, so the list does not offer it.
+  await expect(page.getByText('Chưa có khu vực nào có đơn chờ giao.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Mai Châu/ })).toBeHidden();
   await page.goto('/cai-dat/lich-giao');
   const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
   await page.getByLabel('Ngày', { exact: true }).fill(today);

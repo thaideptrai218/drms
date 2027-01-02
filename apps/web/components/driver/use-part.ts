@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 
-const PARTS = ['xac-nhan', 'khong-giao', 'ca-tuyen', 'sua-thu-tu', 'hang-doi', 'xong-som', 'tinh-lai', 'de-hom-khac', 've-truoc-gio', 'ghe-lai-sau'] as const;
+const PARTS = ['chi-tiet', 'anh', 'xac-nhan', 'khong-giao', 'ca-tuyen', 'sua-thu-tu', 'cham-ban-do', 'hang-doi', 'xong-som', 'tinh-lai'] as const;
 export type Part = (typeof PARTS)[number] | '';
 
 const listeners = new Set<() => void>();
@@ -16,15 +16,18 @@ function subscribe(listener: () => void) {
     window.removeEventListener('popstate', listener);
   };
 }
-const read = (): Part => PARTS.find((part) => `#${part}` === window.location.hash) ?? '';
+const read = (): Part => PARTS.find((part) => `#${part}` === window.location.hash.split('/')[0]) ?? '';
+const readStop = () => window.location.hash.split('/')[1] ?? '';
 
-const go = (how: 'pushState' | 'replaceState', part: Part) => {
-  window.history[how](null, '', `${window.location.pathname}${window.location.search}${part && `#${part}`}`);
+const go = (how: 'pushState' | 'replaceState', part: Part, stop?: string) => {
+  window.history[how](null, '', `${window.location.pathname}${window.location.search}${part && `#${part}`}${stop ? `/${stop}` : ''}`);
   tell();
 };
-export const show = (part: Part) => go('pushState', part);
+export const show = (part: Part, stop?: string) => go('pushState', part, stop);
 /** For a step that should not come back with the back button. */
-export const showInstead = (part: Part) => go('replaceState', part);
+export const showInstead = (part: Part, stop?: string) => go('replaceState', part, stop);
 
 /** Part of the driving page on screen. In the address, so that the phone's back button works and no screen needs a network. */
 export const usePart = () => useSyncExternalStore(subscribe, read, () => '' as Part);
+/** The stop that part is about, or nothing for the one in hand. */
+export const usePartStop = () => useSyncExternalStore(subscribe, readStop, () => '');

@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, test } from '@playwright/test';
-import { button, deliver, delivered, onServer, signIn } from './driving';
+import { button, deliver, delivered, heading, onServer, signIn } from './driving';
 
 test('a trip without a network loses nothing and counts nothing twice', async ({ context, page }) => {
   await context.grantPermissions(['geolocation']);
@@ -42,15 +42,15 @@ test('a trip without a network loses nothing and counts nothing twice', async ({
   expect([...seen.values()]).toEqual([2, 2, 2]);
 
   // What cannot be delivered, a correction, and the way home.
+  await heading(online).click();
   await button(online, 'Đã đến nơi').click();
   await button(online, 'Không giao được').click();
   await online.getByRole('radio', { name: 'Khách vắng' }).click();
   await online.getByRole('radio', { name: 'Hẹn ngày khác' }).click();
   await button(online, 'Lưu, sang điểm tiếp theo').click();
   await button(online, 'Hoàn tác').click();
-  await expect(online.getByRole('heading', { name: 'Cửa hàng KH4' })).toBeVisible();
+  await expect(heading(online)).toContainText('Cửa hàng KH4');
   await deliver(online);
-  await button(online, 'Cả tuyến').click();
   await button(online, 'Hoàn thành chuyến sớm').click();
   await expect(online.getByRole('heading', { name: '1 điểm chưa giao chuyển đi đâu?' })).toBeVisible();
   await expect(online.getByRole('radio', { name: /Tạo chuyến mới/ })).toBeChecked();

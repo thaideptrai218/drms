@@ -74,6 +74,16 @@ describe('createVietmapRoutes', () => {
     await expect(vietmap(answer).provider.measure([at(0), at(1)])).rejects.toBeInstanceOf(NoRouteError);
   });
 
+  it('drives in pieces when a lorry is refused the whole way', async () => {
+    const path = [at(0), at(1), at(2), at(3)];
+    const refused = { code: 'ERROR_UNKNOWN', messages: 'Connection between locations not found' };
+    const { provider, send } = vietmap(refused, driven(path.slice(0, 3)), driven(path.slice(2)));
+    expect(await provider.measure(path)).toHaveLength(3);
+    expect(send).toHaveBeenCalledTimes(3);
+    await expect(vietmap(refused).provider.measure(path.slice(0, 2))).rejects.toBeInstanceOf(NoRouteError);
+    await expect(vietmap(refused).provider.order(at(0), [at(1), at(2)], at(0))).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
+  });
+
   it.each([429, 503, 'silent'] as const)('tries once more after %s and counts both', async (answer) => {
     const { provider, spend } = vietmap(answer, driven([at(0), at(1)]));
     await expect(provider.measure([at(0), at(1)])).resolves.toHaveLength(1);

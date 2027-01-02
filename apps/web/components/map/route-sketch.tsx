@@ -24,7 +24,7 @@ export interface RouteMapProps {
   current?: string;
   /** Stops that need nothing more. */
   finished?: readonly string[];
-  /** For choosing an order: hears only of stops without a number. */
+  /** For choosing an order: hears of every stop, with and without a number. */
   onTap?: (id: string) => void;
   /** For looking at a stop: hears of any of them, and null for a tap beside them all. */
   onPick?: (id: string | null) => void;
@@ -50,14 +50,11 @@ const EDGE = { x: 28, top: 62, bottom: 56 };
 const TAP_RADIUS = 30;
 
 /** Passes a tap on, given how far each stop is from it. */
-export function tellTap({ stops, order, onTap, onPick }: Pick<RouteMapProps, 'stops' | 'order' | 'onTap' | 'onPick'>, awayFrom: (stop: MapStop) => number) {
-  const near = (among: readonly MapStop[]) => {
-    const [nearest] = among.map((stop) => ({ id: stop.id, away: awayFrom(stop) })).sort((a, b) => a.away - b.away);
-    return nearest && nearest.away < TAP_RADIUS ? nearest.id : null;
-  };
-  onPick?.(near(stops));
-  const free = onTap && near(stops.filter(({ id }) => !order.includes(id)));
-  if (free) onTap(free);
+export function tellTap({ stops, onTap, onPick }: Pick<RouteMapProps, 'stops' | 'onTap' | 'onPick'>, awayFrom: (stop: MapStop) => number) {
+  const [nearest] = stops.map((stop) => ({ id: stop.id, away: awayFrom(stop) })).sort((a, b) => a.away - b.away);
+  const hit = nearest && nearest.away < TAP_RADIUS ? nearest.id : null;
+  onPick?.(hit);
+  if (hit) onTap?.(hit);
 }
 
 /** A sketch of the stops in their true places, and of the roads that are known. It needs no network and no key. */
@@ -79,7 +76,7 @@ export function RouteSketch(props: RouteMapProps & { here: Here | null }) {
     const matrix = event.currentTarget.getScreenCTM();
     if (!matrix) return;
     const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    tellTap({ stops, order, onTap, onPick }, ({ id }) => Math.hypot(places.get(id)![0] - x, places.get(id)![1] - y));
+    tellTap({ stops, onTap, onPick }, ({ id }) => Math.hypot(places.get(id)![0] - x, places.get(id)![1] - y));
   }
 
   return (
@@ -91,12 +88,12 @@ export function RouteSketch(props: RouteMapProps & { here: Here | null }) {
           {way && <path d={way} stroke="#fff" strokeWidth="8" />}
           {way && <path className="way" d={way} stroke="var(--go)" strokeWidth="3.5" />}
         </g>
-        {drawn.map(({ id }) => {
+        {drawn.map(({ id, name }) => {
           const [x, y] = places.get(id)!;
           const no = number.get(id);
           const color = id === highlight ? 'var(--ink)' : id === current ? 'var(--here)' : finished?.includes(id) ? '#7b8791' : 'var(--go)';
           return (
-            <g key={id} transform={`translate(${x} ${y}) scale(${id === above ? 1.35 : 1})`}>
+            <g key={id} data-stop={name} transform={`translate(${x} ${y}) scale(${id === above ? 1.35 : 1})`}>
               <path d="M-10 11V-3a10 10 0 0120 0V11z" fill="#fff" stroke={color} strokeWidth="2" />
               {no ? (
                 <>

@@ -41,10 +41,13 @@ export function RouteResult({ editor, stops, depot, depotName, vndPerKm, saved, 
   );
   const shown = picked && byId.get(picked);
   const card = shown && (
-    <StopCard number={order.indexOf(shown.id) + 1} name={shown.name} about={[shown.region, shown.codes.join(', ')]} onClose={() => setPicked(null)}>
-      <a className="b alt" href={navigationUrl(shown.location)} target="_blank" rel="noreferrer">
+    <StopCard number={order.indexOf(shown.id) + 1} name={shown.name} about={[shown.region, shown.codes.join(', ')]} location={shown.location} onClose={() => setPicked(null)}>
+      {/* An order that is not saved yet would be lost on the way, so then it stays open behind. */}
+      <ButtonLink className="g" href={`/khach/${shown.customerId}`} target={done ? undefined : '_blank'}>
+        Xem chi tiết
+      </ButtonLink>
+      <a className="b alt" style={{ flex: 'none', width: 52, padding: 0 }} href={navigationUrl(shown.location)} target="_blank" rel="noreferrer" aria-label="Mở Google Maps">
         <Icon name="nav" />
-        Mở Google Maps
       </a>
     </StopCard>
   );

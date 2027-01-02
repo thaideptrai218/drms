@@ -15,7 +15,7 @@ Ngoài ảnh bản đồ của VIETMAP, và ảnh khách trên KiotViet lúc nh�
 - **Kết quả giao chỉ thêm, không sửa.** `delivery_events` giữ mọi lần báo. Kết quả của một tờ trong một chuyến là sự kiện `applied` cuối cùng. Sửa sai là thêm một sự kiện có lý do.
 - **Trái nhau thì người quyết.** Kết quả trái với kết quả đã có, hoặc đến khi chuyến đã đóng, được ghi lại và đánh dấu cần đối chiếu, không tự đè.
 - **Chia tờ vào chuyến lần lượt.** Mọi việc quyết định tờ nào ở chuyến nào khóa dòng của tổ chức trước (`takeTurns`), và chỉ mục duy nhất chặn một tờ ở hai chuyến.
-- **Không lưu km, phút và đường vẽ.** Chỉ lưu thứ tự điểm. Phần còn lại hỏi lại khi cần. Mỗi lần gọi trừ số giao dịch vào trần tháng trước khi gửi.
+- **Chuyến chỉ lưu thứ tự điểm.** Km, phút và đường vẽ của từng đoạn nằm riêng ở `road_legs`, theo cặp tọa độ, 90 ngày. Hỏi dịch vụ tính đường chỉ khi có đoạn chưa biết (`routing/known-roads.ts`). Mỗi lần gọi trừ số giao dịch vào trần tháng trước khi gửi.
 
 ## Khi mất mạng
 

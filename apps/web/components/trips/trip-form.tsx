@@ -41,7 +41,7 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
   const today = vietnamDate(new Date());
   const regions = useResource('/regions', regionsSchema);
   const calendar = useResource('/calendar', calendarSchema);
-  const { catalog } = useScanCatalog();
+  const { catalog, error: catalogError } = useScanCatalog();
   const [id] = useState(() => trip?.id ?? crypto.randomUUID());
   const back = trip ? `/chuyen/${trip.id}` : '/chuyen';
 
@@ -85,7 +85,10 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
   ];
   const other = !days.some(({ date }) => date === values.date);
   const plan = plannedOn(values.date, all, calendar.data ?? []);
-  const choices = all.filter((region) => region.active || values.regionIds.includes(region.id));
+  // Regions without waiting papers only make the list long. Until the count is known nothing is offered.
+  const counted = Boolean(catalog || catalogError);
+  const chosen = (region: { id: string }) => values.regionIds.includes(region.id) || Boolean(trip?.regionIds.includes(region.id));
+  const choices = counted ? all.filter((region) => chosen(region) || (region.active && waiting(region.name) !== 0)) : [];
 
   return (
     <FormScreen title={trip ? 'Sửa chuyến' : 'Tạo chuyến'} back={back} submitLabel={trip ? 'Lưu chuyến' : 'Tạo và chọn hóa đơn'} form={form}>
@@ -112,10 +115,11 @@ export function TripForm({ trip }: { trip: TripDetail | null }) {
         </div>
         {plan.closed && <Notice icon="warn">Ngày này kho nghỉ giao{plan.closed.note && `: ${plan.closed.note}`}. Vẫn tạo chuyến được nếu cần.</Notice>}
       </section>
-      {(choices.length > 0 || regions.error) && (
+      {(all.length > 0 || regions.error) && (
         <section style={{ display: 'grid', gap: 10 }}>
           <h2>Khu vực</h2>
           {regions.error && <FieldError>Chưa tải được khu vực. {regions.error}</FieldError>}
+          {!choices.length && !regions.error && <p className="mut">{counted ? 'Chưa có khu vực nào có đơn chờ giao.' : 'Đang đếm đơn chờ giao.'}</p>}
           {choices.map(({ id: regionId, name }) => {
             const on = values.regionIds.includes(regionId);
             const count = waiting(name);
